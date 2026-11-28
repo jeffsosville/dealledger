@@ -41,12 +41,6 @@ DROP = v6._LS_DROP
     ("Public and Private Sector IT Consulting Company for Sale MN SALE PENDING", "SALE PENDING"),
     ("UNDER LOI -Home Care Agency (LHCSA) – NYC & Westchester", "UNDER LOI"),
     ("Glass Tempering and Fabrication -(LOI)", "LOI"),
-    ("Florist – Profitable, Established High-Volume $189,000 - Off Market", "Off Market"),
-    ("Hip Fitness Trend Flagship Location $1399,000.00 / Off Market", "Off Market"),
-    ("Colorado B2B Manufacturing Business (Temporarily Off Market)", "Temporarily Off Market"),
-    ("Established Juice Company  TEMPORARILY OFF MARKET", "TEMPORARILY OFF MARKET"),
-    ("Restaurant -30 years in Business Temporarily Off Market Turnkey KEEP or CONVERT",
-     "Temporarily Off Market"),
     ("Contract Pending-Media & Advertising Business – $617K SDE – Home-Based", "Contract Pending"),
     ("UNDER AGREEMENT! CNC Machine Shop #15720", "UNDER AGREEMENT"),
     ("Lucrative Industrial Construction Company (Pending)", "Pending"),
@@ -55,6 +49,20 @@ DROP = v6._LS_DROP
 ])
 def test_under_contract_family_is_active_with_verbatim_label(title, label):
     assert title_status(title, "example-broker.com") == ("active", label)
+
+
+# Jeff 2026-11-27: Off Market (incl. "Temporarily Off Market") leaves observation:
+# inactive, label verbatim, not sold. Was active + label (decision 6).
+@pytest.mark.parametrize("title,label", [
+    ("Florist – Profitable, Established High-Volume $189,000 - Off Market", "Off Market"),
+    ("Hip Fitness Trend Flagship Location $1399,000.00 / Off Market", "Off Market"),
+    ("Colorado B2B Manufacturing Business (Temporarily Off Market)", "Temporarily Off Market"),
+    ("Established Juice Company  TEMPORARILY OFF MARKET", "TEMPORARILY OFF MARKET"),
+    ("Restaurant -30 years in Business Temporarily Off Market Turnkey KEEP or CONVERT",
+     "Temporarily Off Market"),
+])
+def test_off_market_is_inactive_with_verbatim_label(title, label):
+    assert title_status(title, "example-broker.com") == ("inactive", label)
 
 
 # ── SOLD stays sold (HEAD's rule: all caps, "(sold …)", "– Sold" suffix) ─────
@@ -144,7 +152,7 @@ def _el(html):
 @pytest.mark.parametrize("html,want", [
     ('<div><span class="badge">Under Contract</span></div>', ("active", "Under Contract")),
     ('<div><span class="status-label">SALE PENDING</span></div>', ("active", "SALE PENDING")),
-    ('<div><span class="ribbon">Off Market</span></div>', ("active", "Off Market")),
+    ('<div><span class="ribbon">Off Market</span></div>', ("inactive", "Off Market")),  # Jeff 2026-11-27
     ('<div><span class="badge">SOLD</span></div>', ("sold", "SOLD")),
     ('<div class="listing sold"><p>x</p></div>', ("sold", "sold")),
     ('<div class="listing under-contract"><p>x</p></div>', ("active", "under-contract")),

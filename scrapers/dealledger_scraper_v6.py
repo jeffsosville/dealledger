@@ -1119,10 +1119,24 @@ def _tm_lookup(phrase, domain):
     return hit
 
 
+# Jeff 2026-11-27: Off Market (incl. "Temporarily Off Market") leaves observation:
+# 'inactive' + the broker's words. Before, it was active + label (decision 6).
+# Only an Off Market phrase may produce 'inactive' on the generic card path; any
+# other 'inactive' lookup ("(Sundays)", "hold") is still ignored, as before.
+_TM_OFF_MARKET = re.compile(r"off[\s_-]*market", re.I)
+_TM_RANK = {"active": 0, "inactive": 1, _LS_DROP: 2, "sold": 3}
+
+
+def _tm_keep(h):
+    return bool(h) and (h[0] in ("sold", "active", _LS_DROP)
+                        or (h[0] == "inactive" and _TM_OFF_MARKET.search(h[1] or "")))
+
+
 def title_status(title, domain=None):
     """(status, verbatim marker) for a status marker in a card title, or None.
 
-    status is 'sold' | 'active' (under-contract family, label kept) | DROP
+    status is 'sold' | 'active' (under-contract family, label kept) |
+    'inactive' (Off Market, label kept; Jeff 2026-11-27) | DROP
     (Coming Soon / For Lease). The most final marker wins: "(SOLD) Under
     Contract" is sold. Requires listing_status; None without it.
     """
@@ -1136,19 +1150,19 @@ def title_status(title, domain=None):
             hits.append(_tm_lookup(m.group(1).strip(), domain))
     for m in _TM_PAREN_RE.finditer(t):
         h = _tm_lookup(m.group(1), domain)
-        if h and h[0] != "inactive" and h[1] is not None:   # a status, not "(Sundays)"
+        if h and h[1] is not None and (h[0] != "inactive" or _tm_keep(h)):   # a status, not "(Sundays)"
             hits.append(h)
     for m in _TM_ANY_RE.finditer(t):
         hits.append(_tm_lookup(m.group(1), domain))
     if _TM_CAPS_SOLD_RE.search(t):
         hits.append(("sold", "SOLD"))
-    hits = [h for h in hits if h and h[0] in ("sold", "active", _LS_DROP)]
+    hits = [h for h in hits if _tm_keep(h)]
     if not (ANYCASE_SOLD_MARKERS or is_sold_or_pending(t)
             or (domain or "").lower().removeprefix("www.") in TITLE_STATUS_MARKER_DOMAINS):
         hits = [h for h in hits if h[0] != "sold"]           # decision 11
     if not hits:
         return None
-    return max(hits, key=lambda h: {"active": 0, _LS_DROP: 2, "sold": 3}[h[0]])
+    return max(hits, key=lambda h: _TM_RANK[h[0]])
 
 
 # Per-domain extra badge elements (rv-tbx-label, 2026-11-24). tbxllc.com marks
@@ -1192,10 +1206,10 @@ def badge_status(element, domain=None):
         if m:
             hits.append(_ls_lookup(alt, domain) or _ls_lookup(m.group(1), domain)
                         or ("sold", m.group(1)))
-    hits = [h for h in hits if h and h[0] in ("sold", "active", _LS_DROP)]
+    hits = [h for h in hits if _tm_keep(h)]
     if not hits:
         return None
-    return max(hits, key=lambda h: {"active": 0, _LS_DROP: 2, "sold": 3}[h[0]])
+    return max(hits, key=lambda h: _TM_RANK[h[0]])
 
 
 def card_status(element, title, domain):
@@ -1217,8 +1231,8 @@ def card_status(element, title, domain):
     if not hits:
         # never lose a sold that today's rule finds and the shapes above miss
         return ("sold", None) if is_sold_or_pending(title) else ("active", None)
-    status, label = max(hits, key=lambda h: {"active": 0, _LS_DROP: 2, "sold": 3}[h[0]])
-    if status == "active" and label and _is_status_heading(title):
+    status, label = max(hits, key=lambda h: _TM_RANK[h[0]])
+    if status in ("active", "inactive") and label and _is_status_heading(title):
         return ("sold" if (looks_sold(element) or is_sold_or_pending(title))
                 else "active"), None
     return status, label
@@ -2600,6 +2614,39 @@ SPECIALIZED_DOMAINS = {
 RUNTIME_BLOCKED: set = set()
 
 
+_WP_REST_DOMAINS: "set | None" = None
+
+
+def _wp_rest_domains() -> set:
+    """Bare domains in data/wp_rest_brokers.csv (owned by run_specialized.py's
+    WP-REST scraper). Loaded once. A read failure is loud and NOT cached, so the
+    next call retries; it must never silently turn into 'nothing is excluded'
+    (2026-11-27: thomashospitality.com was crawlable by V6 because is_blocked()
+    did not know this file)."""
+    global _WP_REST_DOMAINS
+    if _WP_REST_DOMAINS is not None:
+        return _WP_REST_DOMAINS
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "..", "data", "wp_rest_brokers.csv")
+    out = set()
+    try:
+        with open(path, newline="") as f:
+            for row in _csv.DictReader(f):
+                d = (row.get("domain") or "").strip().lower()
+                if d:
+                    out.add(d[4:] if d.startswith("www.") else d)
+    except Exception as e:
+        print(f"⚠️  is_blocked(): could not read wp_rest_brokers.csv ({e}) — "
+              f"WP-REST brokers are NOT excluded from V6 this call", file=sys.stderr)
+        return out
+    if not out:
+        print("⚠️  is_blocked(): wp_rest_brokers.csv has no domains — "
+              "WP-REST brokers are NOT excluded from V6", file=sys.stderr)
+        return out
+    _WP_REST_DOMAINS = out
+    return out
+
+
 def is_blocked(domain: str) -> bool:
     """
     True if this domain must never be scraped for business-for-sale listings:
@@ -2622,6 +2669,7 @@ def is_blocked(domain: str) -> bool:
     return (bare in BLOCKLIST_DOMAINS
             or bare in RUNTIME_BLOCKED
             or bare in CRE_LEASE_DOMAINS
+            or bare in _wp_rest_domains()
             or any(bare == d or bare.endswith("." + d)
                    for d in SPECIALIZED_DOMAINS | MARKETPLACE_DOMAINS))
 
@@ -3326,6 +3374,59 @@ def _apply_fin_map(m, html: str) -> dict:
         vals = [v for v in parse_all_prices(raw or "") if v >= 1_000]
         if vals:
             out[f] = vals[0]
+    return out
+
+
+# riverbrokers.com detail page (2026-11-27). _apply_fin_map reads one labelled
+# value per field; River's revenue / net profit sit only in prose ("Sales are
+# $948,000 per year", "Net profit is nearly $175,000"), so this is the same hook
+# with a text rule. Annual figures only: a monthly figure is never stored as
+# annual (a x12 guess on "Monthly sales are over $13,700" would invent a number
+# the broker did not publish), and a bundle page (several stores, several sales
+# and profit sentences) carries no single revenue / cash flow.
+RIVER_FIN_DOMAINS = {"riverbrokers.com"}
+RIVER_CF_SOURCE: dict = {}      # detail url -> sentence cash_flow was read from
+_RIVER_AMT = r"\$\s?([\d,]+(?:\.\d+)?)\s*(k|m)?\b"
+_RIVER_REV_RE = re.compile(
+    r"(Yearly\s+)?Sales\s+(?:are|is)\s+(?:currently\s+|over\s+|about\s+|nearly\s+)?"
+    + _RIVER_AMT + r"\s*(per\s+year|a\s+year|annually|/\s*yr)?", re.I)
+_RIVER_NP_RE = re.compile(
+    r"Net\s+profit\s+(?:is|was)\s+(?:[a-z\- ]{0,30}?\bat\s+|nearly\s+|currently\s+|over\s+|about\s+)?"
+    + _RIVER_AMT + r"([^.!]{0,40})", re.I)
+
+
+def _river_money(num, suf):
+    v = float(num.replace(",", ""))
+    return v * {"k": 1e3, "m": 1e6}.get((suf or "").lower(), 1)
+
+
+def river_detail_financials(html: str, url: str = "") -> dict:
+    """{asking_price?, revenue, cash_flow}; revenue / cash_flow None unless stated annually."""
+    soup = BeautifulSoup(html, "html.parser")
+    out = {"revenue": None, "cash_flow": None}
+    el = soup.select_one(".wrap_property_price .rem-price-amount")
+    vals = [v for v in parse_all_prices(el.get_text(" ", strip=True)) if v >= 1_000] if el else []
+    if vals:
+        out["asking_price"] = vals[0]
+    text = re.sub(r"\s+", " ", soup.get_text(" ", strip=True))
+    revs = _RIVER_REV_RE.findall(text)
+    nps = list(_RIVER_NP_RE.finditer(text))
+    if len(revs) > 1 or len(nps) > 1:
+        return out                      # bundle / multi-store page
+    if len(revs) == 1 and (revs[0][0] or revs[0][3]):   # "Yearly Sales" / "per year" only
+        out["revenue"] = _river_money(revs[0][1], revs[0][2])
+    if len(nps) == 1:
+        tail = nps[0].group(3)
+        # the title can carry the period too ("Net Profit Over $17,500 Per
+        # Month ..." while the body sentence just says "over $17,500")
+        heads = " ".join(e.get_text(" ", strip=True) for e in soup.select("h1, title"))
+        monthly = re.search(r"net\s+profit[^.]{0,60}?(?:per|a|/)\s*(?:month|mo\b)|monthly\s+net\s+profit", heads, re.I)
+        lead = text[max(0, nps[0].start() - 12):nps[0].start()].rstrip()     # "Monthly Net Profit is ..."
+        monthly = monthly or (re.search(r"monthly\s*$", lead, re.I)
+                              or re.search(r"per-month|monthly", url, re.I))
+        if not monthly and not re.search(r"month|week|daily|per\s+day", tail, re.I):
+            out["cash_flow"] = _river_money(nps[0].group(1), nps[0].group(2))
+            RIVER_CF_SOURCE[url] = nps[0].group(0).strip()
     return out
 
 
@@ -5200,6 +5301,18 @@ class SupabaseWriter:
                 **(label or {}),
             })
 
+        # Superseded twin (2026-11-27): when the id this crawl produces is
+        # 'superseded' and exactly one active row of the same broker has the
+        # same url, send the row under that active id so the live row is the
+        # one refreshed (trg_listings_direct_lock_superseded would otherwise
+        # pin the write to the superseded row). Never raises; stats are logged
+        # every flush, including the all-zero case (principle 17).
+        if _crw2 is not None:
+            rows, _twin = _crw2.remap_superseded_ids(
+                getattr(self, "client", None), rows, log=print)
+            if not _twin["superseded_hit"] and not _twin["lookup_failed"]:
+                print(f"   ⓘ  superseded-twin check: {_twin}", flush=True)
+
         # Postgres refuses an INSERT ... ON CONFLICT batch that contains the
         # same conflict key twice: "ON CONFLICT DO UPDATE command cannot affect
         # row a second time". It rejects the WHOLE batch, not the duplicate -
@@ -6453,6 +6566,12 @@ class DealLedgerScraper:
                 _sp, _sr = _as_float((prev or {}).get("asking_price")), _as_float((prev or {}).get("revenue"))
                 suspect_price = bool(labelled_dom and prev and not c.get("asking_price")
                                      and _sp and _sp == _sr)
+                # riverbrokers: stored rows with no revenue predate the detail
+                # text rule; re-read them (capped by MAX_DETAIL_PAGES) instead
+                # of carrying a stored price / monthly-sized cash flow forward.
+                if (prev and _bare(urlparse(url).netloc) in RIVER_FIN_DOMAINS
+                        and not prev.get("revenue")):
+                    suspect_price = True
                 if suspect_price:
                     c["_reread_url"] = c["_detail_url"]
                 if prev and (prev.get("state") or len(prev_desc) > len(c.get("description") or "")):
@@ -6488,8 +6607,13 @@ class DealLedgerScraper:
                 print(f"   ♻️  {reused} known listings reuse stored details")
             if reread:
                 print(f"   🔁 {len(reread)} known listings re-read for a labelled price")
-            detail_candidates = fresh[:MAX_DETAIL_PAGES]
-            for c in reread[:max(0, MAX_DETAIL_PAGES - len(detail_candidates))]:
+            # riverbrokers has ~71 listings and the financials live only on the
+            # detail page; the 50-page cap left 21 on the card's guess.
+            _max_detail = (max(MAX_DETAIL_PAGES, 100)
+                           if _bare(urlparse(url).netloc) in RIVER_FIN_DOMAINS
+                           else MAX_DETAIL_PAGES)
+            detail_candidates = fresh[:_max_detail]
+            for c in reread[:max(0, _max_detail - len(detail_candidates))]:
                 c["_detail_url"] = c.pop("_reread_url")
                 detail_candidates.append(c)
 
@@ -6523,6 +6647,14 @@ class DealLedgerScraper:
                     had_state = bool(listing.get("state"))
                     listing = ListingExtractor.enrich_from_detail(listing, detail_html)
                     restatus_from_title(listing)   # the detail <h1> may carry "(SOLD)"
+                    if _bare(urlparse(url).netloc) in RIVER_FIN_DOMAINS:
+                        rf = river_detail_financials(detail_html, detail_url)
+                        # revenue / cash_flow: the generic largest-$ guess is
+                        # replaced outright (None when the text is not annual)
+                        listing["revenue"] = rf["revenue"]
+                        listing["cash_flow"] = rf["cash_flow"]
+                        if rf.get("asking_price"):
+                            listing["asking_price"] = rf["asking_price"]
                     if fin_map:
                         found = _apply_fin_map(fin_map, detail_html)
                         for f, v in found.items():

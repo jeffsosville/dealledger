@@ -51,8 +51,10 @@ def test_classes_do_not_overlap():
     ("Under_Contract", "active"), ("Under Contract!", "active"), ("(Under Contract)", "active"),
     ("Pending", "active"), ("PENDING", "active"), ("Sale Pending", "active"),
     ("sale-pending", "active"), ("Under LOI", "active"), ("Has Accepted Offer", "active"),
-    ("Accepted Offer", "active"), ("Off Market", "active"), ("Off-Market", "active"),
-    ("off_market", "active"), ("OFF-MARKET", "active"),
+    ("Accepted Offer", "active"),
+    # Jeff 2026-11-27: Off Market leaves observation (inactive + label), was active
+    ("Off Market", "inactive"), ("Off-Market", "inactive"),
+    ("off_market", "inactive"), ("OFF-MARKET", "inactive"),
     ("Coming Soon", DROP), ("Coming Soon!", DROP), ("COMING SOON", DROP), ("coming-soon", DROP),
     ("For Lease", DROP), ("FOR LEASE", DROP), ("for-lease", DROP),
     ("Not Available", "inactive"), ("NOT AVAILABLE", "inactive"), ("Withdrawn", "inactive"),

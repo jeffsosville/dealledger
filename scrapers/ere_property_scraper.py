@@ -106,7 +106,7 @@ _LOCAL_LABELS = {                                   # normalised label -> (statu
     "sold": ("sold", True),
     "under contract": ("active", True), "pending": ("active", True),
     "sale pending": ("active", True), "under loi": ("active", True),
-    "has accepted offer": ("active", True), "off market": ("active", True),
+    "has accepted offer": ("active", True), "off market": ("inactive", True),
     "on hold": ("inactive", True), "expired": ("inactive", True),
     "not available": ("inactive", True),
     "coming soon": (DROP, True), "for lease": (DROP, True),

@@ -173,10 +173,18 @@ class SalehGroupScraper:
         rows, info = parse_items(items, account)
         SalehGroupScraper.last_info = info
         stated = j.get("totalActive")
+        # The page's "N active listings" is painted by JS from items.length of this
+        # same JSON (checked 2026-11-27: 283 cards, totalActive 283), so that
+        # figure is the broker's own count. It is NOT our row count: cards out of
+        # scope (real estate / licences, listed in info['skipped']) are in it.
+        page_count = len(items)
+        if isinstance(stated, int) and stated != page_count:
+            print(f"[salehgroup] WARNING totalActive={stated} != {page_count} cards")
         SalehGroupScraper.last_displayed = {
-            "count": len(rows), "source": "counted",
-            "note": f"{stated} stated by {INDEX_URL}, {len(items)} cards, "
-                    f"{len(info['skipped'])} out of scope"}
+            "count": page_count, "source": "stated",
+            "note": f"{INDEX_URL} says {page_count} active listings; kept {len(rows)}, "
+                    f"{len(info['skipped'])} out of scope (real estate/licence), "
+                    f"{info['dupes']} dupes, {info['no_id']} unparseable"}
         print(f"[salehgroup] {len(rows)} rows of {len(items)} cards (stated {stated}); "
               f"skipped {len(info['skipped'])}, flagged {len(info['flagged'])}, dupes {info['dupes']}")
         return rows

@@ -42,10 +42,13 @@ def test_status_value_mapping():
     for v in ("Sold", "sold-out", "soldout", "past", "Closed", "recently_sold"):
         assert wp_status_value(v) == "sold", v
     # decision 6: the under-contract family stays active, label kept
-    for v in ("Under Contract", "pending", "sale-pending", "pending-sale", "Off Market",
+    for v in ("Under Contract", "pending", "sale-pending", "pending-sale",
               "under offer", "Under LOI", "Has Accepted Offer", "accepted-offer"):
         assert wp_status_value(v) == "active", v
         assert ss.wp_status(v) == ("active", True), v
+    # Jeff 2026-11-27: Off Market leaves observation (inactive, label kept)
+    for v in ("Off Market", "off-market", "offmarket"):
+        assert wp_status_value(v) == "inactive", v
     # decision 5: Coming Soon is not emitted; For Lease is out of scope
     for v in ("coming soon", "Coming-Soon", "for lease", "leased"):
         assert wp_status_value(v) == ss.WP_DROP == "DROP", v
@@ -102,7 +105,7 @@ def test_meta_availability_field():
     s = _scraper()
     rec = s._parse(_item("https://e.com/l/a/", "Bar & Grill",
                          meta={"business_availability": "Off Market", "business_price": "0"}), "1")
-    assert rec["status"] == "active"                  # decision 6: off market -> active + label
+    assert rec["status"] == "inactive"                # Jeff 2026-11-27: off market -> inactive + label
     assert rec["status_source"] == "field:availability"
     assert rec["broker_status_text"] == "Off Market"
     # For Lease is still not a business for sale (unchanged behaviour)

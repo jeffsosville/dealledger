@@ -15,13 +15,14 @@ Jeff's decisions 5 and 6 (2026-11-11 23:50 UTC) set the policy:
 
   * sold       — the broker says the deal closed (SOLD, Sold!, SOLD FOR ...).
   * active + label — Under Contract / Pending / Sale Pending / Under LOI /
-                 Has Accepted Offer / Accepted Offer / In Contract /
-                 Off Market: still on
+                 Has Accepted Offer / Accepted Offer / In Contract: still on
                  the broker's list, so still active; the broker's own words
                  are carried verbatim as broker_status_text.
   * DROP       — Coming Soon (not a listing yet) and For Lease (out of scope):
                  the row is not emitted at all. Callers count and log drops.
-  * inactive   — Not Available / Withdrawn / Withdraw / Expired / On Hold.
+  * inactive   — Not Available / Withdrawn / Withdraw / Expired / On Hold /
+                 Off Market (Jeff 2026-11-27: Off Market leaves observation,
+                 label kept verbatim, not sold; was active + label before).
                  ("Withdraw" is lbaweb.com's card value, 2 cards on 12 Nov.)
 
 Per-domain overrides cover a broker whose vocabulary differs
@@ -56,7 +57,7 @@ UNDER_CONTRACT_PHRASES = frozenset({
     "under contract", "undercontract", "contract pending", "pending",
     "sale pending", "pending sale", "under loi", "loi", "loi accepted",
     "under offer", "accepted offer", "has accepted offer", "offer accepted",
-    "under agreement", "off market", "offmarket",
+    "under agreement",
     # "In Contract": wesellrestaurants.com's feed word (bstatuslist, 124 of
     # 1,417 records on 11 Nov). Added 2026-11-12 so the feed needs no local
     # alias (principle 15: one vocabulary).
@@ -68,6 +69,8 @@ OUT_OF_SCOPE_PHRASES = frozenset({"for lease", "for rent", "lease", "leased",
 INACTIVE_PHRASES = frozenset({
     "not available", "no longer available", "withdrawn", "withdraw", "expired", "inactive",
     "on hold", "hold", "paused", "temporarily unavailable",
+    # Jeff 2026-11-27: Off Market leaves observation (label verbatim, not sold).
+    "off market", "offmarket",
 })
 ACTIVE_PHRASES = frozenset({
     "for sale", "active", "available", "current", "new listing", "new",

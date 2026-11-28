@@ -194,3 +194,74 @@ def test_remap_never_raises():
     out, st = m.remap_superseded_ids(Boom(), rows, log=msgs.append)
     assert out == rows and st["lookup_failed"] == 1 and "failed" in msgs[0]
     assert m.remap_superseded_ids(None, rows)[0] == rows
+
+
+# ── wired into V6's SupabaseWriter.upsert (2026-11-27) ──────────────────────
+class _WriterClient(_Client):
+    """_Client plus an upsert() that records what was sent."""
+    def __init__(self, rows):
+        super().__init__(rows)
+        self.sent = []
+
+    def table(self, name):
+        outer = self
+        q = _Q(self.rows)
+
+        class T:
+            def select(self, *a):
+                return q.select(*a)
+
+            def upsert(self, batch, on_conflict=None, ignore_duplicates=None):
+                outer.sent.extend(dict(r) for r in batch)
+
+                class E:
+                    def execute(self_):
+                        return None
+                return E()
+        return T()
+
+
+def _v6_writer(client):
+    import pytest
+    try:
+        import dealledger_scraper_v6 as V6
+    except Exception as exc:
+        pytest.skip(f"dealledger_scraper_v6 not importable here: {exc}")
+    w = V6.SupabaseWriter.__new__(V6.SupabaseWriter)
+    w.client = client
+    return w
+
+
+def _listing(i, url, dom="fbxbrokers.com", price=1400000.0):
+    return {"id": i, "title": "Granite & Cabinet Business", "url": url, "broker_name": "FBX",
+            "broker_domain": dom, "description": "", "asking_price": price}
+
+
+def test_v6_upsert_sends_superseded_row_under_active_twin_id(capsys):
+    u = "https://fbxbrokers.com/listing/granite/"
+    other = "https://fbxbrokers.com/listing/other/"
+    db = _db(("f23712", u, "fbxbrokers.com", "superseded"), ("0effe8", u, "fbxbrokers.com", "active"),
+             ("keep1", other, "fbxbrokers.com", "active"))
+    c = _WriterClient(db)
+    w = _v6_writer(c)
+    n = w.upsert([_listing("f23712", u), _listing("keep1", other, price=5.0)])
+    assert n == 2
+    by_url = {r["url"]: r for r in c.sent}
+    assert by_url[u]["id"] == "0effe8" and by_url[u]["asking_price"] == 1400000.0   # live row refreshed
+    assert by_url[other]["id"] == "keep1"                                            # untouched
+    assert "superseded-twin check: 1 row(s) are superseded; 1 written" in capsys.readouterr().out
+
+
+def test_v6_upsert_logs_stats_at_zero_and_lookup_failure_never_breaks_write(capsys):
+    c = _WriterClient(_db(("a", "https://b.com/a/", "b.com", "active")))
+    assert _v6_writer(c).upsert([_listing("a", "https://b.com/a/", "b.com")]) == 1
+    assert "superseded-twin check:" in capsys.readouterr().out      # principle 17: logged even at zero
+
+    class Boom(_WriterClient):
+        def table(self, name):
+            t = super().table(name)
+            t.select = lambda *a: (_ for _ in ()).throw(RuntimeError("down"))
+            return t
+    c2 = Boom([])
+    assert _v6_writer(c2).upsert([_listing("a", "https://b.com/a/", "b.com")]) == 1   # write still lands
+    assert c2.sent[0]["id"] == "a"

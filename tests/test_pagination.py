@@ -227,7 +227,7 @@ def test_corbett_statuses_and_urls():
         base + "italian-pizzeria": ("active", None),
         base + "breakfast-cafe": ("active", None),
         base + "irish-pub": ("active", "Under Agreement"),
-        base + "pizza-and-subs": ("active", "Off Market"),
+        base + "pizza-and-subs": ("inactive", "Off Market"),   # Jeff 2026-11-27
         base + "greek-diner": ("sold", "Sold"),
         base + "brewery": ("active", None),
     }

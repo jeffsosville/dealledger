@@ -37,7 +37,7 @@ from specialized_scrapers import (
     SunbeltScraper, VRScraper, FCBBScraper,
     LinkBusinessScraper, LarryBodnerScraper,
     WeSellRestaurantsScraper, VestedScraper, RoutesForSaleScraper,
-    WPRestScraper, FacetWPScraper
+    WPRestScraper, FacetWPScraper, WP_VERBATIM_LABEL_DOMAINS
 )
 from ere_property_scraper import EREPropertyScraper
 from laundromat_broker_scraper import LaundromatBrokerScraper
@@ -97,6 +97,19 @@ def _transworld():
                       max_pages=int(os.environ.get("TWORLD_DETAIL_MAX", "400")))
     except Exception as e:   # revenue is extra; never fail the crawl over it
         log.warning(f"[transworld] revenue pass skipped: {e}")
+    return listings
+
+
+def _vested():
+    s = VestedScraper()
+    listings = s.scrape("1593", max_pages=250)
+    try:
+        known, have = _domain_urls("vestedbb.com")
+        ids = lambda urls: {i for i in (s.listing_id(u) for u in urls) if i}
+        s.add_revenue(listings, ids(known), ids(have),
+                      db_available=bool(SUPABASE_SERVICE_KEY))
+    except Exception as e:   # revenue is extra; never fail the crawl over it
+        log.warning(f"[vested] revenue pass skipped: {e}")
     return listings
 
 
@@ -168,7 +181,7 @@ BROKERS = {
         "domain": "vestedbb.com",
         "account": "1593",
         "display_name": "Vested Business Brokers",
-        "fn": lambda: VestedScraper().scrape("1593", max_pages=250),
+        "fn": lambda: _vested(),
     },
     "routesforsale": {
         "domain": "routesforsale.net",
@@ -403,6 +416,15 @@ def _register_wp_rest_brokers():
                        WPRestScraper(d, rb, fetch_financials=ff, index_url=iu,
                                      off_index=oi).scrape(a, max_pages=60)),
             }
+            # thomashospitality.com: the broker's own count is the For Sale
+            # cards only (its page also shows For Lease / Sold / Leased / Off
+            # Market cards). Counted by WPRestScraper._check_verbatim_labels.
+            if domain.replace("www.", "").lower() in WP_VERBATIM_LABEL_DOMAINS:
+                BROKERS[key]["displayed"] = (lambda d=domain.replace("www.", "").lower(): (
+                    {"count": WPRestScraper.last_for_sale_cards[d], "source": "counted",
+                     "note": "cards labelled For Sale on the index (Sold / Off Market / "
+                             "Leased / For Lease cards excluded)"}
+                    if WPRestScraper.last_for_sale_cards.get(d) else None))
             # A POST-grid index (routeconsultant) cannot be fetched by
             # _displayed_count_for's GET: its count is the cards the scraper
             # matched on that grid this run.

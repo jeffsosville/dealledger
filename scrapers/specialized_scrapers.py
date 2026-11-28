@@ -2312,6 +2312,164 @@ class VestedScraper:
             print(f"\n✓ {len(listings)} Vested listings ({with_price} with price)")
         return listings
 
+    # ── Revenue from detail pages ────────────────────────────────────────
+    # Cards carry price / cash flow / down payment but no revenue. The detail
+    # page's MAIN block (div.product-financial-info) has "Gross Revenues".
+    # The same page also lists related listings further down with their own
+    # Asking Price / Cash Flow, so ONLY the first main block is parsed.
+    # Revenue is the only field taken from a detail page (asking price and
+    # cash flow stay as the card said; a disagreement is logged, not applied).
+    # The site 500s after ~20 sequential requests from one IP, so every fetch
+    # here is throttled (see DETAIL_* below).
+    DETAIL_DELAY = (2.5, 4.0)        # seconds between detail requests
+    DETAIL_BATCH = 8                 # long pause after this many requests
+    DETAIL_BATCH_PAUSE = (20.0, 30.0)
+    DETAIL_BACKOFF = (30.0, 60.0)    # waits before retry 2 and 3 on 5xx/error
+    DETAIL_ATTEMPTS = 3
+    DETAIL_MAX_CONSEC_FAIL = 3       # give up on the whole detail pass after this
+    ROTATION_DAYS = 28               # existing listings re-checked once per N days
+    DAILY_EXISTING = 50              # cap on existing listings per daily run
+
+    @staticmethod
+    def listing_id(url: str) -> Optional[str]:
+        m = re.search(r"listing-id-(\d+)", url or "")
+        return m.group(1) if m else None
+
+    @staticmethod
+    def parse_detail_main(html: str) -> Dict:
+        """{'asking','revenue','cash_flow'} (ints or None) from the first
+        div.product-financial-info table only; related listings are ignored."""
+        out = {"asking": None, "revenue": None, "cash_flow": None}
+        soup = BeautifulSoup(html, "html.parser")
+        block = soup.select_one("div.product-financial-info")
+        if not block:
+            return out
+        tds = block.find_all("td")
+        for i, td in enumerate(tds[:-1]):
+            label = td.get_text(" ", strip=True).lower().replace("\u2019", "'")
+            val = parse_money(tds[i + 1].get_text(" ", strip=True))
+            if label == "asking price":
+                out["asking"] = out["asking"] or val
+            elif label == "gross revenues":
+                out["revenue"] = out["revenue"] or val
+            elif label in ("owner's cash flow", "cash flow"):
+                out["cash_flow"] = out["cash_flow"] or val
+        return {k: (int(v) if v else None) for k, v in out.items()}
+
+    def _direct_session(self):
+        """Detail pages go DIRECT, never through the proxy (2026-11-27): the
+        DataImpulse exit 403'd the detail page while a direct request got 200,
+        and ops/SCHEDULES.md rule 2b forbids a proxy to get around a block.
+        A 403 here stops the pass (see add_revenue); it is not worked around."""
+        if getattr(self, "_detail_s", None) is None:
+            self._detail_s = requests.Session(impersonate="chrome120")
+        return self._detail_s
+
+    def _fetch_detail(self, url: str):
+        """(html|None, status). Retries 5xx/errors with backoff; a 403/429
+        (block / captcha) is returned immediately, never retried."""
+        status = None
+        for attempt in range(self.DETAIL_ATTEMPTS):
+            try:
+                r = self._direct_session().get(url, timeout=30)
+                status = r.status_code
+                if status == 200:
+                    return r.text, 200
+                if status in (403, 429):
+                    return None, status
+            except Exception:
+                status = "error"
+            if attempt < self.DETAIL_ATTEMPTS - 1:
+                time.sleep(self.DETAIL_BACKOFF[min(attempt, len(self.DETAIL_BACKOFF) - 1)])
+        return None, status
+
+    @staticmethod
+    def _url_of(l: Dict) -> str:
+        return l.get("listing_url") or l.get("url") or ""
+
+    def select_detail_targets(self, listings: List[Dict], known_ids: set,
+                              have_ids: set, db_available: bool,
+                              backfill: bool = False, today: Optional[date] = None,
+                              env: Optional[Dict] = None) -> List[Dict]:
+        """Which listings get a detail fetch this run (deterministic).
+
+        daily:    NEW ids (not in known_ids) + up to DAILY_EXISTING existing
+                  ids whose (id % ROTATION_DAYS) == day-of-year % ROTATION_DAYS.
+        backfill: every existing id missing revenue (opt-in; see add_revenue).
+        no DB:    nothing is "new"; only VESTED_DETAIL_LIMIT (default 5) rows.
+        """
+        env = os.environ if env is None else env
+        today = today or date.today()
+        keyed = [(self.listing_id(self._url_of(l)), l) for l in listings]
+        keyed = [(i, l) for i, l in keyed if i]
+        keyed.sort(key=lambda t: int(t[0]))
+        if not db_available:
+            limit = int(env.get("VESTED_DETAIL_LIMIT", "5"))
+            print(f"[Vested] detail: no DB read available - treating no listing as new, "
+                  f"fetching at most {limit} (VESTED_DETAIL_LIMIT)")
+            return [l for _, l in keyed][:limit]
+        if backfill:
+            cap = int(env.get("VESTED_BACKFILL_MAX", "2000"))
+            return [l for i, l in keyed if i in known_ids and i not in have_ids][:cap]
+        new = [l for i, l in keyed if i not in known_ids]
+        new_cap = int(env.get("VESTED_NEW_MAX", "150"))
+        slot = today.timetuple().tm_yday % self.ROTATION_DAYS
+        rot = [l for i, l in keyed
+               if i in known_ids and int(i) % self.ROTATION_DAYS == slot]
+        return new[:new_cap] + rot[:self.DAILY_EXISTING]
+
+    def add_revenue(self, listings: List[Dict], known_ids: set, have_ids: set,
+                    db_available: bool, verbose: bool = True) -> Dict:
+        """Fill l['revenue'] (only) from detail pages. Never raises on a
+        failed fetch; returns counts. Backfill of existing rows missing
+        revenue runs ONLY when env VESTED_BACKFILL=1 and a DB read exists."""
+        backfill = os.environ.get("VESTED_BACKFILL") == "1"
+        if backfill and not db_available:
+            print("[Vested] VESTED_BACKFILL=1 ignored: needs the DB read (refusing to guess)")
+            backfill = False
+        todo = self.select_detail_targets(listings, known_ids, have_ids,
+                                          db_available, backfill=backfill)
+        c = {"requested": 0, "ok": 0, "failed": 0, "revenue_found": 0, "price_mismatch": 0}
+        consec = 0
+        stopped = None
+        for n, l in enumerate(todo):
+            url = self._url_of(l)
+            if n:
+                time.sleep(random.uniform(*self.DETAIL_DELAY))
+                if n % self.DETAIL_BATCH == 0:
+                    time.sleep(random.uniform(*self.DETAIL_BATCH_PAUSE))
+            c["requested"] += 1
+            html, status = self._fetch_detail(url)
+            if html is None:
+                c["failed"] += 1
+                consec += 1
+                if status in (403, 429):
+                    stopped = f"blocked ({status})"
+                    break
+                if consec >= self.DETAIL_MAX_CONSEC_FAIL:
+                    stopped = f"{consec} consecutive failures (last {status})"
+                    break
+                continue
+            consec = 0
+            d = self.parse_detail_main(html)
+            c["ok"] += 1
+            card_price = l.get("price")
+            if d["asking"] and card_price and int(card_price) != d["asking"]:
+                c["price_mismatch"] += 1
+                if verbose:
+                    print(f"[Vested] detail asking {d['asking']} != card {int(card_price)} "
+                          f"for {url} (card kept)")
+            rev = d["revenue"]
+            if rev and rev >= 10_000:
+                l["revenue"] = float(rev)
+                c["revenue_found"] += 1
+        print(f"[Vested] detail revenue: mode={'backfill' if backfill else 'daily'} "
+              f"selected={len(todo)} requested={c['requested']} ok={c['ok']} "
+              f"failed={c['failed']} revenue_found={c['revenue_found']} "
+              f"price_mismatch={c['price_mismatch']}"
+              + (f" STOPPED: {stopped}" if stopped else ""))
+        return c
+
 
 # ============================================================================
 # ROUTES FOR SALE SCRAPER
@@ -2830,14 +2988,15 @@ WP_UNDER_CONTRACT_VALUES = frozenset({
     "under-contract", "undercontract", "contract-pending", "pending",
     "sale-pending", "pending-sale", "under-loi", "loi", "loi-accepted",
     "under-offer", "accepted-offer", "has-accepted-offer", "offer-accepted",
-    "under-agreement", "off-market", "offmarket"})
+    "under-agreement"})
 # DROP also covers a for-lease status value (out of scope, as _parse's
 # availability rule already treats it).
 WP_DROP_VALUES = frozenset({"coming-soon", "comingsoon", "coming-soon-listing",
                             "for-lease", "for-rent", "lease", "leased", "for-lease-only"})
 WP_INACTIVE_VALUES = frozenset({
     "hold", "on-hold", "paused", "withdrawn", "expired", "inactive",
-    "not-available", "no-longer-available", "temporarily-unavailable"})
+    "not-available", "no-longer-available", "temporarily-unavailable",
+    "off-market", "offmarket"})   # Off Market: inactive + label (Jeff 2026-11-27)
 WP_ACTIVE_VALUES = frozenset({
     "for-sale", "active", "current", "available", "new-listing", "new",
     "reduced", "price-reduced", "listing", "business-for-sale",
@@ -2867,11 +3026,11 @@ _WP_BADGE_SOLD = re.compile(
     r"^\(?\s*(?:sold(?:\s+for)?|recently\s+sold|just\s+closed|closed)\s*!?\s*\)?:?$", re.I)
 _WP_BADGE_UNDER_CONTRACT = re.compile(
     r"^\(?\s*(?:under\s+contract|contract\s+pending|sale\s+pending|pending(?:\s+sale)?|"
-    r"under\s+(?:loi|offer|agreement)|(?:has\s+)?accepted\s+offer|offer\s+accepted|"
-    r"off[\s-]market)\s*!?\s*\)?$", re.I)
+    r"under\s+(?:loi|offer|agreement)|(?:has\s+)?accepted\s+offer|offer\s+accepted)"
+    r"\s*!?\s*\)?$", re.I)
 _WP_BADGE_DROP = re.compile(r"^\(?\s*(?:coming\s+soon|for\s+lease)\s*!?\s*\)?$", re.I)
 _WP_BADGE_INACTIVE = re.compile(
-    r"^\(?\s*(?:on\s+hold|withdrawn|expired|(?:no\s+longer|not)\s+available)\s*!?\s*\)?$",
+    r"^\(?\s*(?:on\s+hold|withdrawn|expired|(?:no\s+longer|not)\s+available|off[\s-]market)\s*!?\s*\)?$",
     re.I)
 # Price shown but not as a number. "$40k Down" is a down payment, not a price.
 # Fallback only. The shared rule is scrapers/price_disclosure.py (W14): both
@@ -3091,6 +3250,23 @@ def wp_json_loads(raw):
     return _json.loads(raw.lstrip("\ufeff \t\r\n"))
 
 
+# thomashospitality.com (thg_business post type): the broker's own section
+# label is carried verbatim in broker_status_text and drives status
+# (2026-11-27). Gated by domain: no other WP-REST broker takes this path.
+# The label is REST meta business_availability (for_sale / sold / off_market /
+# leased / for_lease); the index cards show the same five labels (the match is
+# checked on every run in _apply_index and a mismatch is logged).
+WP_VERBATIM_LABEL_DOMAINS = frozenset({"thomashospitality.com"})
+_THG_LABELS = {"for_sale": "For Sale", "sold": "Sold", "off_market": "Off Market",
+               "leased": "Leased", "for_lease": "For Lease"}
+# Off Market scope: decided by Jeff 2026-11-27 -> "inactive".
+#   "inactive" - label stored verbatim, row is NOT active / for sale
+#                (explicit status, so any older active row is retired).
+#   "active"   - label stored verbatim, row stays active (the shared
+#                old "Off Market = under-contract family" rule; superseded
+#                by Jeff 2026-11-27 for every broker, see listing_status).
+OFF_MARKET_POLICY = "inactive"   # Jeff, 2026-11-27: Off Market is not for sale; label kept verbatim
+
 class WPRestScraper:
     """
     Generic WordPress REST scraper. Pulls a custom post type from
@@ -3112,6 +3288,9 @@ class WPRestScraper:
     # _apply_index; the broker's own count for a POST-grid index
     # (listings.routeconsultant.com), which the runner cannot GET itself.
     last_index_cards: Dict = {}
+    # {domain: cards labelled "For Sale" on the live index} for brokers in
+    # WP_VERBATIM_LABEL_DOMAINS - the broker's displayed count is For Sale only.
+    last_for_sale_cards: Dict = {}
 
     def __init__(self, domain: str, rest_base: str, fetch_financials: bool = False,
                  index_url: Optional[str] = None, off_index: str = "inactive"):
@@ -3138,6 +3317,7 @@ class WPRestScraper:
         self.off_index = off_index
         self.index_stats: Dict = {}
         WPRestScraper.last_index_cards.pop(self.domain, None)
+        WPRestScraper.last_for_sale_cards.pop(self.domain, None)
         self.session = self._make_session()
         self._proxies = self._build_proxies()   # used only if REST is blocked
         self._use_proxy = False
@@ -3240,6 +3420,26 @@ class WPRestScraper:
         st, src, text = max(found, key=lambda f: (_WP_STATUS_RANK[f[0]], f[2] is not None))
         return st, src, text
 
+    def _verbatim_label_status(self, avail, status, status_source, status_text):
+        """WP_VERBATIM_LABEL_DOMAINS only. The broker's section label is the
+        status: For Sale -> active; Sold -> sold; For Lease / Leased -> DROP
+        (not a listing); Off Market -> OFF_MARKET_POLICY. The label is kept
+        verbatim in broker_status_text on every row, For Sale included.
+        An availability value outside the five known labels changes nothing."""
+        key = re.sub(r"[\s-]+", "_", avail or "")
+        label = _THG_LABELS.get(key)
+        if not label:
+            return status, status_source, status_text
+        src = "field:business_availability"
+        if key == "for_sale":
+            return "active", src, label
+        if key == "sold":
+            return "sold", src, label
+        if key in ("for_lease", "leased"):
+            return WP_DROP, src, label
+        # off_market
+        return ("inactive" if OFF_MARKET_POLICY == "inactive" else "active"), src, label
+
     def _parse(self, item, broker_account):
         link = item.get("link") or ""
         if not link:
@@ -3286,6 +3486,9 @@ class WPRestScraper:
             return None
         status, status_source, status_text = self._resolve_status(
             item, title, acf if isinstance(acf, dict) else {})
+        if self.domain in WP_VERBATIM_LABEL_DOMAINS:
+            status, status_source, status_text = self._verbatim_label_status(
+                avail, status, status_source, status_text)
         raw_price = acf.get("asking_price") or acf.get("price") or acf.get("list_price")
         price = self._num(raw_price)
         price_text = None if price else wp_price_text(raw_price)
@@ -3581,6 +3784,35 @@ class WPRestScraper:
                                      badge[0], badge[1]))
         return on_index, unlinked
 
+    def _check_verbatim_labels(self, listings, on_index):
+        """WP_VERBATIM_LABEL_DOMAINS: the section label on each index card
+        must equal the REST label we stored. Counts the cards labelled
+        'For Sale' (the broker's displayed count) and logs any disagreement
+        (principle 1: not silent). A card showing no single known label is
+        not counted."""
+        known = {v.lower() for v in _THG_LABELS.values()}
+        by_key = {}
+        for l in listings:
+            by_key[_wp_path(l["listing_url"])] = l
+            if l.get("wp_slug"):
+                by_key.setdefault(l["wp_slug"], l)
+        n_for_sale, mismatch, unlabelled = 0, [], 0
+        for key, card in on_index.items():
+            labs = {x.lower() for x in card.get("strings") or [] if x.lower() in known}
+            if len(labs) != 1:
+                unlabelled += 1
+                continue
+            lab = next(iter(labs))
+            n_for_sale += lab == "for sale"
+            l = by_key.get(key)
+            rest = (l.get("broker_status_text") or "").lower() if l else None
+            if l is not None and rest != lab:
+                mismatch.append((key, rest, lab))
+        WPRestScraper.last_for_sale_cards[self.domain] = n_for_sale
+        print(f"[WP:{self.domain}] verbatim labels: For Sale cards={n_for_sale} "
+              f"cards without one label={unlabelled} REST/card label mismatches={len(mismatch)}"
+              + (f" {mismatch[:5]}" if mismatch else ""))
+
     def _apply_index(self, listings, verbose=True):
         """Keep as active only the REST posts that are on the live index.
         A post that is not there is emitted with status='inactive'
@@ -3625,6 +3857,8 @@ class WPRestScraper:
             return
 
         WPRestScraper.last_index_cards[self.domain] = len(on_index)
+        if self.domain in WP_VERBATIM_LABEL_DOMAINS:
+            self._check_verbatim_labels(listings, on_index)
         sold_titles = {}
         for texts, st, badge in unlinked:
             for t in texts:

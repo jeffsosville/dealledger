@@ -183,11 +183,14 @@ def test_under_contract_family_active_with_label():
     if importlib.util.find_spec("listing_status") is None:
         import pytest
         pytest.skip("listing_status not applied (job 3)")
-    for remark in ("Pending", "Sale Pending", "Under LOI", "Accepted Offer", "Off-Market",
+    for remark in ("Pending", "Sale Pending", "Under LOI", "Accepted Offer",
                    "UNDER CONTRACT!"):
         r = _one(remark)
         assert r["status"] == "active" and r["broker_status_text"] == remark
         assert r["broker_note"] is None
+    # Jeff 2026-11-27: Off Market leaves observation (inactive), label verbatim
+    r = _one("Off-Market")
+    assert r["status"] == "inactive" and r["broker_status_text"] == "Off-Market"
     assert _one("Sold!")["status"] == "sold"
 
 
