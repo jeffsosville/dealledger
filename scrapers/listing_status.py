@@ -15,7 +15,7 @@ Jeff's decisions 5 and 6 (2026-11-11 23:50 UTC) set the policy:
 
   * sold       — the broker says the deal closed (SOLD, Sold!, SOLD FOR ...).
   * active + label — Under Contract / Pending / Sale Pending / Under LOI /
-                 Has Accepted Offer / Accepted Offer / In Contract: still on
+                 Has Accepted Offer / Accepted Offer / In Contract / In Escrow: still on
                  the broker's list, so still active; the broker's own words
                  are carried verbatim as broker_status_text.
   * DROP       — Coming Soon (not a listing yet) and For Lease (out of scope):
@@ -62,6 +62,10 @@ UNDER_CONTRACT_PHRASES = frozenset({
     # 1,417 records on 11 Nov). Added 2026-11-12 so the feed needs no local
     # alias (principle 15: one vocabulary).
     "in contract",
+    # "In Escrow": greenlifebusiness.com's Houzez status term (Jeff 2026-11-28),
+    # active + the broker's words. Matches a whole status phrase only, never a
+    # title ("Escrow Company" is not a status).
+    "in escrow", "escrow",
 })
 COMING_SOON_PHRASES = frozenset({"coming soon", "coming soon listing", "comingsoon"})
 OUT_OF_SCOPE_PHRASES = frozenset({"for lease", "for rent", "lease", "leased",

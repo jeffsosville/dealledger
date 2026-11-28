@@ -118,6 +118,12 @@ try:
     import cr_card_fields
 except ImportError:
     cr_card_fields = None
+# crebbgroup.com per-card attribution + property-only cards (decision H,
+# 2026-11-28). Optional like cr_card_fields.
+try:
+    import cr_crebb_cards
+except ImportError:
+    cr_crebb_cards = None
 # Card fields read by label (job-review 2026-11-24, rv-cards-a): b3brokers,
 # coastalbizbrokers, biz-match, cbb-tristate. Optional like cr_card_fields.
 try:
@@ -141,6 +147,31 @@ except ImportError:                                   # run as package
 _LICENSE_ONLY = re.compile(r"liquor licen[cs]e", re.I)
 _LICENSE_WITH_BUSINESS = re.compile(
     r"store|shop|\bmart\b|market|package|bottle|restaurant|\bbar\b|tavern|pub\b|grill|deli|lounge|business", re.I)
+
+
+# greenlifebusiness.com (Jeff 2026-11-28): a card whose title says "License For
+# Sale", "Paper Only" or "License Only" is a licence on its own, not a business,
+# and is not emitted - unless the title also describes an operating business
+# ("Fully Licensed Operational ... Business For Sale" never matches the trigger:
+# "licensed" is not "license"). Per-domain: the same words at another broker are
+# unmeasured. The trigger is deliberately narrow; a bare "... Retail License
+# Opportunity" is kept (a false drop is invisible, principle 8).
+LICENSE_ONLY_DROP_DOMAINS = {"greenlifebusiness.com"}
+_LICENSE_ONLY_TITLE = re.compile(
+    r"\blicen[sc]es?\s+for\s+sale\b|\bpaper\s+only\b|\blicen[sc]es?\s+only\b", re.I)
+_LICENSE_OPERATING_TITLE = re.compile(
+    r"\boperational\b|\boperating\b|\bturn[\s-]?key\b|\bestablished\b|\bbusinesses?\b(?!\s+licen)"
+    r"|\bcultivation\s+facility\b|\bfacility\b|\bcampus\b|\breal\s+estate\b"
+    r"|\bdelivery\s+business\b|\brevenues?\b|\bsales\b|\bnet\s+income\b|\bebitda\b", re.I)
+
+
+def license_only_title(title, domain=None):
+    """True when a LICENSE_ONLY_DROP_DOMAINS card title is a licence with no
+    operating business behind it. False for every other domain."""
+    if (domain or "").lower().removeprefix("www.") not in LICENSE_ONLY_DROP_DOMAINS:
+        return False
+    t = title or ""
+    return bool(_LICENSE_ONLY_TITLE.search(t)) and not _LICENSE_OPERATING_TITLE.search(t)
 
 
 def _title_rule_vertical(title):
@@ -1172,6 +1203,11 @@ def title_status(title, domain=None):
 # no label). Opt-in per domain: a generic "[class*='contract']" selector would
 # change every other broker, and none of them has been measured.
 BADGE_EXTRA_SELECTORS = {"tbxllc.com": "[class*='contractButton']"}
+# "In Escrow" is greenlifebusiness.com's under-contract word (Houzez status
+# term "pending", rendered <a class="label-status label"> In Escrow). It is not in
+# _SOLD_TEXT_RE (looks_sold() would turn it into sold for every broker), so a
+# listed domain's badge text is also tried against this phrase.
+BADGE_EXTRA_TEXT = {"greenlifebusiness.com": re.compile(r"\bin[\s-]*escrow\b", re.I)}
 
 
 def _extra_badge_selector(domain):
@@ -1192,6 +1228,7 @@ def badge_status(element, domain=None):
     _sel = ("[class*='badge'], [class*='ribbon'], [class*='status'], "
             "[class*='label'], [class*='flag'], [class*='overlay']")
     _extra = _extra_badge_selector(domain)
+    _extra_text = BADGE_EXTRA_TEXT.get((domain or "").lower().removeprefix("www."))
     if _extra:
         _sel += ", " + _extra
     for el in element.select(_sel):
@@ -1200,6 +1237,10 @@ def badge_status(element, domain=None):
         if m:
             hits.append(_ls_lookup(txt, domain) or _ls_lookup(m.group(1), domain)
                         or ("sold", m.group(1)))
+        elif _extra_text and _extra_text.search(txt):
+            h = _ls_lookup(txt, domain)
+            if h:
+                hits.append(h)
     for img in element.find_all("img"):
         alt = f"{img.get('alt','')} {img.get('title','')}".strip()
         m = _SOLD_TEXT_RE.search(alt)
@@ -2060,6 +2101,88 @@ def assign_synthetic_urls(cards: list[dict], index_url: str) -> dict:
     unresolved = sum(n for n in still.values() if n > 1)
     return {"synthetic": len(synth), "price_tiebreaks": tiebroken,
             "unresolved_collisions": unresolved}
+
+
+# ── No-link fallback cards (2026-11-28) ─────────────────────────────────────
+# from_card stores url = detail_url or base_url, and base_url is whatever page
+# the card came from, so a card with no link carries the index/list-page URL
+# (salehgroup /business-directory, commercialroutes RouteList.aspx?page=N,
+# baltimore /business?page=N&data=10). Two shapes are wrong; a third is not.
+#
+#   mixed page  - most of the broker's cards DO have detail links, so a card
+#                 without one is a missed link or a non-listing (nav tile, CTA).
+#                 DROPPED, counted and logged.
+#   paginated   - the fallback is a page-N URL. Never a valid URL for a
+#                 listing. If the broker is also mixed it is dropped as above;
+#                 on an all-inline broker (decision 4: sellmybodega,
+#                 monarchpracticetransitions) the cards are real, so the url is
+#                 rewritten to the broker's index URL and the id is untouched
+#                 (it is sha256(domain|title) there, independent of page).
+#                 DROP_PAGINATED_INLINE flips that to dropping them (owner
+#                 decision; costs real inventory, principle 8).
+#   all-inline  - plain index URL, few/no linked cards: KEPT (decision 4).
+# Gated brokers (_SYNTH_FLAG marker) and cards with a '#' fragment are never
+# touched here; assign_synthetic_urls() owns them.
+NOLINK_MIXED_MIN_LINKED = 3
+NOLINK_MIXED_MIN_SHARE = 0.5
+DROP_PAGINATED_INLINE = False
+_PAGINATED_URL = re.compile(
+    r"([?&](page|pg|p|pageno|paged|pagenum|start|offset|from|skip)=\d+)"
+    r"|/page/\d+|/p\d+/?$|/page-\d+", re.I)
+
+
+def is_paginated_url(url) -> bool:
+    return bool(url and _PAGINATED_URL.search(url))
+
+
+def is_mixed_page(cards, n_nolink=None) -> bool:
+    """Most of the broker's cards have detail links (see block above)."""
+    linked = sum(1 for c in cards if c.get("url_is_listing_specific"))
+    if n_nolink is None:
+        n_nolink = len(cards) - linked
+    return (linked >= NOLINK_MIXED_MIN_LINKED
+            and linked / max(1, linked + n_nolink) >= NOLINK_MIXED_MIN_SHARE)
+
+
+def drop_nolink_fallback_cards(cards: list[dict], index_url: str) -> dict:
+    """Run before assign_synthetic_urls(), on the broker's whole card set.
+    Mutates `cards` in place (drops) and rewrites the url of kept paginated
+    fallbacks to index_url. Never changes an id. Returns counts."""
+    idx = (index_url or "").split("#", 1)[0]
+
+    def norm(u):   # trailing slash / www do not make a different page
+        pu = urlparse(u)
+        return (pu.netloc.lower().removeprefix("www."), pu.path.rstrip("/"), pu.query)
+
+    def fallback(c):
+        u = c.get("url") or ""
+        return (bool(u) and not c.get("url_is_listing_specific")
+                and not c.get(_SYNTH_FLAG) and "#" not in u
+                and (norm(u) == norm(idx) or is_paginated_url(u)))
+
+    linked = sum(1 for c in cards if c.get("url_is_listing_specific"))
+    nolink = [c for c in cards if fallback(c)]
+    out = {"dropped_mixed": 0, "dropped_paginated": 0, "rewritten_paginated": 0}
+    if not nolink:
+        return out
+    mixed = is_mixed_page(cards, len(nolink))
+    drop = set()
+    for c in nolink:
+        pag = is_paginated_url(c["url"]) and norm(c["url"]) != norm(idx)
+        if mixed:
+            drop.add(id(c)); out["dropped_mixed"] += 1
+        elif pag and DROP_PAGINATED_INLINE:
+            drop.add(id(c)); out["dropped_paginated"] += 1
+        elif pag:
+            c["url"] = idx; out["rewritten_paginated"] += 1
+    if drop:
+        cards[:] = [c for c in cards if id(c) not in drop]
+    if any(out.values()):
+        print(f"   🗑️  no-link fallback cards: dropped {out['dropped_mixed']} "
+              f"(mixed page: {linked} linked of {linked + len(nolink)}), "
+              f"dropped {out['dropped_paginated']} paginated, "
+              f"rewrote {out['rewritten_paginated']} paginated url(s) to the index url")
+    return out
 
 
 # One host per broker for listing URLs. stable_listing_id() keys on the URL,
@@ -3577,6 +3700,8 @@ class ListingExtractor:
     # (title, label) of cards not emitted because their title/badge status is
     # DROP (Coming Soon / For Lease). The broker loop reads and resets it.
     status_drops: list = []
+    # titles of cards not emitted as a licence with no business (license_only_title)
+    license_drops: list = []
 
     @classmethod
     def from_card(cls, element, base_url: str, broker_name: str) -> dict | None:
@@ -3769,6 +3894,9 @@ class ListingExtractor:
         if status == _LS_DROP:
             cls.status_drops.append((title[:80], status_marker))
             return None
+        if license_only_title(title, domain):
+            cls.license_drops.append(title[:120])
+            return None
 
         # "Price: Market Price" / "Asking Price: Call for price" on the card:
         # the broker's verbatim phrase, judged by the shared rule. Labelled
@@ -3776,7 +3904,24 @@ class ListingExtractor:
         broker_price_text = (None if asking_price
                              else find_labelled_withheld_price(text))
 
+        # crebbgroup.com: credit the card by its tag, skip property-only cards.
+        # A card without a recognised tag keeps the registry name.
+        crebb = {}
+        if cr_crebb_cards is not None and cr_crebb_cards.is_crebb(domain):
+            _tag = cr_crebb_cards.card_tag(element)
+            _why = cr_crebb_cards.property_only(title)
+            if _why:
+                cr_crebb_cards.drops.append((title[:80], _tag, _why))
+                return None
+            crebb = {cr_crebb_cards.CARD_TITLE_KEY: True}
+            _who = cr_crebb_cards.broker_for_tag(_tag)
+            if _who:
+                broker_name = _who
+            else:
+                cr_crebb_cards.drops.append((title[:80], _tag, "UNRECOGNISED TAG (kept, registry name)"))
+
         return {
+            **crebb,
             "id":            listing_id,
             "title":         title[:500],
             "asking_price":  asking_price,
@@ -3822,7 +3967,9 @@ class ListingExtractor:
 
         # Title
         detail_title = cls.best_title_from_detail(soup)
-        if detail_title and len(detail_title) > len(listing.get("title") or ""):
+        # crebbgroup.com: the detail <h1> is the page banner, not the listing
+        if (detail_title and not listing.get("_crebb_card")
+                and len(detail_title) > len(listing.get("title") or "")):
             listing["title"] = detail_title
 
         # Description
@@ -5972,7 +6119,14 @@ class DealLedgerScraper:
             finish_run(run_id, "failed", error=str(e))
             raise
         # never a row whose url is the listings index (blbrokers.com: 20 such rows)
-        listings, _idx_dropped = _cr_w3.drop_index_url_rows(listings, broker.get("url"))
+        # ... but only on a mixed page (2026-11-28): on an all-inline broker the
+        # index URL is the decision-4 identity of real listings, and this guard
+        # alone emptied davidjacobsbusinessbroker.com (14 -> 0) and
+        # bwbrokerage.com (16 -> 0) in a dry run. drop_nolink_fallback_cards()
+        # already dropped the mixed-page cases with a counted log line.
+        _idx_dropped = 0
+        if is_mixed_page(listings):
+            listings, _idx_dropped = _cr_w3.drop_index_url_rows(listings, broker.get("url"))
         if _idx_dropped:
             print(f"   dropped {_idx_dropped} row(s) whose url is the listings index")
 
@@ -6057,6 +6211,7 @@ class DealLedgerScraper:
                 p  = sum(1 for l in api_listings if l.get("asking_price"))
                 st = sum(1 for l in api_listings if l.get("state"))
                 print(f"   💰 price={p}  state={st}/{len(api_listings)}")
+                drop_nolink_fallback_cards(api_listings, url)
                 syn = assign_synthetic_urls(api_listings, url)
                 if syn["synthetic"]:
                     print(f"   #️⃣  synthetic URLs: {syn['synthetic']} "
@@ -6294,6 +6449,9 @@ class DealLedgerScraper:
             # stops when a page adds nothing new or repeats page 1.
             unique_cards: list[dict] = []
             ListingExtractor.status_drops = []   # Coming Soon / For Lease cards, this broker
+            ListingExtractor.license_drops = []   # licence-only cards, this broker
+            if cr_crebb_cards is not None:
+                cr_crebb_cards.drops.clear()
             seen_ids: set[str] = set()
             first_page_ids: set[str] = set()
             page_size = 0
@@ -6529,6 +6687,17 @@ class DealLedgerScraper:
                     _by[lab or "?"] = _by.get(lab or "?", 0) + 1
                 print(f"   🚫 status DROP: {len(_drops)} cards not emitted ("
                       + ", ".join(f"{k}: {v}" for k, v in sorted(_by.items())) + ")")
+            if ListingExtractor.license_drops:
+                _lt = list(dict.fromkeys(ListingExtractor.license_drops))
+                print(f"   🚫 licence-only DROP: {len(_lt)} cards not emitted "
+                      f"(title says License For Sale / Paper Only / License Only, no operating business)")
+                for _t in _lt:
+                    print(f"      - {_t}")
+            if cr_crebb_cards is not None and cr_crebb_cards.drops:
+                _cb = list(dict.fromkeys(cr_crebb_cards.drops))   # from_card runs more than once per card
+                print(f"   🏠 crebbgroup: {len(_cb)} card(s) flagged: "
+                      + "; ".join(f"{t!r} [{tag}] {why}" for t, tag, why in _cb))
+                cr_crebb_cards.drops.clear()
             sf_labels = Counter(f"{l.get('status')}:{l['broker_status_text']}"
                                 for l in unique_cards if l.get("broker_status_text"))
             if sf_labels:
@@ -6577,7 +6746,8 @@ class DealLedgerScraper:
                 if prev and (prev.get("state") or len(prev_desc) > len(c.get("description") or "")):
                     if len(prev_desc) > len(c.get("description") or ""):
                         c["description"] = prev_desc
-                    if len(prev.get("title") or "") > len(c.get("title") or ""):
+                    if (not c.get("_crebb_card")
+                            and len(prev.get("title") or "") > len(c.get("title") or "")):
                         c["title"] = prev["title"]
                         restatus_from_title(c)     # status was decided on the card title
                     for f in ("asking_price", "cash_flow", "revenue", "state"):
@@ -6688,6 +6858,7 @@ class DealLedgerScraper:
                 l.pop("_reread_url", None)
                 l.pop("_fin_from_map", None)
                 l.pop("_status_from_field", None)
+                l.pop("_crebb_card", None)
 
             # Guard: url_is_listing_specific must mean "unique to this
             # listing", not just "differs from the list-page URL". A card
@@ -6794,6 +6965,7 @@ class DealLedgerScraper:
             # SYNTHETIC URLS (2026-11-11): cards with no detail link get
             # <index>#<slug>. Done last so every gate above saw the plain
             # index URL as before; the id is not changed here.
+            drop_nolink_fallback_cards(unique_cards, url)
             syn = assign_synthetic_urls(unique_cards, url)
             if syn["synthetic"]:
                 print(f"   #️⃣  synthetic URLs: {syn['synthetic']} "

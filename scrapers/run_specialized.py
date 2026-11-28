@@ -49,6 +49,10 @@ from petroleumrealty_scraper import PetroleumRealtyScraper
 from gasstationsusa_scraper import GasStationsUSAScraper
 from buygasstations_scraper import BuyGasStationsScraper
 from broker_vertical import broker_default_vertical
+try:                                    # same id-reuse mechanism V6 uses (principle 15)
+    import cr_w2_wp_status_identity as _crw2
+except ImportError:
+    _crw2 = None
 from carwashking_scraper import CarWashKingScraper
 from globalpetro_scraper import GlobalPetroScraper
 from commercialroutes_scraper import CommercialRoutesScraper
@@ -795,6 +799,25 @@ def upsert_listings(listings: list[dict], display_name: str | None = None,
     rows = [r for r in rows if r.get("title")]
 
     endpoint = f"{SUPABASE_URL}/rest/v1/listings_direct"
+
+    # Same-URL id reuse (A2, 2026-11-28): a listing this runner writes under a
+    # 'spec:' id may already exist as an ACTIVE row under another scheme (the
+    # V6 sha256 id, from before the broker moved here). Send it under that
+    # row's id so the old row is refreshed instead of a second one minted.
+    # Rows whose own id is already an active row are never re-keyed. A failed
+    # lookup leaves every id as it was and logs it.
+    if _crw2 is not None:
+        def _lookup_same_url(urls):
+            quoted = ",".join('"' + u.replace('"', '%22') + '"' for u in urls)
+            rr = http_requests.get(endpoint, headers=headers,
+                                   params={"url": f"in.({quoted})", "status": "eq.active",
+                                           "select": "id,url,status,first_seen"},
+                                   timeout=30)
+            rr.raise_for_status()
+            return rr.json()
+        rows, _same_url = _crw2.remap_same_url_ids(_lookup_same_url, rows, log=log.info)
+        if _same_url["remapped"] or _same_url["lookup_failed"]:
+            log.warning(f"same-url id reuse: {_same_url}")
 
     def write_chunk(chunk: list[dict]) -> int:
         """Post a chunk; on rejection, split-and-retry down to single rows so

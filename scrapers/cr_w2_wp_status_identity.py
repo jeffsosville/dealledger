@@ -413,3 +413,97 @@ def remap_superseded_ids(client, rows: list, log: Callable = print) -> Tuple[lis
         log(f"   ⚠️  superseded-twin check failed ({type(exc).__name__}: {exc}); "
             f"rows written under their own ids")
     return rows, stats
+
+
+# ── same-URL id reuse (A2, 2026-11-28) ───────────────────────────────────────
+# A broker moved from one writer to another (V6 -> run_specialized) hashes the
+# same URL under a different id scheme (V6: sha256(listing_id_key(url))[:16];
+# run_specialized: 'spec:' + md5(listing_key(url))[:16]). The upsert never
+# matches the old row, so the listing is minted twice and the old row goes
+# stale (commercialroutesforsale.com: 52 pairs). Same mechanism as
+# remap_superseded_ids above, widened from "own id is superseded" to "own id
+# is not an existing active row, but the same URL is": the row is sent under
+# the existing ACTIVE row's id (earliest first_seen if several), so the next
+# crawl refreshes the old row and nothing new is minted. A row whose own id
+# already is an active row is never touched. Only per-listing URLs are
+# resolved (url_is_listing_specific is not False); an index-page URL is shared
+# by many listings and identifies none of them.
+#
+# `lookup(urls) -> [{"id","url","status","first_seen"}]` is the only DB call
+# (the caller supplies a REST or supabase-py adapter); it is given every
+# scheme / www / trailing-slash spelling of each URL and the result is
+# re-matched here on the normalized form. Never raises: a failed lookup leaves
+# the rows unchanged (as before this existed) and says so.
+def norm_listing_url(url: str) -> str:
+    """host (no www, lower) + path (no trailing slash) + query; scheme and
+    fragment ignored. The identity of a URL across cosmetic spellings."""
+    p = urlparse((url or "").strip())
+    path = p.path.rstrip("/")
+    return _bare(p.netloc) + path + (("?" + p.query) if p.query else "")
+
+
+def url_spellings(url: str) -> List[str]:
+    p = urlparse((url or "").strip())
+    host = _bare(p.netloc)
+    if not host:
+        return []
+    path = p.path or "/"
+    paths = {path, path.rstrip("/") or "/"}
+    if not path.endswith("/"):
+        paths.add(path + "/")
+    q = ("?" + p.query) if p.query else ""
+    out = []
+    for scheme in ("https", "http"):
+        for h in (host, "www." + host):
+            for pa in sorted(paths):
+                out.append(f"{scheme}://{h}{pa}{q}")
+    return out
+
+
+def remap_same_url_ids(lookup: Optional[Callable], rows: list, log: Callable = print,
+                       chunk: int = 10) -> Tuple[list, dict]:
+    stats = {"checked": 0, "kept_own": 0, "remapped": 0, "no_active_match": 0,
+             "multi_active": 0, "collapsed": 0, "lookup_failed": 0}
+    if not rows or lookup is None:
+        return rows, stats
+    try:
+        cand = [r for r in rows if r.get("id") and r.get("url")
+                and r.get("url_is_listing_specific") is not False]
+        stats["checked"] = len(cand)
+        by_key: dict = {}                       # norm url -> {id: existing active row}
+        spell: dict = {}
+        for r in cand:
+            spell.setdefault(norm_listing_url(r["url"]), r["url"])
+        keys = sorted(spell)
+        for i in range(0, len(keys), chunk):
+            urls = sorted({s for k in keys[i:i + chunk] for s in url_spellings(spell[k])})
+            for x in (lookup(urls) or []):
+                if (x.get("status") or "") == "active" and x.get("id") and x.get("url"):
+                    by_key.setdefault(norm_listing_url(x["url"]), {})[x["id"]] = x
+        for r in cand:
+            act = by_key.get(norm_listing_url(r["url"]), {})
+            if not act:
+                stats["no_active_match"] += 1
+            elif r["id"] in act:
+                stats["kept_own"] += 1          # already matches: never re-keyed
+            else:
+                if len(act) > 1:
+                    stats["multi_active"] += 1
+                keep = sorted(act.values(), key=lambda x: (x.get("first_seen") or "~", x["id"]))[0]
+                r["id"] = keep["id"]
+                stats["remapped"] += 1
+        # two batch rows can land on one existing id; Postgres refuses a batch
+        # with the same conflict key twice, so keep the first of each.
+        seen, out = set(), []
+        for r in rows:
+            if r.get("id") in seen:
+                stats["collapsed"] += 1
+                continue
+            seen.add(r.get("id"))
+            out.append(r)
+        rows = out
+        log(f"same-url id check: {stats}")
+    except Exception as exc:                    # never break the write; say so
+        stats["lookup_failed"] = 1
+        log(f"same-url id check FAILED ({type(exc).__name__}: {exc}); rows written under their own ids")
+    return rows, stats
