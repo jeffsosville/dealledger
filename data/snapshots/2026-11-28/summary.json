@@ -1,0 +1,167 @@
+{
+  "started": "2026-11-28T10:25:43.184555+00:00",
+  "brokers_attempted": 668,
+  "brokers_success": 565,
+  "brokers_failed": 99,
+  "total_listings": 12087,
+  "listings_with_price": 10585,
+  "listings_with_cashflow": 5042,
+  "listings_with_state": 10598,
+  "detail_pages_fetched": 363,
+  "patterns_cached": 579,
+  "patterns_learned": 439,
+  "verticals": {
+    "restaurant": 2753,
+    "automotive": 890,
+    "technology": 1352,
+    "other": 2650,
+    "manufacturing": 359,
+    "landscaping": 141,
+    "retail": 1283,
+    "construction": 377,
+    "roofing": 56,
+    "plumbing": 136,
+    "hvac": 276,
+    "healthcare": 1069,
+    "electrical": 115,
+    "laundromat": 124,
+    "vending": 106,
+    "cleaning": 162,
+    "delivery_route": 134,
+    "dry_cleaner": 21,
+    "pressure_washing": 6,
+    "amusement": 5,
+    "pool_service": 5,
+    "pest_control": 18,
+    "atm": 46,
+    "junk_removal": 3
+  },
+  "failure_types": {
+    "NO_PATTERN": 75,
+    "EMBED_BBS": 4,
+    "HTTP_403": 9,
+    "FETCH_ERROR": 6,
+    "TIMEOUT": 5
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "Diversified Business Advisors",
+      "domain": "businessadvisors.us",
+      "event": "stale_cache",
+      "selector": "article.bde-loop-item.ee-post",
+      "rejected": "div[class*=\"bde-column-1492\"]: 1 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "Lonestar Business Advisor",
+      "domain": "lonestarba.com",
+      "event": "stale_cache",
+      "selector": "div.listing-card"
+    },
+    {
+      "broker": "michael mitchell",
+      "domain": "brgbrokers.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    },
+    {
+      "broker": "ken stein",
+      "domain": "kensingtoncompany.com",
+      "event": "stale_cache",
+      "selector": "div.business-listing-item"
+    },
+    {
+      "broker": "tom o'brien",
+      "domain": "pacificcommercialbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.ere-item-wrap.property-item.mg-bottom-30"
+    }
+  ],
+  "site_pages_dropped": 11,
+  "slowest_brokers": [
+    [
+      922,
+      "pacificrestaurantbrokers.com",
+      0
+    ],
+    [
+      900,
+      "rockwaterme.com",
+      0
+    ],
+    [
+      900,
+      "pacificrb.com",
+      0
+    ],
+    [
+      900,
+      "metrocbb.com",
+      0
+    ],
+    [
+      900,
+      "ecbbrokers.com",
+      0
+    ],
+    [
+      896,
+      "pinnaclepartnerservice.com",
+      7
+    ],
+    [
+      865,
+      "www.gatewayma.com",
+      114
+    ],
+    [
+      460,
+      "elitesalonsales.com",
+      13
+    ],
+    [
+      334,
+      "equity1advisorycorp.com",
+      0
+    ],
+    [
+      323,
+      "blackbookadvisers.com",
+      18
+    ],
+    [
+      307,
+      "promed-financial.com",
+      4
+    ],
+    [
+      296,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      295,
+      "therockbridge.group",
+      7
+    ],
+    [
+      294,
+      "3cre.com",
+      3
+    ],
+    [
+      291,
+      "canzell.com",
+      7
+    ]
+  ],
+  "seconds_total": 31797,
+  "completed": "2026-11-28T13:05:41.606314+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
