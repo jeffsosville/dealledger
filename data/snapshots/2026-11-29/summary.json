@@ -1,0 +1,169 @@
+{
+  "started": "2026-11-29T10:25:46.845425+00:00",
+  "brokers_attempted": 673,
+  "brokers_success": 589,
+  "brokers_failed": 79,
+  "total_listings": 13281,
+  "listings_with_price": 11668,
+  "listings_with_cashflow": 5413,
+  "listings_with_state": 11399,
+  "detail_pages_fetched": 438,
+  "patterns_cached": 592,
+  "patterns_learned": 457,
+  "verticals": {
+    "restaurant": 2966,
+    "automotive": 992,
+    "technology": 1520,
+    "other": 3013,
+    "manufacturing": 373,
+    "landscaping": 154,
+    "retail": 1362,
+    "construction": 400,
+    "healthcare": 1182,
+    "cleaning": 179,
+    "electrical": 123,
+    "hvac": 294,
+    "plumbing": 149,
+    "vending": 114,
+    "laundromat": 131,
+    "dry_cleaner": 53,
+    "roofing": 57,
+    "delivery_route": 133,
+    "pool_service": 6,
+    "junk_removal": 4,
+    "pest_control": 18,
+    "pressure_washing": 7,
+    "atm": 46,
+    "amusement": 5
+  },
+  "failure_types": {
+    "EMBED_BBS": 5,
+    "NO_PATTERN": 57,
+    "HTTP_403": 10,
+    "FETCH_ERROR": 4,
+    "TIMEOUT": 3
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "Diversified Business Advisors",
+      "domain": "businessadvisors.us",
+      "event": "stale_cache",
+      "selector": "article.bde-loop-item.ee-post",
+      "rejected": "div[class*=\"bde-column-1492\"]: 1 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "Lonestar Business Advisor",
+      "domain": "lonestarba.com",
+      "event": "stale_cache",
+      "selector": "div.listing-card",
+      "rejected": "div.listing-card: 0 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "michael mitchell",
+      "domain": "brgbrokers.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    },
+    {
+      "broker": "liliane tietjen",
+      "domain": "patriotbusinessadvisors.com",
+      "event": "twin_spelling",
+      "selector": "td[style*=\"1px inset #CC0000\"]"
+    },
+    {
+      "broker": "terry espy",
+      "domain": "momentumprojects.com",
+      "event": "stale_cache",
+      "selector": "div.row.fl-post-image-beside-wrap",
+      "healed_to": "div.fl-post-text"
+    }
+  ],
+  "site_pages_dropped": 14,
+  "slowest_brokers": [
+    [
+      920,
+      "ecbbrokers.com",
+      0
+    ],
+    [
+      900,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      900,
+      "coinlaundrysales.com",
+      0
+    ],
+    [
+      879,
+      "www.gatewayma.com",
+      114
+    ],
+    [
+      462,
+      "konablueplantations.com",
+      5
+    ],
+    [
+      307,
+      "alpinebusinessbrokers.com",
+      43
+    ],
+    [
+      296,
+      "therockbridge.group",
+      7
+    ],
+    [
+      294,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      290,
+      "3cre.com",
+      3
+    ],
+    [
+      287,
+      "cchealthcareintermediary.com",
+      3
+    ],
+    [
+      285,
+      "canzell.com",
+      7
+    ],
+    [
+      282,
+      "rockwaterme.com",
+      1
+    ],
+    [
+      282,
+      "globalbizbkrs.com",
+      2
+    ],
+    [
+      282,
+      "cannabis-brokers.com",
+      1
+    ],
+    [
+      279,
+      "houlihanbusinessbrokers.net",
+      1
+    ]
+  ],
+  "seconds_total": 29243,
+  "completed": "2026-11-29T13:19:30.091179+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
