@@ -43,7 +43,7 @@ STATIC_PAGES = [
     ("/price-changes",    "daily",   "0.8"),
     ("/writing",          "weekly",  "0.7"),
     ("/methodology.html", "monthly", "0.6"),
-    ("/pulse.html",       "weekly",  "0.8"),
+    # /pulse.html removed 2026-11-30: page unlinked until rebuilt from verified data (tests/test_public_copy.py)
 ]
 
 

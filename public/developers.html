@@ -124,7 +124,7 @@ curl "https://dealledger.org/api/v1/listings?state=TX&amp;type=laundromat&amp;fo
 <p>Everything DealLedger has observed about one listing: price, cash flow, observed age with its evidence and confidence, reviewed price changes, relist signal, status and the broker&rsquo;s original page.</p>
 
 <h3>GET /api/v1/price-changes</h3>
-<p>Reviewed asking-price changes, newest first. Parameters: <code>state</code>, <code>type</code>, <code>direction</code> (<code>down</code> default, <code>up</code>, <code>any</code>), <code>min_pct</code>, <code>since</code> (YYYY-MM-DD), <code>limit</code>, <code>offset</code>, <code>format</code>.</p>
+<p>Reviewed asking-price changes, newest first. Parameters: <code>state</code>, <code>type</code>, <code>direction</code> (<code>down</code> default, <code>up</code>, <code>any</code>), <code>min_pct</code>, <code>since</code> (YYYY-MM-DD), <code>limit</code>, <code>offset</code>, <code>format</code>. Covers listings currently on dealledger.org; a change on a listing that has since left observation stays in that listing's history (<code>get_listing_history</code> or the listing page).</p>
 
 <h3>GET /api/v1/reference</h3>
 <p>Valid state codes and business types.</p>

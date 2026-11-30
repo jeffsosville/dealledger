@@ -3374,5 +3374,11 @@
     "count": 18,
     "score": 30,
     "sample_text": "Awesome Pizza Business Sold Ann Arbor,MI 48103 $22,500 View Details>>>>"
+  },
+  "wcibroker.com": {
+    "container_selector": "div.listing-item",
+    "count": 10,
+    "score": 25,
+    "sample_text": "Nail Salon & Spa Industry Beauty/Personal Care Cash Flow $407,130 Location AZ Listing Id 14027 Price $975,000 Don't miss this incredible opportunity to own a thriving, turnkey nail salon and spa in a "
   }
 }

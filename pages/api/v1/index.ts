@@ -15,7 +15,7 @@ export default route('index', async () => ({
     endpoints: {
       'GET /api/v1/listings': 'Search public listings. Filters: state, type, q, broker, min_price, max_price, min_cash_flow, min_age_days, relisted. sort, limit (≤100), offset. format=csv for up to 5,000 rows.',
       'GET /api/v1/listings/{listing_number}': 'Full history of one listing: price, observed age with evidence, price changes, relist signal.',
-      'GET /api/v1/price-changes': 'Reviewed asking-price changes. Filters: state, type, direction (down|up|any), min_pct, since. limit (≤100), offset. format=csv.',
+      'GET /api/v1/price-changes': 'Reviewed asking-price changes. Listings currently on dealledger.org only. Filters: state, type, direction (down|up|any), min_pct, since. limit (≤100), offset. format=csv.',
       'GET /api/v1/reference': 'Valid state codes and business types.',
       'POST /api/v1/keys': 'Get a free API key by email. JSON body: email (required), name, use_case.',
     },

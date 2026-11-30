@@ -123,6 +123,36 @@ def fetch_ages(base, key):
     return {int(r["listing_number"]): r for r in rows}
 
 
+def fetch_site_prices(base, key):
+    """{listing_number: price} as the website shows it (mv_seo_listings_v2).
+    The site already hides an asking price that equals revenue unless it was
+    verified (private.price_eq_ok); the file uses this to apply the same rule."""
+    rows = _paged(base, key, "mv_seo_listings_v2", {"select": "listing_number,price"}, "listing_number")
+    return {int(r["listing_number"]): r.get("price") for r in rows}
+
+
+def _num(v):
+    try:
+        return float(v) if v not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def suppress_price(row, site_prices):
+    """Blank asking_price when it equals revenue (revenue parsed as price, Nov 23
+    rule) unless the website shows that same price for this listing (verified).
+    Stored values are untouched; only the public file changes. Returns True when
+    a price was suppressed."""
+    p, rev = _num(row.get("asking_price")), _num(row.get("revenue"))
+    if p is None or rev is None or p != rev:
+        return False
+    shown = _num((site_prices or {}).get(row.get("listing_number")))
+    if shown is not None and shown == p:
+        return False
+    row["asking_price"] = None
+    return True
+
+
 def permitted(row, blocked):
     url = row.get("url")
     if not url:
@@ -168,7 +198,7 @@ LEFT_FIELDS = ["listing_number", "dealledger_url"] + SOURCE_FIELDS + AGE_FIELDS 
 ]
 
 
-def build_left_observation(base, key, ages, blocked):
+def build_left_observation(base, key, ages, blocked, site_prices=None):
     """Listings that left observation (absent from 3 complete crawls of the
     broker's site). Kept in the open record; not a claim the business sold."""
     rows = _paged(base, key, "v_listings_left_observation", {"select": "*"}, "id")
@@ -179,6 +209,7 @@ def build_left_observation(base, key, ages, blocked):
         if not apply_age(r, ages):
             no_age += 1
             continue
+        suppress_price(r, site_prices)
         out.append({k: r.get(k) for k in LEFT_FIELDS})
     out, _ = drop_number_collisions(out)
     out.sort(key=lambda r: (r.get("left_observation_on") or "", r["id"]))
@@ -225,6 +256,9 @@ def main():
     if len(ages) < 5000:
         sys.exit(f"listing_age_v2 returned {len(ages)} rows; refusing to export without ages.")
     by_row = fetch_dates(base, key)
+    site_prices = fetch_site_prices(base, key)
+    if len(site_prices) < 5000:
+        sys.exit(f"mv_seo_listings_v2 returned {len(site_prices)} rows; refusing to export without the site's prices.")
 
     raw = fetch_all(base, key)
     excluded_scope = sum(1 for r in raw if not permitted(r, blocked))
@@ -232,9 +266,11 @@ def main():
     rows.sort(key=lambda r: r["id"])
     rows = dedupe(rows, by_row)
     held_no_age = 0
+    price_suppressed = 0
     kept = []
     for r in rows:
         if apply_age(r, ages):
+            price_suppressed += suppress_price(r, site_prices)
             kept.append({k: r.get(k) for k in FIELDS})
         else:
             held_no_age += 1
@@ -244,7 +280,7 @@ def main():
     if len(rows) < 5000:
         sys.exit(f"Only {len(rows)} rows; refusing to write the public file (expected ~20K+).")
 
-    left, left_no_age = build_left_observation(base, key, ages, blocked)
+    left, left_no_age = build_left_observation(base, key, ages, blocked, site_prices)
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -268,6 +304,7 @@ def main():
         "age_basis": {b: sum(1 for r in rows if r["age_basis"] == b) for b in AGE_BASES},
         "excluded_out_of_scope": excluded_scope,
         "held_until_next_age_build": held_no_age,
+        "asking_price_suppressed_equals_revenue": price_suppressed,
         "held_listing_number_collision": held_collision,
         "left_observation_rows": len(left),
         "left_observation_held_no_age": left_no_age,

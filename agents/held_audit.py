@@ -8,7 +8,9 @@ For every held listing this agent does what a person checking the site does:
 
   1. Opens the listing's own page (agents/stale_check.py rules).
        404 / redirect away        -> gone_404 / gone_redirect   (inactive)
-       broker's own sold label    -> sold_text                  (sold)
+       broker's own sold label    -> sold_label                 (sold)
+       broker's own Off Market /  -> label_inactive             (inactive)
+       Expired / Withdrawn label
   2. Opens the broker's listings page in a real browser, scrolls, presses
      "load more", and follows links up to two clicks deep. Every link found is
      the site's inventory.
@@ -230,7 +232,7 @@ def audit_broker(client, host, held, log):
         s["exception"] = "; ".join(why) + " — live, unlinked pages left for review"
 
     for row, verdict, detail in checked:
-        if verdict in ("gone_404", "gone_redirect", "sold_text"):
+        if verdict in ("gone_404", "gone_redirect", "sold_label", "label_inactive"):
             items.append({"id": row["id"], "broker_domain": row["broker_domain"], "verdict": verdict, "detail": str(detail)})
             s["gone"] += 1
         elif verdict == "live" and norm(row["url"]) in links:

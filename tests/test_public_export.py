@@ -152,6 +152,32 @@ def test_gate_rejects_description_column_and_low_counts():
     assert not ok and not checks["S1"]["passed"]
 
 
+# ── 2026-11-30 audit: asking price equal to revenue is suppressed in the file ──
+
+def test_price_equal_to_revenue_is_blanked_unless_site_shows_it():
+    r = src("a", asking_price=500000, revenue=500000)
+    r["listing_number"] = 1
+    assert ex.suppress_price(r, {1: None}) and r["asking_price"] is None
+    r = src("b", asking_price=500000, revenue=500000)
+    r["listing_number"] = 2
+    assert not ex.suppress_price(r, {2: 500000}) and r["asking_price"] == 500000   # verified on site
+    r = src("c", asking_price="500000.0", revenue=500000)                           # string vs number
+    r["listing_number"] = 3
+    assert ex.suppress_price(r, {}) and r["asking_price"] is None
+    r = src("d", asking_price=500000, revenue=1200000)
+    r["listing_number"] = 4
+    assert not ex.suppress_price(r, {}) and r["asking_price"] == 500000              # different values
+    r = src("e", asking_price=500000, revenue=None)
+    r["listing_number"] = 5
+    assert not ex.suppress_price(r, {}) and r["asking_price"] == 500000              # no revenue
+
+
+def test_gate_fails_when_suppression_did_not_run():
+    rows = [src(str(i), asking_price=100000 + i, revenue=100000 + i) for i in range(vf.MAX_PRICE_EQ_REVENUE + 1)]
+    assert vf.check_price_suppression(rows)
+    assert not vf.check_price_suppression(rows[:vf.MAX_PRICE_EQ_REVENUE])
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

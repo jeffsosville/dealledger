@@ -175,6 +175,7 @@
       "get": {
         "operationId": "searchPriceChanges",
         "summary": "Reviewed asking-price changes",
+        "description": "Only listings currently on dealledger.org are included; changes on listings that have since left observation stay in each listing's history (the listing page).",
         "parameters": [
           {
             "name": "state",

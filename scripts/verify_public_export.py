@@ -150,6 +150,26 @@ def check_numbers(rows):
     return fails
 
 
+# The site hides an asking price equal to revenue unless verified (private.price_eq_ok,
+# 11 rows on 2026-11-30). The file applies the same rule; more than this many
+# equal pairs means the suppression did not run.
+MAX_PRICE_EQ_REVENUE = 50
+
+
+def check_price_suppression(rows):
+    def num(v):
+        try:
+            return float(v) if v not in (None, "") else None
+        except (TypeError, ValueError):
+            return None
+    eq = [r for r in rows if num(r.get("asking_price")) is not None
+          and num(r.get("asking_price")) == num(r.get("revenue"))]
+    if len(eq) <= MAX_PRICE_EQ_REVENUE:
+        return []
+    return [f"{len(eq)} rows have asking_price == revenue (max {MAX_PRICE_EQ_REVENUE})"] + \
+        [f"{r['id']}: asking_price {r.get('asking_price')} == revenue" for r in eq[:10]]
+
+
 def check_age_consistency(rows, today):
     fails, start = [], _d(RECORD_START)
     for r in rows:
@@ -249,6 +269,8 @@ def verify(folder, db, today=None):
     rep.add("P3", "only permitted sources (no marketplace/aggregator/digital/real-estate/MLS host, no blocked broker)",
             check_scope(rows, blocked), len(rows))
     rep.add("P4", "listing numbers unique and match listing_key_map", check_numbers(rows), len(rows))
+    rep.add("F1", "asking price equal to revenue is suppressed (same rule as the site)",
+            check_price_suppression(rows) + check_price_suppression(left), len(rows) + len(left))
     rep.add("A1", "age evidence equals listing_age_v2", check_age_matches(rows, ages, "listing_age_v2"), len(rows))
     rep.add("A2", "age evidence internally consistent", check_age_consistency(rows, today), len(rows))
     on_site = [r for r in rows if int(r["listing_number"]) in page]

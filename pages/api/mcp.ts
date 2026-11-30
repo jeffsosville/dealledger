@@ -129,6 +129,7 @@ function buildServer(client: string | null) {
       description:
         'Search reviewed asking-price changes on US businesses for sale (cuts and increases observed on brokers’ own listing pages). ' +
       'Each result gives the old and new price, the date window in which the change happened, the listing and its permanent DealLedger URL. ' +
+      'Only listings currently on dealledger.org are included; changes on listings that have since left observation stay in each listing\'s history (get_listing_history / the listing page). ' +
       `total is the full number of matches; page with offset. Business types: ${TYPE_LIST}.`,
       inputSchema: {
       state: z.string().optional().describe('US state, as a code ("FL") or name ("Florida")'),

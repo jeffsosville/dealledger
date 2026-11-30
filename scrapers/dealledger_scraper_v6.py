@@ -2270,7 +2270,11 @@ LABELLED_PRICE_DOMAINS = {"calhouncompanies.com", "jennessey.com",
                           # rule stored "$65M+ in revenue" / "Gross Revenue: $2.16M"
                           "stoneridgepartners.com", "psbroker.com",
                           # detail page labels the ask "Purchase Price"
-                          "ctc-associates.com"}
+                          "ctc-associates.com",
+                          # 2026-11-30 audit: "Listed Price $165,000" beside a
+                          # description quoting "$176,823 in annualized revenue";
+                          # the largest-$ rule stored the revenue as the price
+                          "wcibroker.com"}
 # Brokers whose detail page uses "Purchase Price" for the whole-business ask.
 PURCHASE_PRICE_DOMAINS = {"ctc-associates.com"}
 # "Purchase Price $539,000 (1/4 partnership for sale)" prices a stake, not the
@@ -4009,11 +4013,14 @@ class ListingExtractor:
                 listing["revenue"] = rv = None
         if rv is not None and price and rv < 0.05 * price:
             listing["revenue"] = None
-        # LABELLED_PRICE_DOMAINS only: a cash flow equal to the final asking
-        # price is the ask read under the cash-flow label (atlasbrokers.net,
-        # archstonebrokers.com). Not a full _sane_financials pass (inbargroup).
-        if (_bare(listing.get("broker_domain")) in LABELLED_PRICE_DOMAINS
-                and price and listing.get("cash_flow") == price):
+        # A cash flow equal to the final asking price is the ask read under the
+        # cash-flow label when the broker prints "Cash Flow: TBD" / "SDE: N/A" /
+        # "contact broker" (atlasbrokers.net, archstonebrokers.com; audit
+        # 2026-11-30 found it on every broker checked: armennazarian,
+        # fusionadvantage, eastcoastbusinessbrokers, santarosabusinessand-
+        # commercial). Same rule as the card path (_sane_financials). Revenue is
+        # not touched here (inbargroup: revenue == price is sometimes real).
+        if price and listing.get("cash_flow") == price:
             listing["cash_flow"] = None
 
         # Location — the key reason we fetch detail pages
