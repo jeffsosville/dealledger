@@ -22,7 +22,7 @@ const COLS =
 const HEADER = [
   'dealledger_url', 'title', 'display_title', 'city', 'state', 'state_source', 'business_type', 'type_source',
   'asking_price', 'cash_flow', 'price_to_cash_flow', 'revenue',
-  'age_days_min', 'age_days_max', 'age_basis', 'listed_after', 'age_date', 'last_seen', 'relisted',
+  'age_days_min', 'age_days_max', 'age_basis', 'listed_after', 'age_date', 'last_seen', 'possible_relist',
   'broker_domain', 'listing_url',
 ];
 
