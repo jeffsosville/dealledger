@@ -1,0 +1,142 @@
+{
+  "started": "2026-11-30T10:26:02.055279+00:00",
+  "brokers_attempted": 688,
+  "brokers_success": 605,
+  "brokers_failed": 59,
+  "total_listings": 13615,
+  "listings_with_price": 11996,
+  "listings_with_cashflow": 5655,
+  "listings_with_state": 11700,
+  "detail_pages_fetched": 424,
+  "patterns_cached": 594,
+  "patterns_learned": 465,
+  "verticals": {
+    "restaurant": 3025,
+    "automotive": 1002,
+    "technology": 1556,
+    "other": 3103,
+    "manufacturing": 391,
+    "landscaping": 162,
+    "plumbing": 153,
+    "retail": 1419,
+    "healthcare": 1198,
+    "electrical": 128,
+    "construction": 413,
+    "roofing": 58,
+    "hvac": 304,
+    "laundromat": 133,
+    "cleaning": 183,
+    "delivery_route": 132,
+    "junk_removal": 4,
+    "vending": 115,
+    "pressure_washing": 7,
+    "dry_cleaner": 53,
+    "pest_control": 18,
+    "atm": 46,
+    "amusement": 6,
+    "pool_service": 6
+  },
+  "failure_types": {
+    "EMBED_BBS": 24,
+    "NO_PATTERN": 40,
+    "HTTP_403": 8,
+    "TIMEOUT": 3,
+    "FETCH_ERROR": 4
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "central coast business brokers",
+      "domain": "ccbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.x-el.x-el-div.c1-1.c1-2.c1-9y.c1-a5.c1-a6.c1-cf.c1-14.c1-41.c1-a8.c1-1x.c1-a9.c1-15.c1-b.c1-c.c1-cg.c1-ch.c1-ad.c1-ae.c1-ci.c1-ag.c1-d.c1-cj.c1-ck.c1-e.c1-f.c1-g",
+      "rejected": "div.x-el.x-el-div.c1-1.c1-2.c1-9w.c1-a3.c1-a4.c1-dj.c1-14.c1-41.c1-a6.c1-1x.c1-a7.c1-15.c1-b.c1-c.c1-dk.c1-dl.c1-ab.c1-ac.c1-dm.c1-ae.c1-d.c1-dn.c1-do.c1-e.c1-f.c1-g: 1 distinct listing(s) on page 1"
+    }
+  ],
+  "site_pages_dropped": 7,
+  "slowest_brokers": [
+    [
+      919,
+      "metrocbb.com",
+      0
+    ],
+    [
+      900,
+      "pacificrb.com",
+      0
+    ],
+    [
+      900,
+      "birminghambusinessbroker.com",
+      0
+    ],
+    [
+      895,
+      "www.gatewayma.com",
+      114
+    ],
+    [
+      461,
+      "vistapoolroutes.com",
+      4
+    ],
+    [
+      387,
+      "americanbizbrokers.com",
+      2
+    ],
+    [
+      310,
+      "promed-financial.com",
+      4
+    ],
+    [
+      297,
+      "therockbridge.group",
+      7
+    ],
+    [
+      297,
+      "3cre.com",
+      3
+    ],
+    [
+      292,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      286,
+      "canzell.com",
+      7
+    ],
+    [
+      285,
+      "wncbusinessbrokerage.com",
+      1
+    ],
+    [
+      281,
+      "cannabis-brokers.com",
+      1
+    ],
+    [
+      280,
+      "rockwaterme.com",
+      1
+    ],
+    [
+      278,
+      "thatbusinessbroker.com",
+      3
+    ]
+  ],
+  "seconds_total": 30520,
+  "completed": "2026-11-30T12:54:08.759994+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
