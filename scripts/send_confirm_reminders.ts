@@ -8,6 +8,7 @@
 // Run: npx tsx scripts/send_confirm_reminders.ts [--dry-run]
 import { SITE, scopeLabel, sendEmail, serviceDb } from '../lib/alerts';
 
+const all = process.argv.includes('--all');
 const dry = process.argv.includes('--dry-run') || !process.env.RESEND_API_KEY;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const btn = (href: string, text: string) =>
@@ -42,7 +43,7 @@ async function main() {
     .is('unsubscribed_at', null)
     .is('confirm_reminded_at', null)
     .lte('created_at', new Date(now - 24 * 3600e3).toISOString())
-    .gte('created_at', new Date(now - 7 * 24 * 3600e3).toISOString());
+    .gte('created_at', all ? '2000-01-01' : new Date(now - 7 * 24 * 3600e3).toISOString());
   if (error) throw error;
 
   const byEmail = new Map<string, Row[]>();
