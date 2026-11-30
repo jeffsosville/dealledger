@@ -161,8 +161,9 @@ export type HomeData = {
   rows: Row[];
   // Headline figures, over every listing on the site.
   total: number;
-  brokers: number | null;
   producing: number | null;
+  priceChanges: number | null;
+  updated: string | null; // public_stats.last_successful_crawl_at
 };
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -187,6 +188,13 @@ const typeOptionsHtml = (): string =>
     .map((v) => `<option value="${esc(TYPES[v].slug)}">${esc(TYPES[v].label)}</option>`)
     .join('');
 
+function updatedText(ts: string | null): string {
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return '';
+  return ' Last updated ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) + '.';
+}
+
 export function renderHome(d: HomeData | null): string {
   const html = getTemplate().replace('<!--DL:TYPES-->', typeLinksHtml()).replace('<!--DL:TYPEOPTS-->', typeOptionsHtml());
   const og = esc(ogDescription(d));
@@ -194,8 +202,9 @@ export function renderHome(d: HomeData | null): string {
     return html
       .split('<!--DL:OGDESC-->').join(og)
       .replace('<!--DL:TOTAL-->', '—')
-      .replace('<!--DL:BROKERS-->', '—')
       .replace('<!--DL:PRODUCING-->', '—')
+      .replace('<!--DL:PRICECHANGES-->', '—')
+      .replace('<!--DL:UPDATED-->', '')
       .replace('<!--DL:SHOWN-->', '—')
       .replace('<!--DL:ROWS-->', '')
       .replace('<!--DL:PAGEINFO-->', '')
@@ -205,8 +214,9 @@ export function renderHome(d: HomeData | null): string {
   return html
     .split('<!--DL:OGDESC-->').join(og)
     .replace('<!--DL:TOTAL-->', fmt(d.total))
-    .replace('<!--DL:BROKERS-->', d.brokers === null ? '—' : fmt(d.brokers))
     .replace('<!--DL:PRODUCING-->', d.producing === null ? '—' : fmt(d.producing))
+    .replace('<!--DL:PRICECHANGES-->', d.priceChanges === null ? '—' : fmt(d.priceChanges))
+    .replace('<!--DL:UPDATED-->', updatedText(d.updated))
     .replace('<!--DL:SHOWN-->', fmt(d.shown))
     .replace('<!--DL:ROWS-->', rowsHtml(d.rows))
     .replace('<!--DL:PAGEINFO-->', `Page 1 of ${fmt(pages)}`)
@@ -221,7 +231,7 @@ export function renderHome(d: HomeData | null): string {
 export async function loadHome(): Promise<HomeData | null> {
   try {
     const sb = getSupabase();
-    const [page, stats] = await Promise.all([
+    const [page, stats, changes] = await Promise.all([
       // Same query the page script runs for its default view.
       sb
         .from('mv_listings_page_v2')
@@ -231,9 +241,11 @@ export async function loadHome(): Promise<HomeData | null> {
         .order('dom_days_eff', { ascending: true, nullsFirst: false })
         .range(0, PER_PAGE - 1),
       // Headline figures come only from public_stats.
-      sb.from('public_stats').select('listings_on_site, broker_sites_on_site, broker_sites_producing').limit(1).maybeSingle(),
+      sb.from('public_stats').select('listings_on_site, broker_sites_producing, last_successful_crawl_at').limit(1).maybeSingle(),
+      // Price changes: the rows /price-changes shows (public.price_history, approved, broker-direct).
+      sb.from('price_history').select('listing_number', { count: 'exact', head: true }).gt('prev_price', 0).gt('next_price', 0),
     ]);
-    const ps = stats.data as { listings_on_site?: number; broker_sites_on_site?: number; broker_sites_producing?: number } | null;
+    const ps = stats.data as { listings_on_site?: number; broker_sites_producing?: number; last_successful_crawl_at?: string } | null;
     if (page.error || !page.data || stats.error || typeof ps?.listings_on_site !== 'number') {
       return null;
     }
@@ -247,14 +259,14 @@ export async function loadHome(): Promise<HomeData | null> {
       const byNum = new Map((cuts || []).map((c: { listing_number: number }) => [String(c.listing_number), c]));
       for (const r of rows) Object.assign(r, byNum.get(String(r.listing_number)) || {});
     }
-    const brokers = ps.broker_sites_on_site;
     const producing = ps.broker_sites_producing;
     return {
       shown: page.count ?? rows.length,
       rows,
       total: ps.listings_on_site,
-      brokers: typeof brokers === 'number' ? brokers : null,
       producing: typeof producing === 'number' ? producing : null,
+      priceChanges: changes.error || typeof changes.count !== 'number' ? null : changes.count,
+      updated: ps.last_successful_crawl_at ?? null,
     };
   } catch {
     return null;

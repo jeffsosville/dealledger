@@ -175,6 +175,18 @@ h1{font-size:clamp(26px,6.5vw,34px);line-height:1.15;font-weight:600;letter-spac
 .fld span{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted)}
 .fsel{font-family:var(--mono);font-size:13px;padding:12px 30px 12px 12px;border:2px solid var(--text);border-radius:0;background-color:#fff;width:100%;min-width:0;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--text) 50%),linear-gradient(135deg,var(--text) 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat}
 .finder-go{font-family:var(--mono);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:13px 22px;background:var(--text);color:var(--bg);border:2px solid var(--text);border-radius:0;cursor:pointer;white-space:nowrap}
+.finder .lookup{margin-top:10px}
+.finder .lookup input{font-size:14px;padding:14px 16px}
+.finder .lookup button{min-width:120px}
+.try{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:8px;font-size:13px;color:var(--text-muted)}
+.try button{background:none;border:0;padding:4px 0;color:var(--link);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:13px}
+.browse-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
+.browse-k{font-size:13px;color:var(--text-muted)}
+.browse-row .fsel{width:auto;flex:1 1 200px;border-width:1px;padding:10px 30px 10px 12px;font-size:12px}
+.browse-row .finder-go{background:#fff;color:var(--text);border-width:1px;padding:10px 16px}
+.stat-link{display:block;color:var(--text);text-decoration:none}
+.stat-link .stat-l{color:var(--link);text-decoration:underline;text-underline-offset:3px}
+.stat-link:hover .stat-n{color:var(--link)}
 /* listing-history lookup: secondary tool */
 .lk-box{margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}
 .lk-title{font-size:14px;font-weight:600}
@@ -270,6 +282,7 @@ footer{border-top:1px solid var(--border);background:var(--bg-alt);padding:26px 
   nav{gap:6px 16px}
   .lookup input,.search-bar,.ctl{font-size:16px} /* stops iOS zoom-on-focus */
   .lookup button{flex:1 1 100%}
+  .browse-row .fsel,.browse-row .finder-go{flex:1 1 100%}
   .finder-row{grid-template-columns:1fr}
   .finder-go{width:100%}
   .fsel{font-size:16px}
@@ -331,34 +344,33 @@ footer{border-top:1px solid var(--border);background:var(--bg-alt);padding:26px 
     <div class="eyebrow">The public record · Open data · Updated daily · No logins, no lead forms</div>
     <h1>The market has no memory.<br> We give it one.</h1>
     <p class="lede">Business listings appear, change, disappear and come back, and nobody keeps the record. We read every broker website we can find, every day, and write down what we see: when a listing appeared, what changed, when it came down.</p>
-    <form class="finder" id="findForm" role="search" action="/businesses-for-sale">
-      <div class="finder-k">Find businesses for sale</div>
-      <div class="finder-row">
-        <label class="fld"><span>Business type</span>
-          <select id="fType" class="fsel"><option value="">All business types</option><!--DL:TYPEOPTS--></select></label>
-        <label class="fld"><span>State</span>
-          <select id="fFindState" class="fsel"><option value="">All states</option></select></label>
-        <button class="finder-go" type="submit">Search listings</button>
-      </div>
-    </form>
-
-    <section class="lk-box" aria-labelledby="lkTitle">
-      <div class="lk-title" id="lkTitle">Check a listing’s history</div>
-      <p class="lk-help">Have a listing URL? Look up when DealLedger first observed it and what changed.</p>
-      <form class="lookup" id="lkForm">
-        <input id="lkInput" type="search" autocomplete="off" aria-label="Listing link" placeholder="Paste a broker listing URL">
-        <button id="lkGo" type="submit">Look up</button>
+    <section class="finder" aria-labelledby="sTitle">
+      <label class="finder-k" id="sTitle" for="lkInput">Search businesses or check a listing’s history</label>
+      <form class="lookup" id="lkForm" role="search">
+        <input id="lkInput" type="search" autocomplete="off" placeholder="Laundromats in Ohio, or paste a broker listing URL">
+        <button id="lkGo" type="submit">Search</button>
       </form>
       <div class="lk-msg" id="lkMsg"></div>
+      <div class="try"><span>Try:</span>
+        <button type="button" data-try="gas stations texas">Gas stations in Texas</button>
+        <button type="button" data-try="car wash florida">Florida car washes</button>
+        <button type="button" data-try="url">A listing URL</button>
+      </div>
       <div id="lkOut"></div>
+      <form class="browse-row" id="findForm" action="/businesses-for-sale">
+        <span class="browse-k">Or browse by</span>
+        <select id="fType" class="fsel" aria-label="Business type"><option value="">All business types</option><!--DL:TYPEOPTS--></select>
+        <select id="fFindState" class="fsel" aria-label="State"><option value="">All states</option></select>
+        <button class="finder-go" type="submit">Browse</button>
+      </form>
     </section>
 
     <div class="stats">
       <div class="stat"><div class="stat-n" id="nHero"><!--DL:TOTAL--></div><div class="stat-l">listings on the record</div></div>
-      <div class="stat"><div class="stat-n"><!--DL:BROKERS--></div><div class="stat-l">broker websites on the record</div></div>
       <div class="stat"><div class="stat-n"><!--DL:PRODUCING--></div><div class="stat-l">broker websites tracked</div></div>
+      <a class="stat stat-link" href="/price-changes"><div class="stat-n"><!--DL:PRICECHANGES--></div><div class="stat-l">price changes recorded →</div></a>
     </div>
-    <p class="proof">Counted from <a href="/brokers">brokers' own websites</a>. A listing we stop seeing is recorded as gone, not sold. Data is CC0, the code is public. <a href="/methodology.html">How it works →</a></p>
+    <p class="proof">Counted from <a href="/brokers">brokers' own websites</a>. A listing we stop seeing is recorded as gone, not sold. Data is CC0, the code is public.<!--DL:UPDATED--> <a href="/methodology.html">How it works →</a></p>
 
 
     <div class="rule">or browse the ledger</div>
@@ -810,13 +822,27 @@ function lkCard(d){
   '</div>';
 }
 
+const looksUrl = v => /^(https?:\/\/|www\.)/i.test(v) || /^[a-z0-9-]+(\.[a-z0-9-]+)+\/\S/i.test(v);
+lkInput.addEventListener('input', () => { lkGo.textContent = looksUrl(lkInput.value.trim()) ? 'Look up' : 'Search'; });
+document.querySelectorAll('.try button').forEach(b => b.addEventListener('click', () => {
+  let v = b.dataset.try;
+  if (v === 'url') {
+    const r = ((window.__DL_INITIAL__ && window.__DL_INITIAL__.rows) || []).find(x => x.source_url);
+    if (!r) { lkInput.focus(); return; }
+    v = r.source_url;
+  }
+  lkInput.value = v;
+  lkInput.dispatchEvent(new Event('input'));
+  lkForm.requestSubmit();
+}));
+
 lkForm.addEventListener('submit', async e => {
   e.preventDefault();
   const v = lkInput.value.trim();
   lkOut.innerHTML = '';
   lkMsg.className = 'lk-msg';
-  if (!v) { lkMsg.textContent = 'Paste a listing link.'; return; }
-  const isUrl = /^(https?:\/\/|www\.)/i.test(v) || /^[a-z0-9-]+(\.[a-z0-9-]+)+\/\S/i.test(v);
+  if (!v) { lkMsg.textContent = 'Type a business and place, or paste a listing link.'; return; }
+  const isUrl = looksUrl(v);
   if (!isUrl) {
     q = v.replace(/\s+/g, ' ').slice(0, 80);
     $('fKw').value = q; lkInput.value = '';
