@@ -677,14 +677,6 @@ export default function ListingPage({
                   listing yet; if the price changes, it will appear here.
                 </p>
               )}
-              {listing.quality_tier && listing.quality_tier !== 'Verified' && (
-                <p>
-                  Listing quality:{' '}
-                  <span className="quality-tier">{listing.quality_tier}</span>{' '}
-                  ({listing.quality_score}/100). This reflects metadata
-                  completeness, not whether the listing exists.
-                </p>
-              )}
               <p>
                 <a href={listing.url ? goListing(listing.listing_number, 'listing') : '#'} target="_blank" rel="nofollow noopener">
                   See listing →
