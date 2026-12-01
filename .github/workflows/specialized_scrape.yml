@@ -77,3 +77,33 @@ jobs:
             echo "::warning::Could not rebase onto origin; result is committed locally only."
           fi
           git push || echo "Push failed — baseline is committed locally only."
+
+  # BizMLS (Florida broker MLS, decided 2026-12-01): ~21 search pages plus one
+  # detail page per listing (~2,000), through the residential proxy. Its own job
+  # so it never eats the main run's 120-minute budget. Same trigger and inputs:
+  # runs on the scheduled dispatch, or when 'bizmls' is in the brokers input.
+  bizmls:
+    if: ${{ inputs.brokers == '' || contains(inputs.brokers, 'bizmls') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install pandas beautifulsoup4 requests supabase colorama curl_cffi
+      - name: Check credentials
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          PROXY_URL: ${{ secrets.PROXY_URL }}
+        run: python3 scripts/check_credentials.py --need supabase,proxy
+      - name: Run BizMLS
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          PROXY_URL: ${{ secrets.PROXY_URL }}
+          BIZMLS_WORKERS: '3'
+          BIZMLS_PAUSE: '1.0'
+        run: python3 scrapers/run_specialized.py --brokers bizmls

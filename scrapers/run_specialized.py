@@ -62,6 +62,7 @@ from sunbelt_office_scraper import SunbeltOfficeScraper
 from salehgroup_scraper import SalehGroupScraper
 from aps_scraper import ApsScraper
 from denverbbs_scraper import DenverBBSScraper
+from bizmls_scraper import BizMLSScraper
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
@@ -102,6 +103,26 @@ def _transworld():
     except Exception as e:   # revenue is extra; never fail the crawl over it
         log.warning(f"[transworld] revenue pass skipped: {e}")
     return listings
+
+
+def _producing_domains() -> set:
+    """broker_sources domains at 4_producing (we crawl them directly). BizMLS
+    rows whose listing broker's home page is one of these are skipped: the
+    broker's own site is the source and wins on dedupe (2026-12-01)."""
+    if not SUPABASE_SERVICE_KEY:
+        return set()
+    h = {"apikey": SUPABASE_SERVICE_KEY, "Authorization": f"Bearer {SUPABASE_SERVICE_KEY}"}
+    out, off = set(), 0
+    while True:
+        r = http_requests.get(f"{SUPABASE_URL}/rest/v1/broker_sources", headers=h, timeout=60,
+                              params={"select": "domain", "discovery_stage": "eq.4_producing",
+                                      "order": "domain", "offset": str(off), "limit": "1000"})
+        r.raise_for_status()
+        rows = r.json()
+        out |= {(x.get("domain") or "").lower().removeprefix("www.") for x in rows}
+        if len(rows) < 1000:
+            return {d for d in out if d}
+        off += 1000
 
 
 def _vested():
@@ -306,6 +327,18 @@ BROKERS = {
     # commercialroutesforsale.com: one ASP.NET GridView (60 routes + a "call
     # us" placeholder). V6 matched one of two row classes, then followed the
     # header's Sort$ postbacks as pages and failed TITLE_REPETITION_REJECT.
+    # BizMLS (Florida broker MLS) - Jeff 2026-12-01: a Florida source with every
+    # row attributed to its listing broker (claude/bizmls-decision-2026-12-01.md).
+    "bizmls": {
+        "domain": "bizmls.com",
+        "account": "40100",
+        "display_name": "BizMLS (Florida listing brokers)",
+        "fn": lambda: BizMLSScraper().scrape(_producing_domains()),
+        "displayed": lambda: BizMLSScraper.last_displayed,
+        # ~2,000 detail pages: runs in its own workflow job (specialized_scrape.yml
+        # 'bizmls'), not inside the default all-brokers run.
+        "standalone": True,
+    },
     "commercialroutes": {
         "domain": "commercialroutesforsale.com",
         "account": "30194",
@@ -729,7 +762,10 @@ def upsert_listings(listings: list[dict], display_name: str | None = None,
         broker_domain = derive_broker_domain(url)
         key = listing_key(url, broker_domain)
         uid = f"spec:{hashlib.md5(key.encode()).hexdigest()[:16]}"
-        broker_name = resolve_broker_name(l.get("broker_account", ""), display_name)
+        # A per-row listing broker (BizMLS: one feed, many brokers) wins over the
+        # registry name.
+        broker_name = (l.get("broker_name") or "").strip()[:200] or \
+            resolve_broker_name(l.get("broker_account", ""), display_name)
         url_is_listing_specific = detect_index_page_url(url)
 
         # ONE RULE: if the scraper's title is blank OR junk (a CTA/status/
@@ -1153,7 +1189,8 @@ def run(broker_filter: list[str] | None, dry_run: bool):
         if n:
             log.info(f"crawl_run: marked {n} row(s) running > 6h as failed/timeout")
 
-    to_run = broker_filter if broker_filter else list(BROKERS.keys())
+    to_run = broker_filter if broker_filter else [k for k, v in BROKERS.items()
+                                                   if not v.get("standalone")]
     log.info(f"Running {len(to_run)} specialized scrapers: {', '.join(to_run)}")
 
     blocked = load_broker_block()

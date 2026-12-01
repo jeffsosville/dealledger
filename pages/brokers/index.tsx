@@ -20,13 +20,13 @@ import {
   displayName,
   fmtDate,
   fmtNum,
+  fmtPrice,
 } from '../../lib/brokerRegistry';
 
-const PAGE_SIZE = 100;
-
-type SortKey = 'active_count' | 'removed_180d' | 'lifetime_count' | 'last_observed' | 'firm_name';
+type SortKey = 'lum' | 'active_count' | 'removed_180d' | 'lifetime_count' | 'last_observed' | 'firm_name';
 
 const SORTS: Record<SortKey, { label: string; ascending: boolean }> = {
+  lum: { label: 'Listings under management', ascending: false },
   active_count: { label: 'Active listings', ascending: false },
   removed_180d: { label: 'Removed, last 180 days', ascending: false },
   lifetime_count: { label: 'Lifetime observed', ascending: false },
@@ -39,12 +39,13 @@ const STATES = (
   'NH NJ NM NY NC ND OH OK OR PA PR RI SC SD TN TX UT VT VA WA WV WI WY'
 ).split(' ');
 
+type Firm = RegistryRow & { lum: number; lum_priced: number };
+
 type PageProps = {
-  firms: RegistryRow[];
+  firms: Firm[];
   totalFirms: number;
   totals: { firms: number; activeFirms: number; activeListings: number; refreshedAt: string | null };
-  page: number;
-  pageCount: number;
+  totalLum: number;
   sort: SortKey;
   stateFilter: string | null;
   search: string | null;
@@ -56,8 +57,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async ({ query,
 
   const sort = (Object.keys(SORTS) as SortKey[]).includes(query.sort as SortKey)
     ? (query.sort as SortKey)
-    : 'active_count';
-  const page = Math.max(1, parseInt((query.page as string) || '1', 10) || 1);
+    : 'lum';
   const stateRaw = typeof query.state === 'string' ? query.state.toUpperCase() : '';
   const stateFilter = STATES.includes(stateRaw) ? stateRaw : null;
   const search =
@@ -68,17 +68,54 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async ({ query,
   // ?all=1 includes firms whose listings we have observed before but not now.
   const showInactive = query.all === '1';
 
-  let q = sb.from(REGISTRY_VIEW).select(REGISTRY_COLUMNS, { count: 'exact' });
-  q = q.not('domain', 'in', `(${MARKETPLACE_DOMAINS.join(',')})`);
-  for (const m of MARKETPLACE_DOMAINS) q = q.not('domain', 'ilike', `%.${m}`);
-  if (!showInactive) q = q.gt('active_count', 0);
-  if (stateFilter) q = q.or(`hq_state.eq.${stateFilter},states_listed.ilike.%${stateFilter}%`);
-  if (search) q = q.or(`firm_name.ilike.%${search}%,domain.ilike.%${search}%`);
-  q = q.order(sort, { ascending: SORTS[sort].ascending, nullsFirst: false }).order('slug');
+  // Every firm on one page: fetch all matching rows (PostgREST caps a request
+  // at 1000 rows, so page through), join LUM, and sort here.
+  const rows: RegistryRow[] = [];
+  for (let from = 0; ; from += 1000) {
+    let q = sb.from(REGISTRY_VIEW).select(REGISTRY_COLUMNS);
+    q = q.not('domain', 'in', `(${MARKETPLACE_DOMAINS.join(',')})`);
+    for (const m of MARKETPLACE_DOMAINS) q = q.not('domain', 'ilike', `%.${m}`);
+    if (!showInactive) q = q.gt('active_count', 0);
+    if (stateFilter) q = q.or(`hq_state.eq.${stateFilter},states_listed.ilike.%${stateFilter}%`);
+    if (search) q = q.or(`firm_name.ilike.%${search}%,domain.ilike.%${search}%`);
+    const { data, error } = await q.order('slug').range(from, from + 999);
+    if (error) { console.error('[brokers] query error', error.message); break; }
+    rows.push(...((data || []) as unknown as RegistryRow[]));
+    if (!data || data.length < 1000) break;
+  }
 
-  const from = (page - 1) * PAGE_SIZE;
-  const { data, count, error } = await q.range(from, from + PAGE_SIZE - 1);
-  if (error) console.error('[brokers] query error', error.message);
+  const lumByDomain = new Map<string, { lum: number; lum_priced: number }>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb
+      .from('broker_lum')
+      .select('domain, lum, lum_priced')
+      .order('domain')
+      .range(from, from + 999);
+    if (error) { console.error('[brokers] lum query error', error.message); break; }
+    for (const r of (data || []) as { domain: string; lum: number | string; lum_priced: number }[]) {
+      lumByDomain.set(r.domain, { lum: Number(r.lum) || 0, lum_priced: r.lum_priced || 0 });
+    }
+    if (!data || data.length < 1000) break;
+  }
+
+  const firms: Firm[] = rows.map((r) => ({
+    ...r,
+    lum: lumByDomain.get(r.domain)?.lum ?? 0,
+    lum_priced: lumByDomain.get(r.domain)?.lum_priced ?? 0,
+  }));
+  const val = (f: Firm): number | string =>
+    sort === 'firm_name'
+      ? displayName(f.firm_name, f.domain).toLowerCase()
+      : sort === 'last_observed'
+      ? f.last_observed || ''
+      : (f[sort] as number) || 0;
+  firms.sort((a, b) => {
+    const va = val(a), vb = val(b);
+    if (va === vb) return a.slug < b.slug ? -1 : 1;
+    const cmp = va < vb ? -1 : 1;
+    return SORTS[sort].ascending ? cmp : -cmp;
+  });
+  const totalLum = firms.reduce((s, f) => s + f.lum, 0);
 
   // Headline totals: always for the whole registry, independent of filters.
   // PostgREST returns at most 1000 rows per request, so page through.
@@ -116,14 +153,12 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async ({ query,
 
   res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
 
-  const totalFirms = count ?? 0;
   return {
     props: {
-      firms: (data || []) as unknown as RegistryRow[],
-      totalFirms,
+      firms,
+      totalFirms: firms.length,
       totals,
-      page,
-      pageCount: Math.max(1, Math.ceil(totalFirms / PAGE_SIZE)),
+      totalLum,
       sort,
       stateFilter,
       search,
@@ -136,8 +171,7 @@ export default function BrokersIndex({
   firms,
   totalFirms,
   totals,
-  page,
-  pageCount,
+  totalLum,
   sort,
   stateFilter,
   search,
@@ -153,7 +187,6 @@ export default function BrokersIndex({
     const params = new URLSearchParams();
     const merged: Record<string, string | number | null> = {
       sort,
-      page,
       state: stateFilter,
       q: search,
       all: showInactive ? '1' : null,
@@ -161,8 +194,7 @@ export default function BrokersIndex({
     };
     Object.entries(merged).forEach(([k, v]) => {
       if (v == null || v === '') return;
-      if (k === 'page' && v === 1) return;
-      if (k === 'sort' && v === 'active_count') return;
+      if (k === 'sort' && v === 'lum') return;
       params.set(k, String(v));
     });
     const qs = params.toString();
@@ -170,7 +202,7 @@ export default function BrokersIndex({
   };
 
   const filtered = Boolean(stateFilter || search);
-  const metaDescription = `Public registry of ${fmtNum(totals.activeFirms)} U.S. business brokers with ${fmtNum(
+  const metaDescription = `Public registry of ${fmtNum(totals.activeFirms)} U.S. business brokerage firms with ${fmtNum(
     totals.activeListings
   )} listings currently observed on their own websites. Free, open data (CC0).`;
 
@@ -180,7 +212,7 @@ export default function BrokersIndex({
         <title>U.S. Business Broker Registry — DealLedger</title>
         <meta name="description" content={metaDescription} />
         <link rel="canonical" href="https://dealledger.org/brokers" />
-        {(filtered || page > 1 || showInactive || sort !== 'active_count') && (
+        {(filtered || showInactive || sort !== 'lum') && (
           <meta name="robots" content="noindex, follow" />
         )}
         <meta property="og:type" content="website" />
@@ -242,18 +274,18 @@ export default function BrokersIndex({
           <div className="eyebrow">— BROKER REGISTRY</div>
           <h1 className="headline">U.S. Business Broker Registry</h1>
           <p className="subtitle">
-            {fmtNum(totals.activeFirms)} brokers with {fmtNum(totals.activeListings)} listings
+            {fmtNum(totals.activeFirms)} brokerage firms with {fmtNum(totals.activeListings)} listings
             currently observed on their own websites
             {totals.refreshedAt ? ` · updated ${fmtDate(totals.refreshedAt)}` : ''}.
           </p>
           <p className="coverage-note">
-            This is our coverage, not the whole market. It lists brokers whose sites we
-            currently read; many firms are not yet indexed.{' '}
+            This is our coverage, not the whole market. It lists brokerage firms whose
+            sites we currently read; many firms are not yet indexed.{' '}
             <a href="mailto:info@dealledger.org?subject=Add%20my%20brokerage">Add your firm →</a>
           </p>
 
           <form className="filters" method="GET" action="/brokers">
-            {sort !== 'active_count' && <input type="hidden" name="sort" value={sort} />}
+            {sort !== 'lum' && <input type="hidden" name="sort" value={sort} />}
             {showInactive && <input type="hidden" name="all" value="1" />}
             <div className="filter-group">
               <label className="filter-label" htmlFor="q">Search</label>
@@ -286,7 +318,7 @@ export default function BrokersIndex({
             {(Object.keys(SORTS) as SortKey[]).map((k) => (
               <a
                 key={k}
-                href={buildHref({ sort: k, page: 1 })}
+                href={buildHref({ sort: k })}
                 className={`sort-tab ${sort === k ? 'sort-tab-active' : ''}`}
               >
                 {SORTS[k].label}
@@ -298,8 +330,9 @@ export default function BrokersIndex({
             {fmtNum(totalFirms)} {totalFirms === 1 ? 'firm' : 'firms'}
             {stateFilter ? ` based in or listing in ${stateFilter}` : ''}
             {search ? ` matching “${search}”` : ''}
-            {showInactive ? ', including firms with no listings observed today' : ''}.{' '}
-            <a href={buildHref({ all: showInactive ? null : '1', page: 1 })}>
+            {showInactive ? ', including firms with no listings observed today' : ''}
+            {' '}· {fmtPrice(totalLum)} in listings under management.{' '}
+            <a href={buildHref({ all: showInactive ? null : '1' })}>
               {showInactive ? 'Show only firms with active listings' : 'Include firms with no active listings'}
             </a>
           </p>
@@ -309,13 +342,14 @@ export default function BrokersIndex({
               <div className="cell cell-rank">#</div>
               <div className="cell cell-firm">Firm</div>
               <div className="cell cell-loc">Based in</div>
+              <div className="cell cell-num">Under mgmt</div>
               <div className="cell cell-num">Active</div>
               <div className="cell cell-num">Removed 180d</div>
               <div className="cell cell-num">Lifetime</div>
               <div className="cell cell-num">Last seen</div>
             </div>
             {firms.map((f, i) => {
-              const rank = (page - 1) * PAGE_SIZE + i + 1;
+              const rank = i + 1;
               const states = cleanStates(f.states_listed);
               return (
                 <a key={f.slug} className="table-row" href={`/broker/${f.slug}`}>
@@ -328,6 +362,12 @@ export default function BrokersIndex({
                     </div>
                   </div>
                   <div className="cell cell-loc">{displayLocation(f)}</div>
+                  <div
+                    className="cell cell-num cell-lum"
+                    title={`${fmtNum(f.lum_priced)} of ${fmtNum(f.active_count)} active listings counted`}
+                  >
+                    {fmtPrice(f.lum)}
+                  </div>
                   <div className="cell cell-num">{fmtNum(f.active_count)}</div>
                   <div className="cell cell-num">{fmtNum(f.removed_180d)}</div>
                   <div className="cell cell-num">{fmtNum(f.lifetime_count)}</div>
@@ -339,18 +379,6 @@ export default function BrokersIndex({
               <div className="empty-state">No firms match these filters.</div>
             )}
           </div>
-
-          {pageCount > 1 && (
-            <div className="pagination">
-              {page > 1 ? (
-                <a href={buildHref({ page: page - 1 })} className="page-link">← Previous</a>
-              ) : <span />}
-              <span className="page-meta">Page {page} of {pageCount}</span>
-              {page < pageCount ? (
-                <a href={buildHref({ page: page + 1 })} className="page-link">Next →</a>
-              ) : <span />}
-            </div>
-          )}
 
           <section className="methodology">
             <div className="section-eyebrow">— METHODOLOGY</div>
@@ -368,7 +396,12 @@ export default function BrokersIndex({
                 visible and then disappeared in the last 180 days. A removed listing may have
                 sold, gone under contract, or been withdrawn; we can’t tell which.{' '}
                 <strong>Lifetime</strong> is every distinct listing we have observed from that
-                site. Broker-direct collection began on {OBSERVATION_START_LABEL}.
+                site. <strong>Listings under management</strong> is the total asking price of a
+                firm’s active listings, as published on its own site. Listings without a disclosed
+                price add nothing, and we leave out prices that fail our checks (a price equal to
+                the stated revenue, or one figure repeated across a site). It measures what a firm
+                is offering, not what anything is worth or will sell for. Hover a figure to see how
+                many listings it counts. Broker-direct collection began on {OBSERVATION_START_LABEL}.
               </p>
               <p>
                 Firms that operate as national networks are shown once, under the network’s
@@ -542,7 +575,7 @@ export default function BrokersIndex({
         }
         .table-head, .table-row {
           display: grid;
-          grid-template-columns: 44px 1fr 150px 70px 100px 80px 110px;
+          grid-template-columns: 44px 1fr 140px 100px 70px 100px 80px 110px;
           gap: 16px;
           padding: 12px 20px;
           border-bottom: 1px solid var(--rule);
@@ -579,6 +612,7 @@ export default function BrokersIndex({
           overflow-wrap: anywhere;
         }
         .cell-date { font-size: 12px; color: var(--ink-soft); }
+        .cell-lum { font-weight: 600; }
         .coverage-note {
           font-size: 14px;
           color: var(--ink-mute);
@@ -668,13 +702,13 @@ export default function BrokersIndex({
 
         @media (max-width: 900px) {
           .table-head, .table-row {
-            grid-template-columns: 30px 1fr 60px 90px;
+            grid-template-columns: 30px 1fr 80px 60px;
             gap: 10px;
             padding: 10px 14px;
           }
           .cell-loc, .table-head .cell-loc,
-          .cell:nth-child(5), .cell:nth-child(6),
-          .table-head .cell:nth-child(5), .table-head .cell:nth-child(6) {
+          .cell:nth-child(6), .cell:nth-child(7), .cell:nth-child(8),
+          .table-head .cell:nth-child(6), .table-head .cell:nth-child(7), .table-head .cell:nth-child(8) {
             display: none;
           }
         }
