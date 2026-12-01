@@ -23,12 +23,18 @@ import {
   fmtPrice,
 } from '../../lib/brokerRegistry';
 
-type SortKey = 'lum' | 'active_count' | 'lifetime_count' | 'last_observed' | 'firm_name';
+const fmtDelta = (n: number | null) =>
+  n == null ? '—' : n === 0 ? '0' : `${n > 0 ? '+' : '−'}${fmtNum(Math.abs(n))}`;
+const deltaClass = (n: number | null) =>
+  n == null || n === 0 ? '' : n > 0 ? 'delta-up' : 'delta-down';
+
+type SortKey = 'lum' | 'active_count' | 'new_count' | 'growth' | 'last_observed' | 'firm_name';
 
 const SORTS: Record<SortKey, { label: string; ascending: boolean }> = {
   lum: { label: 'Asking value', ascending: false },
   active_count: { label: 'Active listings', ascending: false },
-  lifetime_count: { label: 'Lifetime observed', ascending: false },
+  new_count: { label: 'New listings', ascending: false },
+  growth: { label: 'Growth', ascending: false },
   last_observed: { label: 'Most recently seen', ascending: false },
   firm_name: { label: 'Alphabetical', ascending: true },
 };
@@ -38,7 +44,11 @@ const STATES = (
   'NH NJ NM NY NC ND OH OK OR PA PR RI SC SD TN TX UT VT VA WA WV WI WY'
 ).split(' ');
 
-type Firm = RegistryRow & { lum: number; lum_priced: number };
+// Momentum (public.broker_momentum): net change and growth from the broker's own
+// count (or a full-site specialized crawl), never from our row counts, so our
+// cleanups and scraper fixes don't read as broker growth. null = not comparable.
+type Momentum = { new_count: number | null; net: number | null; growth: number | null };
+type Firm = RegistryRow & { lum: number; lum_priced: number } & Momentum;
 
 type PageProps = {
   firms: Firm[];
@@ -46,6 +56,7 @@ type PageProps = {
   totals: { firms: number; activeFirms: number; activeListings: number; refreshedAt: string | null };
   totalLum: number;
   allLum: number;
+  windowDays: number;
   sort: SortKey;
   stateFilter: string | null;
   search: string | null;
@@ -98,6 +109,32 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async ({ query,
     if (!data || data.length < 1000) break;
   }
 
+  // Momentum window: 30 days once enough firms have a count from 30 days back
+  // (broker counts were first saved Nov 16 2026), otherwise 14 days.
+  type MomRow = { domain: string; net_14d: number | null; growth_14d: number | string | null;
+    net_30d: number | null; growth_30d: number | string | null; new_14d: number | null; new_30d: number | null };
+  const mom: MomRow[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb
+      .from('broker_momentum')
+      .select('domain, net_14d, growth_14d, net_30d, growth_30d, new_14d, new_30d')
+      .order('domain')
+      .range(from, from + 999);
+    if (error) { console.error('[brokers] momentum query error', error.message); break; }
+    mom.push(...((data || []) as MomRow[]));
+    if (!data || data.length < 1000) break;
+  }
+  const windowDays = mom.filter((m) => m.net_30d != null).length >= 30 ? 30 : 14;
+  const momByDomain = new Map<string, Momentum>();
+  for (const m of mom) {
+    const g = windowDays === 30 ? m.growth_30d : m.growth_14d;
+    momByDomain.set(m.domain, {
+      new_count: windowDays === 30 ? m.new_30d : m.new_14d,
+      net: windowDays === 30 ? m.net_30d : m.net_14d,
+      growth: g == null ? null : Number(g),
+    });
+  }
+
   // Headline asking value: every firm in the registry (not the filtered view),
   // from the same broker_lum view as the column, so the two always agree.
   let allLum = 0;
@@ -107,12 +144,17 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async ({ query,
     ...r,
     lum: lumByDomain.get(r.domain)?.lum ?? 0,
     lum_priced: lumByDomain.get(r.domain)?.lum_priced ?? 0,
+    new_count: momByDomain.get(r.domain)?.new_count ?? null,
+    net: momByDomain.get(r.domain)?.net ?? null,
+    growth: momByDomain.get(r.domain)?.growth ?? null,
   }));
   const val = (f: Firm): number | string =>
     sort === 'firm_name'
       ? displayName(f.firm_name, f.domain).toLowerCase()
       : sort === 'last_observed'
       ? f.last_observed || ''
+      : sort === 'new_count' || sort === 'growth'
+      ? (f[sort] ?? -Infinity) // firms without a comparable figure sort last
       : (f[sort] as number) || 0;
   firms.sort((a, b) => {
     const va = val(a), vb = val(b);
@@ -165,6 +207,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async ({ query,
       totals,
       totalLum,
       allLum,
+      windowDays,
       sort,
       stateFilter,
       search,
@@ -179,6 +222,7 @@ export default function BrokersIndex({
   totals,
   totalLum,
   allLum,
+  windowDays,
   sort,
   stateFilter,
   search,
@@ -365,7 +409,9 @@ export default function BrokersIndex({
               <div className="cell cell-loc">Based in</div>
               <div className="cell cell-num">Asking value</div>
               <div className="cell cell-num">Active</div>
-              <div className="cell cell-num">Lifetime</div>
+              <div className="cell cell-num">New {windowDays}d</div>
+              <div className="cell cell-num">Net {windowDays}d</div>
+              <div className="cell cell-num">Growth</div>
               <div className="cell cell-num">Last seen</div>
             </div>
             {firms.map((f, i) => {
@@ -389,7 +435,11 @@ export default function BrokersIndex({
                     {fmtPrice(f.lum)}
                   </div>
                   <div className="cell cell-num">{fmtNum(f.active_count)}</div>
-                  <div className="cell cell-num">{fmtNum(f.lifetime_count)}</div>
+                  <div className="cell cell-num">{f.new_count == null ? '—' : fmtNum(f.new_count)}</div>
+                  <div className={`cell cell-num ${deltaClass(f.net)}`}>{fmtDelta(f.net)}</div>
+                  <div className={`cell cell-num ${deltaClass(f.growth)}`}>
+                    {f.growth == null ? '—' : `${f.growth > 0 ? '+' : ''}${f.growth.toFixed(1)}%`}
+                  </div>
                   <div className="cell cell-num cell-date">{fmtDate(f.last_observed)}</div>
                 </a>
               );
@@ -412,8 +462,12 @@ export default function BrokersIndex({
               <p>
                 <strong>Active</strong> is the number of listings visible on the broker’s site in
                 our latest collection.{' '}
-                <strong>Lifetime</strong> is every distinct listing we have observed from that
-                site. <strong>Asking value</strong> is the total asking price of a
+                <strong>New</strong> counts listings we first saw in the last {windowDays} days,
+                for firms we were already reading at the start of that period.{' '}
+                <strong>Net</strong> and <strong>Growth</strong> compare the firm’s own listing
+                count today with {windowDays} days ago: the number the broker’s site states, or for
+                national networks every listing we read on the site. A dash means we don’t have a
+                comparable count from both dates yet. Lifetime history is on each firm’s page.{' '}<strong>Asking value</strong> is the total asking price of a
                 firm’s active listings, as published on its own site. Listings without a disclosed
                 price add nothing, and we leave out prices that fail our checks (a price equal to
                 the stated revenue, or one figure repeated across a site). It measures what a firm
@@ -614,7 +668,7 @@ export default function BrokersIndex({
         }
         .table-head, .table-row {
           display: grid;
-          grid-template-columns: 44px 1fr 140px 100px 70px 80px 110px;
+          grid-template-columns: 44px 1fr 130px 100px 70px 64px 64px 72px 100px;
           gap: 16px;
           padding: 12px 20px;
           border-bottom: 1px solid var(--rule);
@@ -650,6 +704,8 @@ export default function BrokersIndex({
           margin-top: 2px;
           overflow-wrap: anywhere;
         }
+        .delta-up { color: #15803d; }
+        .delta-down { color: #b91c1c; }
         .cell-date { font-size: 12px; color: var(--ink-soft); }
         .cell-lum { font-weight: 600; }
         .coverage-note {
@@ -741,13 +797,13 @@ export default function BrokersIndex({
 
         @media (max-width: 900px) {
           .table-head, .table-row {
-            grid-template-columns: 30px 1fr 80px 60px;
+            grid-template-columns: 30px 1fr 80px 60px 60px;
             gap: 10px;
             padding: 10px 14px;
           }
           .cell-loc, .table-head .cell-loc,
-          .cell:nth-child(6), .cell:nth-child(7),
-          .table-head .cell:nth-child(6), .table-head .cell:nth-child(7) {
+          .cell:nth-child(6), .cell:nth-child(7), .cell:nth-child(9),
+          .table-head .cell:nth-child(6), .table-head .cell:nth-child(7), .table-head .cell:nth-child(9) {
             display: none;
           }
         }
