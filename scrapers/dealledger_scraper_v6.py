@@ -2510,6 +2510,16 @@ US_STATES = {
 }
 STATE_NAME_TO_ABBREV = {v.lower(): k for k, v in US_STATES.items()}
 
+# County name -> states it exists in (Census 2020 county list, public domain).
+def _load_county_states():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "us_county_states.csv")
+    try:
+        with open(path, newline="") as fh:
+            return {r["county"]: r["states"].split() for r in _csv.DictReader(fh)}
+    except OSError:
+        return {}
+COUNTY_STATES = _load_county_states()
+
 VERTICALS = {
     "cleaning":      ["cleaning", "janitorial", "maid", "custodial", "housekeeping",
                       "carpet cleaning", "pressure wash", "window cleaning", "sanitation"],
@@ -2880,8 +2890,42 @@ class LocationExtractor:
         r'(?:$|[\s,\.])'
     )
 
+    # Bare two-letter codes that are also everyday words. "BAR PHILADELPHIA IN" is not Indiana.
+    AMBIGUOUS_ABBREV = {"IN", "OR", "ME", "OK", "HI", "DE", "ID", "AS"}
+    COUNTY_RE = re.compile(r"\b([A-Z][A-Za-z.']+(?:[ -][A-Z][A-Za-z.']+)?)\s+(?:County|Parish)\b")
+
     @classmethod
     def extract(cls, text: str) -> dict | None:
+        found = cls._extract(text)
+        return cls._county_check(text, found)
+
+    @classmethod
+    def _county_check(cls, text: str, found: dict | None) -> dict | None:
+        """A named county outranks a guessed state: "Car Wash Onondaga County" is NY, not FL.
+        Only acts when the county exists in exactly one state; ambiguous names keep the guess."""
+        if not text:
+            return found
+        state = (found or {}).get("state")
+        unique = None
+        for m in cls.COUNTY_RE.finditer(text):
+            words = m.group(1).lower().replace("saint ", "st. ").split()
+            for k in range(len(words)):            # "Brewery Travis" -> try "brewery travis", then "travis"
+                states = COUNTY_STATES.get(" ".join(words[k:]))
+                if states:
+                    if state in states:
+                        return found
+                    if len(states) == 1:
+                        unique = unique or states[0]
+                    break
+        if unique:
+            city = (found or {}).get("city")
+            if city and re.search(r"(?i)\b(county|parish)$", city):
+                city = None
+            return {"city": city, "state": unique}
+        return found
+
+    @classmethod
+    def _extract(cls, text: str) -> dict | None:
         if not text:
             return None
 
@@ -2919,10 +2963,14 @@ class LocationExtractor:
         if m and m.group(1) in US_STATES:
             return {"city": None, "state": m.group(1)}
 
-        # 6. Bare abbreviation (last resort, lower confidence)
-        m = cls.BARE_ABBREV.search(text)
-        if m and m.group(1) in US_STATES:
-            return {"city": None, "state": m.group(1)}
+        # 6. Bare abbreviation (last resort, lower confidence). Skipped for ALL-CAPS text,
+        #    where every word is capitalised, and for codes that are also common words.
+        letters = [c for c in text if c.isalpha()]
+        if letters and sum(c.isupper() for c in letters) / len(letters) > 0.6:
+            return None
+        for m in cls.BARE_ABBREV.finditer(text):
+            if m.group(1) in US_STATES and m.group(1) not in cls.AMBIGUOUS_ABBREV:
+                return {"city": None, "state": m.group(1)}
 
         return None
 

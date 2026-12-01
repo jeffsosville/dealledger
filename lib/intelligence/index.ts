@@ -10,6 +10,7 @@
 //   - Search results come from mv_seo_listings_v2, the same public set the site shows.
 import { getSupabase } from '../supabase';
 import { STATES, TYPES, displayTitle, stateFromSlug, typeFromSlug } from '../seo';
+import { firstNiche } from '../niches';
 
 export const API_VERSION = '1.0';
 export const SITE = 'https://dealledger.org';
@@ -269,6 +270,11 @@ export async function getListing(id: unknown) {
   const st = S?.state_code ?? L.state ?? null;
   const city = S?.city ?? L.city ?? null;
   const price = pos(L.price), cf = pos(L.cash_flow);
+  // Business type: the same rule the listing page uses for its alert (most specific niche
+  // from the title, else the broad type), so the API and the page never disagree.
+  const niche = S ? firstNiche({ title: S.title, vertical: S.vertical }) : null;
+  const typeKey = niche ? niche.slug : S?.vertical ?? null;
+  const typeLabel = niche ? niche.label : S ? TYPES[S.vertical]?.label ?? S.vertical : null;
   return {
     listing_number: n,
     dealledger_url: listingUrl(n),
@@ -277,9 +283,9 @@ export async function getListing(id: unknown) {
     city,
     state: st,
     state_source: S?.state_source ?? (L.state ? 'listing' : null),
-    business_type: S?.vertical ?? null,
-    business_type_label: S ? TYPES[S.vertical]?.label ?? S.vertical : null,
-    category: L.category ?? null,
+    business_type: typeKey,
+    business_type_label: typeLabel,
+    category: typeLabel,
     asking_price: price,
     cash_flow: cf,
     revenue: pos(S?.revenue),
