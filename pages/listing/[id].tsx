@@ -7,13 +7,24 @@ import Head from 'next/head';
 import { getSupabase } from '../../lib/supabase';
 import { goListing } from '../../lib/clickout';
 
-const brokerHost = (u: string) => {
-  try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'the broker\u2019s site'; }
-};
 import { displayName, isMarketplaceDomain } from '../../lib/brokerRegistry';
 import AlertSignup from '../../components/AlertSignup';
 import { firstNiche } from '../../lib/niches';
 import { STATES, TYPES, STATE_MIN, TYPE_MIN, COMBO_MIN, statePath, typePath, comboPath, displayTitle, fmtMoney } from '../../lib/seo';
+
+// Where the broker click-out lands. "specific" = the listing's own page; otherwise the broker's
+// inventory/home page (synthetic #dl- anchors, index pages). Null for marketplace or bad URLs.
+const INDEX_PATH = /^\/?([a-z]{2}\/)?((business-)?listings?|businesses?-for-sale|buy(-a)?-business|for-sale|current-listings|opportunities|inventory)?\/?$/i;
+const brokerDestination = (u: string): { host: string; specific: boolean } | null => {
+  try {
+    const url = new URL(u);
+    if (!/^https?:$/.test(url.protocol)) return null;
+    const host = url.hostname.replace(/^www\./, '');
+    if (isMarketplaceDomain(host)) return null;
+    const specific = !url.hash.startsWith('#dl-') && !INDEX_PATH.test(url.pathname);
+    return { host, specific };
+  } catch { return null; }
+};
 
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────
@@ -533,15 +544,6 @@ export default function ListingPage({
             )}
           </p>
 
-          {listing.url && (
-            <div className="go-broker">
-              <a className="go-broker-btn" href={goListing(listing.listing_number, 'listing')} target="_blank" rel="nofollow noopener">
-                View this listing on {registryBroker?.name ?? 'the broker'}&rsquo;s website →
-              </a>
-              <span className="go-broker-host">Opens {brokerHost(listing.url)}, the broker&rsquo;s own site. DealLedger doesn&rsquo;t handle inquiries.</span>
-            </div>
-          )}
-
           <div className="stats">
             <Stat
               label="Asking Price"
@@ -571,6 +573,27 @@ export default function ListingPage({
               }
             />
           </div>
+
+          {listing.url && (() => {
+            const dest = brokerDestination(listing.url);
+            if (!dest) return null;
+            const who = registryBroker?.name ?? dest.host;
+            return (
+              <div className="go-broker">
+                <a className="go-broker-btn" href={goListing(listing.listing_number, 'listing')} target="_blank" rel="nofollow noopener">
+                  {dest.specific ? 'View original broker listing' : `View ${who}\u2019s listings page`}
+                  <svg className="go-broker-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                    <path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </a>
+                <span className="go-broker-note">
+                  {dest.specific
+                    ? <>Opens {who}&rsquo;s website directly.</>
+                    : <>Opens {who}&rsquo;s listings page. This business doesn&rsquo;t have its own page on the broker&rsquo;s site.</>}
+                </span>
+              </div>
+            );
+          })()}
 
           {changes.length > 0 && (
             <Section title="PRICE CHANGES" subtitle="From the broker&rsquo;s own listing">
@@ -690,11 +713,6 @@ export default function ListingPage({
                   listing yet; if the price changes, it will appear here.
                 </p>
               )}
-              <p>
-                <a href={listing.url ? goListing(listing.listing_number, 'listing') : '#'} target="_blank" rel="nofollow noopener">
-                  View on the broker&rsquo;s website →
-                </a>
-              </p>
             </div>
           </Section>
 
@@ -780,32 +798,45 @@ export default function ListingPage({
         .subtitle {
           font-size: 17px;
           color: var(--ink-soft);
-          margin: 0 0 20px 0;
-        }
-
-        .go-broker {
           margin: 0 0 40px 0;
         }
 
+        .go-broker {
+          margin: 0 0 48px 0;
+        }
+
         .go-broker-btn {
-          display: inline-block;
-          background: var(--ink, #1a1a1a);
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          background: var(--link);
           color: #fff;
-          padding: 12px 18px;
+          padding: 14px 22px;
           font-size: 16px;
           font-weight: 600;
           text-decoration: none;
+          border-radius: 0;
         }
 
         .go-broker-btn:hover {
-          opacity: 0.88;
+          background: #0a3d5c;
+          color: #fff;
         }
 
-        .go-broker-host {
+        .go-broker-note {
           display: block;
-          margin-top: 8px;
-          font-size: 13px;
+          margin-top: 10px;
+          font-size: 14px;
           color: var(--ink-soft);
+        }
+
+        @media (max-width: 720px) {
+          .go-broker-btn {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            box-sizing: border-box;
+          }
         }
 
         .stats {
