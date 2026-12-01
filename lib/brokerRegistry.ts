@@ -98,6 +98,7 @@ export const fmtNum = (n: number | null | undefined) =>
 
 export const fmtPrice = (n: number | null | undefined) => {
   if (n == null || n <= 0) return '—';
+  if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(2)}B`;
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`;
   if (n >= 1_000) return `$${Math.round(n / 1_000)}K`;
   return `$${Math.round(n)}`;

@@ -23,12 +23,11 @@ import {
   fmtPrice,
 } from '../../lib/brokerRegistry';
 
-type SortKey = 'lum' | 'active_count' | 'removed_180d' | 'lifetime_count' | 'last_observed' | 'firm_name';
+type SortKey = 'lum' | 'active_count' | 'lifetime_count' | 'last_observed' | 'firm_name';
 
 const SORTS: Record<SortKey, { label: string; ascending: boolean }> = {
-  lum: { label: 'Listings under management', ascending: false },
+  lum: { label: 'Asking value', ascending: false },
   active_count: { label: 'Active listings', ascending: false },
-  removed_180d: { label: 'Removed, last 180 days', ascending: false },
   lifetime_count: { label: 'Lifetime observed', ascending: false },
   last_observed: { label: 'Most recently seen', ascending: false },
   firm_name: { label: 'Alphabetical', ascending: true },
@@ -46,6 +45,7 @@ type PageProps = {
   totalFirms: number;
   totals: { firms: number; activeFirms: number; activeListings: number; refreshedAt: string | null };
   totalLum: number;
+  allLum: number;
   sort: SortKey;
   stateFilter: string | null;
   search: string | null;
@@ -97,6 +97,11 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async ({ query,
     }
     if (!data || data.length < 1000) break;
   }
+
+  // Headline asking value: every firm in the registry (not the filtered view),
+  // from the same broker_lum view as the column, so the two always agree.
+  let allLum = 0;
+  lumByDomain.forEach((v, d) => { if (!isMarketplaceDomain(d)) allLum += v.lum; });
 
   const firms: Firm[] = rows.map((r) => ({
     ...r,
@@ -159,6 +164,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async ({ query,
       totalFirms: firms.length,
       totals,
       totalLum,
+      allLum,
       sort,
       stateFilter,
       search,
@@ -172,6 +178,7 @@ export default function BrokersIndex({
   totalFirms,
   totals,
   totalLum,
+  allLum,
   sort,
   stateFilter,
   search,
@@ -273,11 +280,25 @@ export default function BrokersIndex({
         <main className="content">
           <div className="eyebrow">— BROKER REGISTRY</div>
           <h1 className="headline">U.S. Business Broker Registry</h1>
-          <p className="subtitle">
-            {fmtNum(totals.activeFirms)} brokerage firms with {fmtNum(totals.activeListings)} listings
-            currently observed on their own websites
-            {totals.refreshedAt ? ` · updated ${fmtDate(totals.refreshedAt)}` : ''}.
-          </p>
+          <p className="subtitle">Observed directly on brokerage websites.</p>
+          <div className="stat-strip">
+            <div className="stat">
+              <div className="stat-value">{fmtNum(totals.activeFirms)}</div>
+              <div className="stat-label">Brokerage firms</div>
+            </div>
+            <div className="stat">
+              <div className="stat-value">{fmtNum(totals.activeListings)}</div>
+              <div className="stat-label">Active listings</div>
+            </div>
+            <div className="stat">
+              <div className="stat-value">{fmtPrice(allLum)}</div>
+              <div className="stat-label">Combined asking value</div>
+            </div>
+            <div className="stat">
+              <div className="stat-value">{totals.refreshedAt ? fmtDate(totals.refreshedAt) : '—'}</div>
+              <div className="stat-label">Last updated</div>
+            </div>
+          </div>
           <p className="coverage-note">
             This is our coverage, not the whole market. It lists brokerage firms whose
             sites we currently read; many firms are not yet indexed.{' '}
@@ -331,7 +352,7 @@ export default function BrokersIndex({
             {stateFilter ? ` based in or listing in ${stateFilter}` : ''}
             {search ? ` matching “${search}”` : ''}
             {showInactive ? ', including firms with no listings observed today' : ''}
-            {' '}· {fmtPrice(totalLum)} in listings under management.{' '}
+            {' '}· {fmtPrice(totalLum)} combined asking value.{' '}
             <a href={buildHref({ all: showInactive ? null : '1' })}>
               {showInactive ? 'Show only firms with active listings' : 'Include firms with no active listings'}
             </a>
@@ -342,9 +363,8 @@ export default function BrokersIndex({
               <div className="cell cell-rank">#</div>
               <div className="cell cell-firm">Firm</div>
               <div className="cell cell-loc">Based in</div>
-              <div className="cell cell-num">Under mgmt</div>
+              <div className="cell cell-num">Asking value</div>
               <div className="cell cell-num">Active</div>
-              <div className="cell cell-num">Removed 180d</div>
               <div className="cell cell-num">Lifetime</div>
               <div className="cell cell-num">Last seen</div>
             </div>
@@ -369,7 +389,6 @@ export default function BrokersIndex({
                     {fmtPrice(f.lum)}
                   </div>
                   <div className="cell cell-num">{fmtNum(f.active_count)}</div>
-                  <div className="cell cell-num">{fmtNum(f.removed_180d)}</div>
                   <div className="cell cell-num">{fmtNum(f.lifetime_count)}</div>
                   <div className="cell cell-num cell-date">{fmtDate(f.last_observed)}</div>
                 </a>
@@ -392,11 +411,9 @@ export default function BrokersIndex({
               </p>
               <p>
                 <strong>Active</strong> is the number of listings visible on the broker’s site in
-                our latest collection. <strong>Removed 180d</strong> counts listings that were
-                visible and then disappeared in the last 180 days. A removed listing may have
-                sold, gone under contract, or been withdrawn; we can’t tell which.{' '}
+                our latest collection.{' '}
                 <strong>Lifetime</strong> is every distinct listing we have observed from that
-                site. <strong>Listings under management</strong> is the total asking price of a
+                site. <strong>Asking value</strong> is the total asking price of a
                 firm’s active listings, as published on its own site. Listings without a disclosed
                 price add nothing, and we leave out prices that fail our checks (a price equal to
                 the stated revenue, or one figure repeated across a site). It measures what a firm
@@ -469,6 +486,28 @@ export default function BrokersIndex({
           letter-spacing: 0.1em;
           color: var(--accent);
           margin-bottom: 14px;
+        }
+        .stat-strip {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 24px;
+          margin: 24px 0 20px 0;
+          padding: 22px 0;
+          border-top: 1px solid var(--rule);
+          border-bottom: 1px solid var(--rule);
+        }
+        .stat-value { font-size: 34px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.1; color: var(--ink); }
+        .stat-label {
+          margin-top: 6px;
+          font-family: var(--mono);
+          font-size: 12px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--ink-mute);
+        }
+        @media (max-width: 720px) {
+          .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .stat-value { font-size: 26px; }
         }
         .headline {
           font-family: var(--serif);
@@ -575,7 +614,7 @@ export default function BrokersIndex({
         }
         .table-head, .table-row {
           display: grid;
-          grid-template-columns: 44px 1fr 140px 100px 70px 100px 80px 110px;
+          grid-template-columns: 44px 1fr 140px 100px 70px 80px 110px;
           gap: 16px;
           padding: 12px 20px;
           border-bottom: 1px solid var(--rule);
@@ -707,8 +746,8 @@ export default function BrokersIndex({
             padding: 10px 14px;
           }
           .cell-loc, .table-head .cell-loc,
-          .cell:nth-child(6), .cell:nth-child(7), .cell:nth-child(8),
-          .table-head .cell:nth-child(6), .table-head .cell:nth-child(7), .table-head .cell:nth-child(8) {
+          .cell:nth-child(6), .cell:nth-child(7),
+          .table-head .cell:nth-child(6), .table-head .cell:nth-child(7) {
             display: none;
           }
         }
