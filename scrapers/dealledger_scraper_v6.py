@@ -1600,6 +1600,22 @@ _NAV_WORDS = re.compile(
 # Structural containers that genuinely never hold listing cards.
 _CHROME_TAGS = {"nav", "header", "footer", "aside"}
 
+
+def _body_text_without_chrome(html):
+    """Visible page text minus nav/header/footer/sidebars (by tag, class or id)."""
+    if not html:
+        return ""
+    soup = BeautifulSoup(html, "html.parser")
+    for el in soup(["script", "style", "template", "noscript"] + sorted(_CHROME_TAGS)):
+        el.decompose()
+    chrome = re.compile(r"(?i)(^|[\s_-])(site-)?(footer|header|sidebar|widget|navbar|menu)($|[\s_-])")
+    hits = [el for el in soup.find_all(True)
+            if chrome.search(" ".join(el.get("class") or []) + " " + str(el.get("id") or ""))]
+    for el in hits:
+        if el.parent is not None:      # skip ones already removed with an ancestor
+            el.decompose()
+    return soup.get_text(" ", strip=True)
+
 # Class names that mean navigation, matched as WHOLE words only.
 #
 # The first version of this used a loose prefix match on words including
@@ -4087,9 +4103,12 @@ class ListingExtractor:
         if price and listing.get("cash_flow") == price:
             listing["cash_flow"] = None
 
-        # Location — the key reason we fetch detail pages
+        # Location — the key reason we fetch detail pages. Read it from the page
+        # body only: the footer/header carry the broker's office address, which
+        # otherwise becomes every listing's city (amdbizbrokers.com: "955 E
+        # Henrietta Rd Rochester, NY" on 78 of 87 listings).
         if not listing.get("state"):
-            loc = LocationExtractor.extract(full_text)
+            loc = LocationExtractor.extract(_body_text_without_chrome(html) or full_text)
             if loc:
                 listing["city"]  = listing.get("city") or loc.get("city")
                 listing["state"] = loc["state"]
