@@ -581,15 +581,13 @@ export default function ListingPage({
             return (
               <div className="go-broker">
                 <a className="go-broker-btn" href={goListing(listing.listing_number, 'listing')} target="_blank" rel="nofollow noopener">
-                  {dest.specific ? 'View original broker listing' : `View ${who}\u2019s listings page`}
+                  View original broker listing
                   <svg className="go-broker-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                     <path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </a>
                 <span className="go-broker-note">
-                  {dest.specific
-                    ? <>Opens {who}&rsquo;s website directly.</>
-                    : <>Opens {who}&rsquo;s listings page. This business doesn&rsquo;t have its own page on the broker&rsquo;s site.</>}
+                  Opens {who}&rsquo;s website directly.
                 </span>
               </div>
             );
