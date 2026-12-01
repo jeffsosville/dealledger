@@ -2896,8 +2896,24 @@ class LocationExtractor:
 
     @classmethod
     def extract(cls, text: str) -> dict | None:
-        found = cls._extract(text)
+        found = cls._clean_city(cls._extract(text))
         return cls._county_check(text, found)
+
+    # "123 Main Rd Rochester, NY" -> city "Rochester", not "Rd Rochester". Keeps St. Louis etc.
+    STREET_PREFIX = re.compile(r"^(?:Rd|Road|Street|Dr|Drive|Ave|Avenue|Blvd|Ln|Hwy|Pkwy|Lane|St\.?)\s+(?=\S)", re.I)
+    SAINT_CITY = re.compile(r"^St\.?\s+(?:Louis|Johns?|James|Paul|Petersburg|Augustine|George|Charles|Cloud|Joseph|"
+                            r"Clair|Lucie|Marys?|Mary's|Helens|Albans|Simons|Pete|Thomas|Croix|Ignace|Matthews|"
+                            r"Francis|Martinville|Rose|Bernard|Tammany|Landry)\b", re.I)
+
+    @classmethod
+    def _clean_city(cls, found: dict | None) -> dict | None:
+        city = (found or {}).get("city")
+        if not city or cls.SAINT_CITY.match(city) or re.match(r"(?i)^lane county", city):
+            return found
+        stripped = cls.STREET_PREFIX.sub("", city)
+        if stripped != city:
+            found = dict(found, city=stripped or None)
+        return found
 
     @classmethod
     def _county_check(cls, text: str, found: dict | None) -> dict | None:
