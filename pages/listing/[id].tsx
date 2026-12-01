@@ -6,6 +6,10 @@ import type { GetStaticPaths, GetStaticProps, InferGetStaticPropsType } from 'ne
 import Head from 'next/head';
 import { getSupabase } from '../../lib/supabase';
 import { goListing } from '../../lib/clickout';
+
+const brokerHost = (u: string) => {
+  try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'the broker\u2019s site'; }
+};
 import { displayName, isMarketplaceDomain } from '../../lib/brokerRegistry';
 import AlertSignup from '../../components/AlertSignup';
 import { firstNiche } from '../../lib/niches';
@@ -529,6 +533,15 @@ export default function ListingPage({
             )}
           </p>
 
+          {listing.url && (
+            <div className="go-broker">
+              <a className="go-broker-btn" href={goListing(listing.listing_number, 'listing')} target="_blank" rel="nofollow noopener">
+                View this listing on {registryBroker?.name ?? 'the broker'}&rsquo;s website →
+              </a>
+              <span className="go-broker-host">Opens {brokerHost(listing.url)}, the broker&rsquo;s own site. DealLedger doesn&rsquo;t handle inquiries.</span>
+            </div>
+          )}
+
           <div className="stats">
             <Stat
               label="Asking Price"
@@ -679,7 +692,7 @@ export default function ListingPage({
               )}
               <p>
                 <a href={listing.url ? goListing(listing.listing_number, 'listing') : '#'} target="_blank" rel="nofollow noopener">
-                  See listing →
+                  View on the broker&rsquo;s website →
                 </a>
               </p>
             </div>
@@ -767,7 +780,32 @@ export default function ListingPage({
         .subtitle {
           font-size: 17px;
           color: var(--ink-soft);
+          margin: 0 0 20px 0;
+        }
+
+        .go-broker {
           margin: 0 0 40px 0;
+        }
+
+        .go-broker-btn {
+          display: inline-block;
+          background: var(--ink, #1a1a1a);
+          color: #fff;
+          padding: 12px 18px;
+          font-size: 16px;
+          font-weight: 600;
+          text-decoration: none;
+        }
+
+        .go-broker-btn:hover {
+          opacity: 0.88;
+        }
+
+        .go-broker-host {
+          display: block;
+          margin-top: 8px;
+          font-size: 13px;
+          color: var(--ink-soft);
         }
 
         .stats {
