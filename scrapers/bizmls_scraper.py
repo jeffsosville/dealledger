@@ -6,8 +6,18 @@ BizMLS changes from "discovery seed only" to a Florida listing source. It is
 broker-only (BizMLS Services, Inc.: "Businesses for Sale are exclusively
 offered through professional Business Brokers"), public (the search member
 brokers embed needs no login; no robots.txt, no terms page), and every detail
-page names the listing broker. Each row is written with the LISTING BROKER's
-name, the agent, and the broker's own home page, never as a BizMLS listing.
+listing number carries the listing office. Each row is credited to that
+OFFICE (Jeff, Dec 1: office-level credit, no agent).
+
+ATTRIBUTION (corrected Dec 1 2026)
+The agent block on a detail page is NOT the listing broker: it shows the member
+whose widget (folder=) is being viewed (through Suncoast's folder every listing
+showed Suncoast), and through the public BIZMLS folder it is empty. The middle
+segment of the listing number is the listing office (BBF-400-04448 -> office
+400 = Crowne Atlantic; 4130 = Gutier Brokers; 439 = TransWorld Orlando). The
+office name and home page come from that office's own member page
+(a-bus2.asp?folder=bbf-<office>&src=bus-all: <title> and outbound links);
+offices whose page gives no usable name are credited "BizMLS member office N".
 
 HOW THE SITE WORKS
   search   POST /cgi-bin/a-bus2.asp?forsale=go   (one-line view, 100/page,
@@ -24,17 +34,18 @@ WHAT THIS EMITS (format_listing shape + broker attribution)
                  business type, e.g. "Tax Practice")
   price / revenue (Sales) / cash_flow (Disc Earn)
   business_type  Category (e.g. "Accounting")
-  broker_name    listing brokerage (e.g. "Suncoast Business Consultants")
-  contact_name / contact_phone  listing agent
-  description    "Listed by <brokerage> (<agent>), <home page>. Down payment
+  broker_name    listing office (e.g. "Crowne Atlantic Properties"), else
+                 "BizMLS member office <N>"
+  description    "Listed on BizMLS by <office>[, <home page>]. Down payment
                  $X. <broker's description>"
   broker_status_text  verbatim label ("Contract Pending"); status stays active
 
 NOT EMITTED (counted)
   * new franchises / start-ups — searched with disp_cat=est (established only)
   * categories REAL PROPERTY / REAL ESTATE RELATED (land, buildings)
-  * listings whose broker home page is a broker we already crawl directly
-    (broker_sources 4_producing): the direct row wins (dedupe)
+  * listings whose office is a broker we already crawl directly (office home
+    page on a 4_producing domain, or a franchise we crawl ourselves, e.g.
+    TransWorld): the direct row wins (dedupe)
   * non-US / non-Florida rows
 
 displayed_count: the "of N Total Listing(s)" on the established-only search,
@@ -65,7 +76,17 @@ except Exception:                                   # tests import this file sta
 log = logging.getLogger(__name__)
 
 BASE = "https://bizmls.com/cgi-bin/"
+# Search runs through a member folder (the search form needs one); detail pages
+# and stored URLs use the public BIZMLS folder, which shows no member contact.
 FOLDER = os.environ.get("BIZMLS_FOLDER", "bbf-1253001")
+DETAIL_FOLDER = "BIZMLS"
+OFFICE_URL = BASE + "a-bus2.asp?folder=bbf-{office}&src=bus-all"
+# Franchises we crawl ourselves (specialized scrapers): their BizMLS offices
+# are skipped even when the office page has no link to a producing domain.
+DIRECT_NAMES = ("transworld", "sunbelt", "murphy business", "vr business",
+                "first choice business", "fcbb", "hedgestone", "we sell restaurants",
+                "vested business", "link business")
+GENERIC_TITLES = re.compile(r"^(bizmls\b|florida business(es)? for sale|business(es)? for sale|listings?$)", re.I)
 SEARCH_URL = BASE + "a-bus2.asp?forsale=go"
 DETAIL_URL = (BASE + "a-bus-d.asp?folder={folder}&disp=ah&LIST_NUMBER={ln}"
               "&gen_hp=&list=listings&coop=&osplist=go&returnpos=1&PageIndex=1")
@@ -176,34 +197,6 @@ def parse_detail(html: str) -> Dict:
             break
     out["description"] = desc
 
-    # Broker block: the table after "The listing agent is ..." banner.
-    agent = brokerage = phone = home = None
-    banner = soup.find(string=re.compile(r"listing agent is", re.I))
-    tbl = banner.find_parent().find_next("table") if banner else None
-    if tbl:
-        left = [_clean(td.get_text(" ")) for td in tbl.find_all("td", attrs={"width": "48%"})]
-        left = [x for x in left if x]
-        if left:
-            agent = re.sub(r",?\s*LIC\..*$", "", left[0], flags=re.I).strip(" ,") or None
-        # brokerage = first left-column line after the agent that is not a role
-        for x in left[1:]:
-            if x.upper() in ("BROKER", "AGENT", "ASSOCIATE", "SALES ASSOCIATE", "OWNER",
-                             "PRESIDENT", "BROKER ASSOCIATE", "BROKER/OWNER"):
-                continue
-            if re.match(r"^\d", x):
-                break
-            brokerage = x
-            break
-        for lbl in ("Agent Direct", "Office", "Cell"):
-            v = _label_value(tbl, lbl)
-            if v and re.search(r"\d{3}", v):
-                phone = v
-                break
-        a = tbl.find("a", href=re.compile(r"^https?://", re.I))
-        if a and "bizmls" not in a["href"].lower():
-            home = a["href"].strip()
-    out.update(agent=agent, brokerage=_titlecase(brokerage), phone=phone,
-               home_page=home)
     return out
 
 
@@ -227,7 +220,42 @@ def home_domain(url: Optional[str]) -> Optional[str]:
     return d[4:] if d.startswith("www.") else (d or None)
 
 
-def to_row(s: Dict, d: Dict) -> Optional[Dict]:
+def office_id(list_number: str) -> Optional[str]:
+    """BBF-400-04448 -> '400' (the listing office)."""
+    m = re.match(r"^[A-Z]+-(\d+)-\d+$", list_number or "")
+    return m.group(1) if m else None
+
+
+def parse_office_page(html: str) -> Dict:
+    """{'name', 'home_page'} from a member office's folder page. The <title> is
+    'Florida Businesses - <Name> - Business Brokers - Listings', '<Name> -
+    Listings' or just '<Name>'; blank or generic titles give no name."""
+    soup = BeautifulSoup(html or "", "html.parser")
+    t = _clean(soup.title.get_text() if soup.title else "")
+    m = re.match(r"(?i)^florida businesses\s*-\s*(.+?)\s*-\s*business brokers", t)
+    name = m.group(1) if m else re.sub(r"(?i)\s*-\s*listings$", "", t)
+    name = _clean(name)
+    if not name or GENERIC_TITLES.match(name) or len(name) > 80:
+        name = None
+    home = None
+    for a in soup.find_all("a", href=re.compile(r"^https?://", re.I)):
+        h = a["href"].strip()
+        if "bizmls" not in h.lower():
+            home = h
+            break
+    return {"name": _titlecase(name) if name else None, "home_page": home}
+
+
+def is_direct(office: Dict, producing: Set[str]) -> bool:
+    """True when this office is a broker we already crawl directly."""
+    d = home_domain(office.get("home_page"))
+    if d and any(d == p or d.endswith("." + p) for p in producing):
+        return True
+    n = (office.get("name") or "").lower()
+    return any(x in n for x in DIRECT_NAMES)
+
+
+def to_row(s: Dict, d: Dict, office: Optional[Dict] = None) -> Optional[Dict]:
     """One format_listing row, or None when out of scope."""
     cat = (d.get("Category") or "").lower()
     if any(x in cat for x in EXCLUDED_CATEGORIES):
@@ -242,18 +270,18 @@ def to_row(s: Dict, d: Dict) -> Optional[Dict]:
     kind = d.get("Detail") or s.get("detail") or d.get("Category") or "Business"
     place = f"{county} County, FL" if county else "Florida"
     title = f"{kind} - {place}"
-    lead = []
-    who = d.get("brokerage") or "a Florida business broker"
-    if d.get("agent"):
-        who += f" ({_titlecase(d['agent'])})"
-    lead.append(f"Listed by {who}" + (f", {d['home_page']}." if d.get("home_page") else "."))
+    office = office or {}
+    oid = office_id(s["list_number"])
+    who = office.get("name") or (f"BizMLS member office {oid}" if oid else "a BizMLS member broker")
+    lead = [f"Listed on BizMLS by {who}" +
+            (f", {office['home_page']}." if office.get("home_page") else ".")]
     down = _num(d.get("Down")) or s.get("down")
     if down:
         lead.append(f"Down payment ${int(down):,}.")
     desc = " ".join(lead + ([d["description"]] if d.get("description") else []))
     label = d.get("label") or s.get("label") or ""
     row = format_listing(
-        DETAIL_URL.format(folder=FOLDER, ln=s["list_number"]),
+        DETAIL_URL.format(folder=DETAIL_FOLDER, ln=s["list_number"]),
         ACCOUNT,
         title=title,
         price=_num(d.get("Price")) or s.get("price"),
@@ -266,11 +294,10 @@ def to_row(s: Dict, d: Dict) -> Optional[Dict]:
         status="active",
     )
     row["description"] = desc[:2000]          # format_listing cuts to 500
-    row["broker_name"] = d.get("brokerage") or None
-    row["contact_name"] = _titlecase(d.get("agent"))
-    row["contact_phone"] = d.get("phone")
-    row["broker_home_page"] = d.get("home_page")
+    row["broker_name"] = who if office.get("name") or oid else None
+    row["broker_home_page"] = office.get("home_page")
     row["list_number"] = s["list_number"]
+    row["bizmls_office"] = oid
     if label and not re.match(r"(?i)^(new|active|for sale)$", label):
         row["broker_status_text"] = label
     return row
@@ -329,7 +356,7 @@ class BizMLSScraper:
             sess = self._session()
             time.sleep(PAUSE * random.uniform(0.5, 1.5))
             try:
-                html = self._get(sess, "GET", DETAIL_URL.format(folder=FOLDER,
+                html = self._get(sess, "GET", DETAIL_URL.format(folder=DETAIL_FOLDER,
                                                                 ln=summary["list_number"]))
                 return summary, parse_detail(html), None
             except Exception as e:
@@ -338,15 +365,27 @@ class BizMLSScraper:
         with ThreadPoolExecutor(max_workers=WORKERS) as ex:
             results = list(ex.map(one, summaries))
 
+        offices: Dict[str, Dict] = {}
+        for oid in sorted({office_id(x["list_number"]) for x in summaries} - {None}):
+            time.sleep(PAUSE)
+            try:
+                offices[oid] = parse_office_page(self._get(s, "GET", OFFICE_URL.format(office=oid)))
+            except Exception as e:
+                log.warning(f"[bizmls] office {oid} page failed: {e}")
+                offices[oid] = {"name": None, "home_page": None}
+        named = sum(1 for o in offices.values() if o.get("name"))
+        log.info(f"[bizmls] {len(offices)} listing offices, {named} with a usable name")
+
         rows, n_err, n_scope, n_dupe = [], 0, 0, 0
         for summary, d, err in results:
             if d is None:
                 n_err += 1
                 continue
-            if home_domain(d.get("home_page")) in skip_domains:
+            office = offices.get(office_id(summary["list_number"])) or {}
+            if is_direct(office, skip_domains):
                 n_dupe += 1
                 continue
-            r = to_row(summary, d)
+            r = to_row(summary, d, office)
             if r is None:
                 n_scope += 1
                 continue
@@ -358,8 +397,8 @@ class BizMLSScraper:
             "note": (f"BizMLS established-only FL search states {found['total']}; "
                      f"minus {n_scope} out of scope (real property / non-FL) and "
                      f"{n_dupe} from brokers crawled directly; {n_err} detail pages failed")}
-        brokers = len({r.get("broker_name") for r in rows})
-        print(f"[bizmls] {len(rows)} listings from {brokers} brokerages "
+        brokers = len({r.get("bizmls_office") for r in rows})
+        print(f"[bizmls] {len(rows)} listings from {brokers} offices "
               f"(stated {found['total']}, {n_scope} out of scope, {n_dupe} direct-crawled "
               f"broker, {n_err} detail errors)")
         return rows
