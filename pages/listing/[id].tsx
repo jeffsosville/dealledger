@@ -10,6 +10,7 @@ import { goListing } from '../../lib/clickout';
 import { displayName, isMarketplaceDomain } from '../../lib/brokerRegistry';
 import AlertSignup from '../../components/AlertSignup';
 import { firstNiche } from '../../lib/niches';
+import { titleStateConflict } from '../../lib/titleState';
 import { STATES, TYPES, STATE_MIN, TYPE_MIN, COMBO_MIN, statePath, typePath, comboPath, displayTitle, fmtMoney } from '../../lib/seo';
 
 // Where the broker click-out lands. "specific" = the listing's own page; otherwise the broker's
@@ -197,7 +198,12 @@ export const getStaticProps: GetStaticProps<PageProps> = async ({ params }) => {
       if (vt && sType && sType.listings >= TYPE_MIN)
         links.typeLink = { label: `${TYPES[vt].label} for sale`, href: typePath(vt) };
       // Market context: the narrowest page that exists (type in state, then state).
-      if (st && vt && sCombo && sCombo.listings >= COMBO_MIN) {
+      // Skipped when the title names a different state than the one on file — the
+      // comparison would be against the wrong market.
+      const stateDisputed = titleStateConflict(seo.title, st);
+      if (stateDisputed) {
+        // no market comparison
+      } else if (st && vt && sCombo && sCombo.listings >= COMBO_MIN) {
         links.market = { label: `${TYPES[vt].label} in ${STATES[st]}`, href: comboPath(st, vt), listings: sCombo.listings,
           median_price: sCombo.median_price, median_cash_flow: sCombo.median_cash_flow };
       } else if (links.stateLink && sState) {

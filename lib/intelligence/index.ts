@@ -11,6 +11,15 @@
 import { getSupabase } from '../supabase';
 import { STATES, TYPES, displayTitle, stateFromSlug, typeFromSlug } from '../seo';
 import { firstNiche } from '../niches';
+import { titleStateConflict } from '../titleState';
+
+// A state is "inferred" unless it came from a location the broker states for the listing
+// and the title doesn't name a different place. 'title' and 'broker' (home state) are always inferred.
+const stateInferred = (source: string | null, title: string | null, state: string | null): boolean | null => {
+  if (!state) return null;
+  if (source === 'title' || source === 'broker') return true;
+  return titleStateConflict(title, state);
+};
 
 export const API_VERSION = '1.0';
 export const SITE = 'https://dealledger.org';
@@ -149,6 +158,7 @@ function listingSummary(r: any) {
     city: r.city ?? null,
     state: r.state_code ?? null,
     state_source: r.state_source ?? null,
+    state_inferred: stateInferred(r.state_source ?? null, r.title, r.state_code),
     business_type: r.vertical ?? null,
     business_type_label: TYPES[r.vertical]?.label ?? r.vertical ?? null,
     business_type_source: r.vertical_source ?? null,
@@ -283,6 +293,7 @@ export async function getListing(id: unknown) {
     city,
     state: st,
     state_source: S?.state_source ?? (L.state ? 'listing' : null),
+    state_inferred: stateInferred(S?.state_source ?? null, S?.title ?? L.header, st),
     business_type: typeKey,
     business_type_label: typeLabel,
     category: typeLabel,
