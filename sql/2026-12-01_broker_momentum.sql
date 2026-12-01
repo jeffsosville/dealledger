@@ -69,3 +69,11 @@ left join crawled_at ca using (domain)
 left join newl nl using (domain);
 
 grant select on public.broker_momentum to anon, authenticated;
+
+-- 2026-12-01 later (applied, migration broker_momentum_seen_fallback): before Nov 26
+-- specialized crawls recorded only listings_seen (active + sold seen). For firms whose
+-- recent crawls show sold_seen <= 2% of listings_seen (Transworld, Hedgestone, Sunbelt,
+-- FCBB, Vested, We Sell, Murphy, execbb), an older listings_seen minus that recent sold
+-- count is used as the 'seen' count. Firms that publish sold cards (Synergy, Reputed)
+-- stay NULL until active_seen has a full window. Firms with a 14-day figure: 44 -> 84.
+-- The live definition is: select pg_get_viewdef('public.broker_momentum'::regclass, true);

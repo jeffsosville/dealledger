@@ -135,11 +135,6 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async ({ query,
     });
   }
 
-  // Headline asking value: every firm in the registry (not the filtered view),
-  // from the same broker_lum view as the column, so the two always agree.
-  let allLum = 0;
-  lumByDomain.forEach((v, d) => { if (!isMarketplaceDomain(d)) allLum += v.lum; });
-
   const firms: Firm[] = rows.map((r) => ({
     ...r,
     lum: lumByDomain.get(r.domain)?.lum ?? 0,
@@ -180,6 +175,12 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async ({ query,
   const all = totalRows.filter(
     (r) => !isMarketplaceDomain(r.domain)
   );
+  // Headline asking value: every registry firm with active listings (the
+  // unfiltered default view), from the same broker_lum figures as the column,
+  // so it matches the "N firms · $X" line when no filter is applied.
+  const allLum = all
+    .filter((r) => r.active_count > 0)
+    .reduce((s, r) => s + (lumByDomain.get(r.domain)?.lum ?? 0), 0);
   const totals = {
     firms: all.length,
     activeFirms: all.filter((r) => r.active_count > 0).length,
@@ -574,7 +575,7 @@ export default function BrokersIndex({
         .subtitle {
           font-size: 17px;
           color: var(--ink-soft);
-          margin: 0 0 40px 0;
+          margin: 0 0 8px 0;
         }
 
         .filters {
@@ -711,7 +712,7 @@ export default function BrokersIndex({
         .coverage-note {
           font-size: 14px;
           color: var(--ink-mute);
-          margin: -28px 0 36px 0;
+          margin: 0 0 36px 0;
           max-width: 70ch;
         }
         .result-meta {
