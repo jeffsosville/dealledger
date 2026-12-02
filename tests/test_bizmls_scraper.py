@@ -41,12 +41,14 @@ def test_row_office_attribution_and_label():
     assert "folder=BIZMLS" in r["listing_url"] and "LIST_NUMBER=BBF-400-04448" in r["listing_url"]
     assert r["title"] == "Tax Practice - Sarasota County, FL"
     assert (r["price"], r["cash_flow"], r["revenue"]) == (110000, 80004, 94549)
-    assert r["broker_name"] == "Crowne Atlantic Properties"
+    # office label only; the parsed name goes to bizmls_office, not the row
+    assert r["broker_name"] == "BizMLS member office 400"
     assert r["bizmls_office"] == "400"
     assert "contact_name" not in r
     assert r["broker_status_text"] == "Contract Pending"
     assert r["status"] == "active"
-    assert r["description"].startswith("Listed on BizMLS by Crowne Atlantic Properties. Down payment $110,000.")
+    assert r["description"].startswith("Listed on BizMLS by BizMLS member office 400. Down payment $110,000.")
+    assert "Crowne" not in r["description"]
 
 
 def test_row_unnamed_office():
@@ -66,7 +68,9 @@ def test_office_page_names():
     assert bm.parse_office_page(t("BizMLS - Find Businesses for Sale or Business Buyers Quickly and Easily"))["name"] is None
     assert bm.parse_office_page(t("Florida business for sale, Florida business brokers"))["name"] is None
     o = bm.parse_office_page(t("TransWorld", '<a href="http://orlando.tworld.com">site</a><a href="https://bizmls.com/x">x</a>'))
-    assert o == {"name": "TransWorld", "home_page": "http://orlando.tworld.com"}
+    assert o == {"name": "TransWorld", "home_page": "http://orlando.tworld.com",
+                 "page_title": "TransWorld"}
+    assert bm.parse_office_page(t("Listings Report"))["page_title"] == "Listings Report"
 
 
 def test_office_id_and_direct():

@@ -34,9 +34,11 @@ WHAT THIS EMITS (format_listing shape + broker attribution)
                  business type, e.g. "Tax Practice")
   price / revenue (Sales) / cash_flow (Disc Earn)
   business_type  Category (e.g. "Accounting")
-  broker_name    listing office (e.g. "Crowne Atlantic Properties"), else
-                 "BizMLS member office <N>"
-  description    "Listed on BizMLS by <office>[, <home page>]. Down payment
+  broker_name    ALWAYS "BizMLS member office <N>" (Jeff, Dec 2 2026): office
+                 page titles are unreliable ("Listings Report", SEO strings).
+                 The page title, parsed name and home page go to the
+                 bizmls_office table instead, for the office-to-firm mapping.
+  description    "Listed on BizMLS by BizMLS member office <N>. Down payment
                  $X. <broker's description>"
   broker_status_text  verbatim label ("Contract Pending"); status stays active
 
@@ -232,6 +234,7 @@ def parse_office_page(html: str) -> Dict:
     Listings' or just '<Name>'; blank or generic titles give no name."""
     soup = BeautifulSoup(html or "", "html.parser")
     t = _clean(soup.title.get_text() if soup.title else "")
+    page_title = t or None
     m = re.match(r"(?i)^florida businesses\s*-\s*(.+?)\s*-\s*business brokers", t)
     name = m.group(1) if m else re.sub(r"(?i)\s*-\s*listings$", "", t)
     name = _clean(name)
@@ -243,7 +246,12 @@ def parse_office_page(html: str) -> Dict:
         if "bizmls" not in h.lower():
             home = h
             break
-    return {"name": _titlecase(name) if name else None, "home_page": home}
+    return {"name": _titlecase(name) if name else None, "home_page": home,
+            "page_title": page_title}
+
+
+def office_label(oid: Optional[str]) -> Optional[str]:
+    return f"BizMLS member office {oid}" if oid else None
 
 
 def is_direct(office: Dict, producing: Set[str]) -> bool:
@@ -272,9 +280,8 @@ def to_row(s: Dict, d: Dict, office: Optional[Dict] = None) -> Optional[Dict]:
     title = f"{kind} - {place}"
     office = office or {}
     oid = office_id(s["list_number"])
-    who = office.get("name") or (f"BizMLS member office {oid}" if oid else "a BizMLS member broker")
-    lead = [f"Listed on BizMLS by {who}" +
-            (f", {office['home_page']}." if office.get("home_page") else ".")]
+    who = office_label(oid)
+    lead = [f"Listed on BizMLS by {who or 'a BizMLS member broker'}."]
     down = _num(d.get("Down")) or s.get("down")
     if down:
         lead.append(f"Down payment ${int(down):,}.")
@@ -294,7 +301,7 @@ def to_row(s: Dict, d: Dict, office: Optional[Dict] = None) -> Optional[Dict]:
         status="active",
     )
     row["description"] = desc[:2000]          # format_listing cuts to 500
-    row["broker_name"] = who if office.get("name") or oid else None
+    row["broker_name"] = who                     # office label only, never the page title
     row["broker_home_page"] = office.get("home_page")
     row["list_number"] = s["list_number"]
     row["bizmls_office"] = oid
@@ -307,6 +314,7 @@ class BizMLSScraper:
     """run_specialized entry: BizMLSScraper().scrape(skip_domains)."""
 
     last_displayed: Optional[Dict] = None
+    last_offices: Dict[str, Dict] = {}
 
     def _session(self):
         from curl_cffi import requests as curl_requests
@@ -345,6 +353,7 @@ class BizMLSScraper:
 
     def scrape(self, skip_domains: Optional[Set[str]] = None) -> List[Dict]:
         BizMLSScraper.last_displayed = None
+        BizMLSScraper.last_offices = {}
         skip_domains = {d.lower() for d in (skip_domains or set())}
         s = self._session()
         found = self.search_all(s)
@@ -373,6 +382,14 @@ class BizMLSScraper:
             except Exception as e:
                 log.warning(f"[bizmls] office {oid} page failed: {e}")
                 offices[oid] = {"name": None, "home_page": None}
+        counts: Dict[str, int] = {}
+        for x in summaries:
+            o = office_id(x["list_number"])
+            if o:
+                counts[o] = counts.get(o, 0) + 1
+        for oid, o in offices.items():
+            o["listings_seen"] = counts.get(oid, 0)
+        BizMLSScraper.last_offices = offices
         named = sum(1 for o in offices.values() if o.get("name"))
         log.info(f"[bizmls] {len(offices)} listing offices, {named} with a usable name")
 
@@ -402,3 +419,28 @@ class BizMLSScraper:
               f"(stated {found['total']}, {n_scope} out of scope, {n_dupe} direct-crawled "
               f"broker, {n_err} detail errors)")
         return rows
+
+    @staticmethod
+    def save_offices(supabase_url: str, service_key: str) -> int:
+        """Upsert this run's offices into bizmls_office (page title, parsed
+        name, home page, listings seen). Never touches firm_domain/mapped_by,
+        which the office-to-firm mapping fills. Best effort: returns rows sent."""
+        offices = BizMLSScraper.last_offices or {}
+        if not offices or not service_key:
+            return 0
+        import requests
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc).isoformat()
+        body = [{"office_id": oid, "page_title": o.get("page_title"),
+                 "parsed_name": o.get("name"), "home_page": o.get("home_page"),
+                 "listings_seen": o.get("listings_seen"), "last_seen": now}
+                for oid, o in sorted(offices.items())]
+        h = {"apikey": service_key, "Authorization": f"Bearer {service_key}",
+             "Content-Type": "application/json",
+             "Prefer": "resolution=merge-duplicates,return=minimal"}
+        r = requests.post(f"{supabase_url}/rest/v1/bizmls_office?on_conflict=office_id",
+                          headers=h, json=body, timeout=60)
+        if r.status_code >= 300:
+            log.warning(f"[bizmls] bizmls_office upsert failed: HTTP {r.status_code} {r.text[:200]}")
+            return 0
+        return len(body)

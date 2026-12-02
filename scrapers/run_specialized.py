@@ -335,6 +335,8 @@ BROKERS = {
         "display_name": "BizMLS (Florida listing brokers)",
         "fn": lambda: BizMLSScraper().scrape(_producing_domains()),
         "displayed": lambda: BizMLSScraper.last_displayed,
+        # Office page titles / names / home pages -> bizmls_office (not onto rows).
+        "after_write": lambda: BizMLSScraper.save_offices(SUPABASE_URL, SUPABASE_SERVICE_KEY),
         # ~2,000 detail pages: runs in its own workflow job (specialized_scrape.yml
         # 'bizmls'), not inside the default all-brokers run.
         "standalone": True,
@@ -1308,6 +1310,13 @@ def run(broker_filter: list[str] | None, dry_run: bool):
                          + ", ".join(f"{d}={per[d]}" for d in sorted(ids)))
             for d in failed:
                 domain_row_failures.append((name, d))
+
+            if broker_meta.get("after_write"):
+                try:
+                    n = broker_meta["after_write"]()
+                    log.info(f"[{name}] after_write: {n} row(s)")
+                except Exception as e:            # never fail the crawl over it
+                    log.warning(f"[{name}] after_write failed: {e}")
 
             # Post-upsert cleanup of legacy index-page rows for We Sell Restaurants
             if name == "wesell":
