@@ -5,7 +5,7 @@
 import type { GetStaticPaths, GetStaticProps, InferGetStaticPropsType } from 'next';
 import Head from 'next/head';
 import { getSupabase } from '../../lib/supabase';
-import { goListing } from '../../lib/clickout';
+import { goListing, TRAP_HREF } from '../../lib/clickout';
 
 import { displayName, isMarketplaceDomain } from '../../lib/brokerRegistry';
 import AlertSignup from '../../components/AlertSignup';
@@ -586,6 +586,10 @@ export default function ListingPage({
             const who = registryBroker?.name ?? dest.host;
             return (
               <div className="go-broker">
+                <a href={TRAP_HREF} rel="nofollow" tabIndex={-1} aria-hidden="true"
+                   style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
+                  View original broker listing
+                </a>
                 <a className="go-broker-btn" href={goListing(listing.listing_number, 'listing')} target="_blank" rel="nofollow noopener">
                   View original broker listing
                   <svg className="go-broker-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">

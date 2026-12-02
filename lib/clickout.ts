@@ -13,6 +13,9 @@ import { getSupabase } from './supabase';
 export const goListing = (listingNumber: number | string, source: string) =>
   `/go/${encodeURIComponent(String(listingNumber))}?s=${encodeURIComponent(source)}`;
 
+/** Honeypot click-out (/go/0). Rendered hidden on listing pages; people never see or reach it. */
+export const TRAP_HREF = '/go/0?s=lp';
+
 /** Link to a broker's homepage or listings page, tracked. */
 export const goBroker = (slug: string, kind: 'home' | 'listings', source: string) =>
   `/go/b/${encodeURIComponent(slug)}?to=${kind}&s=${encodeURIComponent(source)}`;
