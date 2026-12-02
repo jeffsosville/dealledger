@@ -1,3 +1,4 @@
+import { directHref, CLICK_TRACKER_JS } from './clickout';
 // lib/homeRender.ts — server-side fill for the homepage (see pages/index.tsx).
 // Server-only: imports fs.
 
@@ -28,7 +29,9 @@ type Row = {
 let template: string | null = null;
 function getTemplate(): string {
   if (template === null) {
-    template = fs.readFileSync(path.join(process.cwd(), 'lib', 'home.html'), 'utf8');
+    template = fs
+      .readFileSync(path.join(process.cwd(), 'lib', 'home.html'), 'utf8')
+      .replace('__DL_CLICK_TRACKER__', CLICK_TRACKER_JS);
   }
   return template;
 }
@@ -139,7 +142,7 @@ function rowsHtml(all: Row[]): string {
         `<td class="seen" data-state="${r.state ? ' · ' + esc(stateLabel(r.state)) : ''}">${seenCell(r)}</td>` +
         `<td class="title"><a href="/listing/${n}">${esc(cut(r.title, 70))}</a>` +
         (r.source_url
-          ? `<a class="src" href="/go/${n}?s=home" target="_blank" rel="nofollow noopener" title="Open the listing on the broker’s website" aria-label="Open the listing on the broker’s website">listing ↗&#xFE0E;</a>`
+          ? `<a class="src" href="${esc(directHref(r.source_url) || '#')}" data-dlc="l|${n}|home" target="_blank" rel="nofollow noopener noreferrer" title="Open the listing on the broker’s website" aria-label="Open the listing on the broker’s website">listing ↗&#xFE0E;</a>`
           : '') +
         brokerLink(r.source_url) +
         '</td>' +

@@ -14,6 +14,7 @@ import type { AppProps } from 'next/app';
 import Script from 'next/script';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
+import { CLICK_TRACKER_JS } from '../lib/clickout';
 
 const GA_ID = 'G-P8PBL3LPF2';
 
@@ -50,6 +51,7 @@ function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
 gtag('config', '${GA_ID}');`}
       </Script>
+      <Script id="dl-click" strategy="afterInteractive">{CLICK_TRACKER_JS}</Script>
       <Component {...pageProps} />
     </>
   );

@@ -1,7 +1,8 @@
 // components/SeoPage.tsx — shared layout for the /businesses-for-sale browse pages.
 import Head from 'next/head';
 import { useEffect, useState } from 'react';
-import { goListing } from '../lib/clickout';
+import { directHref, dlcListing } from '../lib/clickout';
+import { isMarketplaceDomain } from '../lib/brokerRegistry';
 import {
   ListOrder, Row, Stats, STATES, TYPES, comboPath, displayTitle, fmtAsOf, fmtMoney, fmtMultiple, fmtNum,
   listingsFor, pageUrl, statePath, typePath,
@@ -329,10 +330,12 @@ export default function SeoPage(p: Props) {
                   <div className="t-row" key={r.listing_number}>
                     <div className="t-title">
                       <a href={`/listing/${r.listing_number}`}>{displayTitle(r)}</a>
-                      <a className="src" href={goListing(r.listing_number, 'seo')} target="_blank" rel="nofollow noopener"
+                      {directHref(r.source_url) && !isMarketplaceDomain(r.broker_domain) && (
+                      <a className="src" href={directHref(r.source_url)!} data-dlc={dlcListing(r.listing_number, 'seo')} target="_blank" rel="nofollow noopener noreferrer"
                         title="Open the listing on the broker’s website">
                         listing ↗
                       </a>
+                      )}
                     </div>
                     <div className="t-loc">{place(r, !!p.showState)}</div>
                     <div className="num">{fmtMoney(r.price)}</div>

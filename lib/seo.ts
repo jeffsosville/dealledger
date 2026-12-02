@@ -104,12 +104,13 @@ export type Row = {
   dom_basis: string | null;
   estimated_listed_date: string | null;
   broker_domain: string | null;
+  source_url?: string | null;
 };
 
 const STAT_COLS =
   'scope, page_vertical, page_state, listings, brokers, median_price, median_cash_flow, median_multiple, new_30d, relisted, with_cash_flow, refreshed_at';
 const ROW_COLS =
-  'listing_number, title, city, state_code, vertical, price, cash_flow, dom_display, dom_basis, estimated_listed_date, broker_domain';
+  'listing_number, title, city, state_code, vertical, price, cash_flow, dom_display, dom_basis, estimated_listed_date, broker_domain, source_url';
 
 // PostgREST caps every response at 1000 rows no matter what range is asked for,
 // and mv_seo_page_stats has more than that, so page through it. A failed query

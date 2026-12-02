@@ -1,6 +1,9 @@
-// pages/go/[n].tsx — tracked click-out to a listing on the broker's site.
+// pages/go/[n].tsx — LEGACY. Dec 2 2026: no longer redirects to the broker.
+// Old /go links (crawler queues) are logged as 'go_legacy' (never human) and
+// shown a local 410 page linking to our listing page. No redirect. Rollback: git revert this commit.
 import type { GetServerSideProps } from 'next';
-import { getSupabase, redirectTo, requestMeta } from '../../lib/clickout';
+import { requestMeta } from '../../lib/clickout';
+import { getServerSupabase } from '../../lib/supabaseServer';
 
 // /go/0 is a honeypot: the only link to it is hidden from people (see TRAP_HREF in lib/clickout).
 // Anything that requests it is automation; its IP stops counting as human for the day.
@@ -14,24 +17,30 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
 
   const { source, referrer, ua, human, ip } = requestMeta(ctx);
   if (raw === '0') {
-    try { await getSupabase().rpc('dl_trap', { p_ua: ua, p_ip: ip, p_referrer: referrer }); } catch { /* ignore */ }
+    try { await getServerSupabase().rpc('dl_trap', { p_ua: ua, p_ip: ip, p_referrer: referrer }); } catch { /* ignore */ }
     return { notFound: true };
   }
   try {
-    const { data } = await getSupabase().rpc('dl_click', {
+    await getServerSupabase().rpc('dl_click', {
       p_listing_number: Number(raw),
-      p_source: source,
+      p_source: 'go_legacy',
       p_referrer: referrer,
       p_ua: ua,
-      p_human: human,
+      p_human: false,
       p_ip: ip,
     });
-    return redirectTo(typeof data === 'string' ? data : null, `/listing/${raw}`);
-  } catch {
-    return redirectTo(null, `/listing/${raw}`);
-  }
+  } catch { /* logging only */ }
+  void source; void human;
+  ctx.res.statusCode = 410;
+  return { props: { href: `/listing/${raw}` } };
 };
 
-export default function Go() {
-  return null;
+// Local response only: no redirect of any kind.
+export default function Go({ href }: { href: string }) {
+  return (
+    <main style={{ fontFamily: 'system-ui, sans-serif', padding: 32 }}>
+      <meta name="robots" content="noindex, nofollow" />
+      <p>This link is retired. <a href={href}>See the listing on DealLedger</a>.</p>
+    </main>
+  );
 }

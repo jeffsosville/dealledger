@@ -1,6 +1,8 @@
-// pages/go/b/[slug].tsx — tracked click-out to a broker's homepage or listings page.
+// pages/go/b/[slug].tsx — LEGACY. Dec 2 2026: no longer redirects to the broker.
+// Logged as 'go_legacy' (never human); local 410 page, no redirect.
 import type { GetServerSideProps } from 'next';
-import { getSupabase, redirectTo, requestMeta } from '../../../lib/clickout';
+import { requestMeta } from '../../../lib/clickout';
+import { getServerSupabase } from '../../../lib/supabaseServer';
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
   const slug = typeof ctx.params?.slug === 'string' ? ctx.params.slug.toLowerCase() : '';
@@ -12,21 +14,27 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
   const kind = ctx.query.to === 'listings' ? 'listings' : 'home';
   const { source, referrer, ua, human, ip } = requestMeta(ctx);
   try {
-    const { data } = await getSupabase().rpc('dl_click_broker', {
+    await getServerSupabase().rpc('dl_click_broker', {
       p_slug: slug,
       p_kind: kind,
-      p_source: source,
+      p_source: 'go_legacy',
       p_referrer: referrer,
       p_ua: ua,
-      p_human: human,
+      p_human: false,
       p_ip: ip,
     });
-    return redirectTo(typeof data === 'string' ? data : null, `/broker/${slug}`, 'broker');
-  } catch {
-    return redirectTo(null, `/broker/${slug}`);
-  }
+  } catch { /* logging only */ }
+  void source; void human;
+  ctx.res.statusCode = 410;
+  return { props: { href: `/broker/${slug}` } };
 };
 
-export default function GoBroker() {
-  return null;
+// Local response only: no redirect of any kind.
+export default function GoBroker({ href }: { href: string }) {
+  return (
+    <main style={{ fontFamily: 'system-ui, sans-serif', padding: 32 }}>
+      <meta name="robots" content="noindex, nofollow" />
+      <p>This link is retired. <a href={href}>See the broker on DealLedger</a>.</p>
+    </main>
+  );
 }

@@ -13,7 +13,7 @@
 import type { GetStaticPaths, GetStaticProps, InferGetStaticPropsType } from 'next';
 import Head from 'next/head';
 import { getSupabase } from '../../lib/supabase';
-import { goBroker, goListing } from '../../lib/clickout';
+import { directHref, dlcBroker, dlcListing } from '../../lib/clickout';
 import {
   REGISTRY_COLUMNS,
   REGISTRY_VIEW,
@@ -266,11 +266,11 @@ export default function BrokerPage({ firm, active, removed, removedShown, clicks
               .join(' · ')}
           </p>
           <p className="firm-url">
-            <a href={goBroker(firm.slug, 'home', 'broker')} target="_blank" rel="nofollow noopener">{firm.domain} →</a>
+            <a href={directHref(site, 'broker') ?? '#'} data-dlc={dlcBroker(firm.slug, 'home', 'broker')} target="_blank" rel="nofollow noopener noreferrer">{firm.domain} →</a>
             {firm.listings_page_url && firm.listings_page_url !== site && (
               <>
                 {' '}·{' '}
-                <a href={goBroker(firm.slug, 'listings', 'broker')} target="_blank" rel="nofollow noopener">their listings page →</a>
+                <a href={directHref(firm.listings_page_url, 'broker') ?? '#'} data-dlc={dlcBroker(firm.slug, 'listings', 'broker')} target="_blank" rel="nofollow noopener noreferrer">their listings page →</a>
               </>
             )}
           </p>
@@ -347,7 +347,7 @@ export default function BrokerPage({ firm, active, removed, removedShown, clicks
                     <div className="t-title">
                       <a href={`/listing/${l.listing_number}`}>{l.header || 'Untitled listing'}</a>
                       {l.url && (
-                        <a className="src" href={goListing(l.listing_number, 'broker')} target="_blank" rel="nofollow noopener">source ↗</a>
+                        <a className="src" href={directHref(l.url) ?? '#'} data-dlc={dlcListing(l.listing_number, 'broker')} target="_blank" rel="nofollow noopener noreferrer">source ↗</a>
                       )}
                     </div>
                     <div className="t-loc">{place(l)}</div>
@@ -363,7 +363,7 @@ export default function BrokerPage({ firm, active, removed, removedShown, clicks
             {activeHidden > 0 && (
               <p className="more">
                 Showing the {fmtNum(active.length)} most recently listed. See all {fmtNum(firm.active_count)} on{' '}
-                <a href={goBroker(firm.slug, firm.listings_page_url ? 'listings' : 'home', 'broker')} target="_blank" rel="nofollow noopener">{firm.domain}</a>.
+                <a href={directHref(firm.listings_page_url || site, 'broker') ?? '#'} data-dlc={dlcBroker(firm.slug, firm.listings_page_url ? 'listings' : 'home', 'broker')} target="_blank" rel="nofollow noopener noreferrer">{firm.domain}</a>.
               </p>
             )}
           </section>

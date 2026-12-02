@@ -5,7 +5,7 @@
 import type { GetStaticPaths, GetStaticProps, InferGetStaticPropsType } from 'next';
 import Head from 'next/head';
 import { getSupabase } from '../../lib/supabase';
-import { goListing, TRAP_HREF } from '../../lib/clickout';
+import { directHref, dlcListing, TRAP_HREF } from '../../lib/clickout';
 
 import { displayName, isMarketplaceDomain } from '../../lib/brokerRegistry';
 import AlertSignup from '../../components/AlertSignup';
@@ -590,7 +590,7 @@ export default function ListingPage({
                    style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
                   View original broker listing
                 </a>
-                <a className="go-broker-btn" href={goListing(listing.listing_number, 'listing')} target="_blank" rel="nofollow noopener">
+                <a className="go-broker-btn" href={directHref(listing.url) ?? '#'} data-dlc={dlcListing(listing.listing_number, 'listing')} target="_blank" rel="nofollow noopener noreferrer">
                   View original broker listing
                   <svg className="go-broker-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                     <path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />

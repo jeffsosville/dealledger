@@ -487,6 +487,11 @@ footer{border-top:1px solid var(--border);background:var(--bg-alt);padding:26px 
 
 <!--DL:INITIAL-->
 <script>
+// Dec 2 2026: direct broker links + click beacon (same code as lib/clickout CLICK_TRACKER_JS).
+function dlHref(u){try{var x=new URL(u);return /^https?:$/.test(x.protocol)?x.toString():'#';}catch(_){return '#';}}
+__DL_CLICK_TRACKER__
+</script>
+<script>
 const SUPABASE_URL  = 'https://kqckuedsyyosmccushyd.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtxY2t1ZWRzeXlvc21jY3VzaHlkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM2NzYwMjAsImV4cCI6MjA4OTI1MjAyMH0.UJA9n-Rc9dMDq6Rv608sSHDKykrIurSrWGiSxCUxCYg';
 const API  = SUPABASE_URL + '/rest/v1';
@@ -673,7 +678,7 @@ function paint(rows){
       '<tr>' +
         '<td class="seen" data-state="' + (r.state ? ' · ' + esc(stateLabel(r.state)) : '') + '">' + seenCell(r) + '</td>' +
         '<td class="title"><a href="/listing/' + encodeURIComponent(r.listing_number) + '">' + esc(cut(r.title, 70)) + '</a>' +
-          (r.source_url ? '<a class="src" href="/go/' + encodeURIComponent(r.listing_number) + '?s=home" target="_blank" rel="nofollow noopener" title="Open the listing on the broker’s website" aria-label="Open the listing on the broker’s website">listing ↗&#xFE0E;</a>' : '') +
+          (r.source_url ? '<a class="src" href="' + esc(dlHref(r.source_url)) + '" data-dlc="l|' + encodeURIComponent(r.listing_number) + '|home" target="_blank" rel="nofollow noopener noreferrer" title="Open the listing on the broker’s website" aria-label="Open the listing on the broker’s website">listing ↗&#xFE0E;</a>' : '') +
           brokerLink(r.source_url) +
         '</td>' +
         '<td class="state">' + esc(stateLabel(r.state) || '—') + '</td>' +

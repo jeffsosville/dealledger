@@ -1,15 +1,21 @@
 // lib/clickout.ts
 //
-// Outbound click tracking. Every link from dealledger.org to a broker's site
-// goes through /go/{listing_number} or /go/b/{slug}. Those routes log one row
-// in listing_clicks (via the dl_click / dl_click_broker RPCs) and redirect.
-// The destination always comes from the database, so /go is not an open
-// redirect. See sql/2026-10-08_click_tracking.sql.
+// Outbound click tracking.
+//
+// Dec 2 2026 (containment): links to brokers are DIRECT hrefs. A click is
+// recorded by a browser beacon (CLICK_TRACKER_JS -> POST /api/click) that only
+// fires on a trusted, user-initiated click. Crawlers that harvest links never
+// pass through our servers on their way to a broker, and they no longer get
+// counted.
+//
+// /go/{n} and /go/b/{slug} remain only for old links in crawler queues: they
+// log the hit (source 'go_legacy', never human) and redirect to our OWN page,
+// never to the broker. /go/0 is the honeypot (see TRAP_HREF).
 
 import type { GetServerSidePropsContext } from 'next';
 import { getSupabase } from './supabase';
 
-/** Link to a listing on the broker's own site, tracked. */
+/** Legacy tracked link (kept for reference; no longer rendered). */
 export const goListing = (listingNumber: number | string, source: string) =>
   `/go/${encodeURIComponent(String(listingNumber))}?s=${encodeURIComponent(source)}`;
 
@@ -79,6 +85,51 @@ const withUtm = (url: string, campaign: 'listing' | 'broker'): string => {
     return url;
   }
 };
+
+/**
+ * Direct href to the broker's own page, WITHOUT our UTM tags. The tags are
+ * added by CLICK_TRACKER_JS only on a real click, so link harvesters that
+ * fetch the raw href don't show up in brokers' analytics as DealLedger referrals.
+ */
+export const directHref = (url: string | null | undefined, _campaign: 'listing' | 'broker' = 'listing'): string | null => {
+  void _campaign;
+  return url ? safeLocation(url) : null;
+};
+
+/** data-dlc attribute value read by CLICK_TRACKER_JS. */
+export const dlcListing = (listingNumber: number | string, source: string) => `l|${listingNumber}|${source}`;
+export const dlcBroker = (slug: string, kind: 'home' | 'listings', source: string) => `b|${slug}|${kind}|${source}`;
+
+/**
+ * Click beacon. Fires only for trusted (real input) clicks on a[data-dlc], left
+ * or middle button. Uses sendBeacon so the broker page opens immediately.
+ * Kept as a string so the static homepage template can inline the same code.
+ */
+export const CLICK_TRACKER_JS = `(function(){
+  function send(e){
+    if(!e.isTrusted) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[data-dlc]') : null;
+    if(!a) return;
+    if(e.type==='auxclick' && e.button!==1) return;
+    var d = a.getAttribute('data-dlc') || '';
+    try {
+      var u = new URL(a.href);
+      if(!u.searchParams.has('utm_source')){
+        u.searchParams.set('utm_source','dealledger.org');
+        u.searchParams.set('utm_medium','referral');
+        u.searchParams.set('utm_campaign', d.charAt(0)==='b' ? 'broker' : 'listing');
+        a.href = u.toString();
+      }
+    } catch(_){}
+    var body = JSON.stringify({d: d});
+    try {
+      if(navigator.sendBeacon){ navigator.sendBeacon('/api/click', new Blob([body], {type:'application/json'})); }
+      else { fetch('/api/click', {method:'POST', body: body, headers:{'content-type':'application/json'}, keepalive:true}); }
+    } catch(_){}
+  }
+  document.addEventListener('click', send, true);
+  document.addEventListener('auxclick', send, true);
+})();`;
 
 export const redirectTo = (url: string | null, fallback: string, campaign: 'listing' | 'broker' = 'listing') => {
   const safe = url ? safeLocation(url) : null;
