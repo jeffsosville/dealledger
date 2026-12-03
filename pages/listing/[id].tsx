@@ -716,7 +716,7 @@ export default function ListingPage({
             <AlertSignup
               {...alert}
               path={`/listing/${listing.listing_number}`}
-              heading={`Get more like this: new listings for ${alert.label}, by email`}
+              heading={`Get more like this: newly observed listings for ${alert.label}, by email`}
             />
           )}
 

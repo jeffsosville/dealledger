@@ -287,7 +287,7 @@ export default function SeoPage(p: Props) {
                 <div className="stat-sub">from {fmtNum(p.stats.brokers)} broker sites</div>
               </div>
               <div className="stat">
-                <div className="stat-label">New, last 30 days</div>
+                <div className="stat-label">Newly observed, last 30 days</div>
                 <div className="stat-value">{fmtNum(p.stats.new_30d)}</div>
                 <div className="stat-sub">first seen on a broker site</div>
               </div>

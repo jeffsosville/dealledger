@@ -25,7 +25,7 @@ export default function AlertsPage({ picker }: InferGetStaticPropsType<typeof ge
       h1="Get new businesses for sale by email"
       eyebrow="ALERTS"
       description="A free weekly email of new businesses for sale in the type and state you choose, read directly from broker websites, with how long each has really been listed."
-      intro="Pick a type of business and a state. Once a week, DealLedger emails you the new listings it found on broker websites, often before they reach the big marketplaces, with the real listing age for each. Free, no account, one-click unsubscribe."
+      intro="Pick a type of business and a state. Once a week, DealLedger emails you the newly observed listings it found on broker websites, often before they reach the big marketplaces, with the real listing age for each. Free, no account, one-click unsubscribe."
       stats={null}
       rows={[]}
       alert={{ label: 'Businesses for sale', heading: 'Choose what to watch', picker, vertical: type, state }}

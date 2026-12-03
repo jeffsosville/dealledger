@@ -22,7 +22,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const label = scopeLabel(data.state_code, data.vertical);
   return res.status(200).send(resultPage(
     'Alert confirmed',
-    `You’ll get a weekly email with new listings for <strong>${label}</strong> when there are any. Every email has a one-click unsubscribe.`,
+    `You’ll get a weekly email with newly observed listings for <strong>${label}</strong> when there are any. Every email has a one-click unsubscribe.`,
     scopePath(data.state_code, data.vertical),
     `Back to ${label}`,
   ));

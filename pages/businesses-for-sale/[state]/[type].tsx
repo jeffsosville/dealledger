@@ -95,7 +95,7 @@ function ComboPage(p: ComboProps) {
       eyebrow={`${p.code} · ${t.label.toUpperCase()}`}
       description={description}
       intro={(s
-        ? `${fmtNum(s.listings)} ${t.noun} are for sale in ${name} across ${fmtNum(s.brokers)} broker websites, with ${fmtNum(s.new_30d)} new in the last 30 days. Median asking price is ${fmtMoney(s.median_price)}${multiple}. Every listing below links to the broker who has it.`
+        ? `${fmtNum(s.listings)} ${t.noun} are for sale in ${name} across ${fmtNum(s.brokers)} broker websites, with ${fmtNum(s.new_30d)} newly observed in the last 30 days. Median asking price is ${fmtMoney(s.median_price)}${multiple}. Every listing below links to the broker who has it.`
         : thinIntro) + (note ? ` ${note}` : '')}
       stats={s}
       rows={p.rows}

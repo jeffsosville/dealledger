@@ -44,7 +44,7 @@ export default function NichePage(p: NichePageProps) {
       eyebrow={`${p.state || 'NATIONWIDE'} · ${p.label.toUpperCase()}`}
       description={description}
       intro={full
-        ? `${fmtNum(n)} ${p.noun} are for sale${where} on ${fmtNum(s.brokers)} broker websites that DealLedger reads directly, with ${fmtNum(s.new_30d)} new in the last 30 days. Median asking price is ${fmtMoney(s.median_price)}${multiple}. Every listing below links to the broker who has it.`
+        ? `${fmtNum(n)} ${p.noun} are for sale${where} on ${fmtNum(s.brokers)} broker websites that DealLedger reads directly, with ${fmtNum(s.new_30d)} newly observed in the last 30 days. Median asking price is ${fmtMoney(s.median_price)}${multiple}. Every listing below links to the broker who has it.`
         : n === 0
           ? `DealLedger isn't tracking any ${p.noun} for sale${where} right now. We check broker websites daily; see related businesses below.`
           : `DealLedger is tracking ${fmtNum(n)} of these for sale${where} right now. Every listing below links to the broker who has it.`}
