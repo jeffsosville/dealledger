@@ -58,6 +58,7 @@ from globalpetro_scraper import GlobalPetroScraper
 from commercialroutes_scraper import CommercialRoutesScraper
 from routebrokers_scraper import RouteBrokersScraper
 from routeworld_scraper import RouteWorldScraper
+from routestore_scraper import RouteStoreScraper
 from fxg_scraper import FxgScraper
 from groundconsult_scraper import GroundConsultScraper
 from sunbelt_office_scraper import SunbeltOfficeScraper
@@ -373,6 +374,14 @@ BROKERS = {
         "display_name": "GroundConsult Inc",
         "fn": lambda: GroundConsultScraper().scrape("groundconsult"),
         "displayed": lambda: GroundConsultScraper.last_displayed,
+    },
+    # theroutestore.com: listings live in app.theroutestore.com, one table, detail.php?id=.
+    "routestore": {
+        "domain": "theroutestore.com",
+        "account": "theroutestore",
+        "display_name": "The Route Store",
+        "fn": lambda: RouteStoreScraper().scrape("theroutestore"),
+        "displayed": lambda: RouteStoreScraper.last_displayed,
     },
     # routeworldbrokers.com: one WordPress page, <h1> + prose per listing.
     "routeworld": {

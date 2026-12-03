@@ -2726,6 +2726,8 @@ SPECIALIZED_DOMAINS = {
                                      # public routes.xlsx fetched each run, 2026-12-03)
     "groundconsult.com",             # GroundConsultScraper (run_specialized key
                                      # 'groundconsult'; route pages, 2026-12-03)
+    "theroutestore.com",             # RouteStoreScraper (run_specialized key
+    "app.theroutestore.com",         # 'routestore'; app table, 2026-12-03)
     "routeworldbrokers.com",         # RouteWorldScraper (run_specialized key
                                      # 'routeworld'; <h1> blocks, 2026-11-20)
     "salehgroup.com",                # SalehGroupScraper (run_specialized key
