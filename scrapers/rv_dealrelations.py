@@ -46,9 +46,13 @@ import cr_w3_platforms as _w3
 RV_DR_DOMAINS = frozenset({
     "briobrokers.dealrelations.com",
     "preschoolbusinesssolutions.dealrelations.com",
+    # Crowne Atlantic Properties (FL): its own /premier-listings page embeds this
+    # feed (Jeff, Dec 3 2026: lift the DealRelations hold for Crowne).
+    "crowneatlantic.dealrelations.com",
 })
 # Public feed ids (item_id in the stored urls of the same domain).
-FEED_IDS = {"briobrokers.dealrelations.com": "5092"}
+FEED_IDS = {"briobrokers.dealrelations.com": "5092",
+            "crowneatlantic.dealrelations.com": "2357"}
 
 MAX_PAGES = 25
 _REF_RE = re.compile(r"Reference:\s*([A-Za-z0-9._-]+)", re.I)
