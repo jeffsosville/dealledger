@@ -92,7 +92,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install dependencies
-        run: pip install pandas beautifulsoup4 requests supabase colorama curl_cffi
+        run: pip install pandas beautifulsoup4 requests supabase colorama curl_cffi selenium webdriver-manager
       - name: Check credentials
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
