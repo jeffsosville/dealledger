@@ -59,6 +59,7 @@ from commercialroutes_scraper import CommercialRoutesScraper
 from routebrokers_scraper import RouteBrokersScraper
 from routeworld_scraper import RouteWorldScraper
 from routestore_scraper import RouteStoreScraper
+from gatewayschools_scraper import GatewaySchoolsScraper
 from fxg_scraper import FxgScraper
 from groundconsult_scraper import GroundConsultScraper
 from sunbelt_office_scraper import SunbeltOfficeScraper
@@ -382,6 +383,14 @@ BROKERS = {
         "display_name": "The Route Store",
         "fn": lambda: RouteStoreScraper().scrape("theroutestore"),
         "displayed": lambda: RouteStoreScraper.last_displayed,
+    },
+    # gatewayschoolsales.com: WP listing cards, available + under-contract pages, via proxy.
+    "gatewayschools": {
+        "domain": "gatewayschoolsales.com",
+        "account": "gatewayschoolsales",
+        "display_name": "Gateway School Sales",
+        "fn": lambda: GatewaySchoolsScraper().scrape("gatewayschoolsales"),
+        "displayed": lambda: GatewaySchoolsScraper.last_displayed,
     },
     # routeworldbrokers.com: one WordPress page, <h1> + prose per listing.
     "routeworld": {
