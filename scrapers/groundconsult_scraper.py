@@ -100,15 +100,23 @@ def parse_detail(html: str, url: str) -> Optional[Dict]:
     for t in soup(["script", "style", "noscript", "header", "footer", "nav"]):
         t.decompose()
     lines = [l for l in (_clean(x) for x in soup.get_text("\n").split("\n")) if l]
-    head = None
-    for tag in ("h1", "h2", "h3", "h4"):
-        for h in soup.find_all(tag):
+    # The route's own heading ("20 FedEx P&D Routes for Sale in Raleigh, ...") ranks
+    # above generic ones such as "Learn more about routes for sale in Minnesota".
+    head, best = None, 0
+    for h in soup.find_all(("h1", "h2", "h3", "h4", "h5", "h6")):
+        txt = _clean(h.get_text(" ", strip=True))
+        if not re.search(r"\broutes?\b", txt, re.I) or re.match(r"^learn more\b", txt, re.I):
+            continue
+        score = (2 if re.match(r"^\d+\s", txt) else 0) + (1 if re.search(r"fed\s?ex", txt, re.I) else 0)
+        if re.search(r"\bfor sale\b|fed\s?ex", txt, re.I) and score + 1 > best:
+            head, best = txt, score + 1
+    if head is None:                                   # only a generic heading on the page
+        for h in soup.find_all(("h1", "h2", "h3", "h4", "h5", "h6")):
             txt = _clean(h.get_text(" ", strip=True))
-            if re.search(r"\broutes?\b", txt, re.I) and re.search(r"\bfor sale\b|fedex", txt, re.I):
-                head = txt
+            if re.match(r"^learn more about\s+routes?\b", txt, re.I):
+                rest = re.sub(r"^learn more about\s+", "", txt, flags=re.I)
+                head = rest[:1].upper() + rest[1:]
                 break
-        if head:
-            break
     price = _money(_field(lines, "asking price") or "")
     if not head or price is None:
         return None
@@ -168,4 +176,6 @@ class GroundConsultScraper:
             "note": f"'Learn More' route cards above 'Recently Sold' on {INDEX_URL}"}
         rows = to_rows(items, account)
         print(f"[groundconsult] {len(rows)} of {len(urls)} route pages parsed")
+        for r in rows:
+            print(f"  {r.get('title')} | {r.get('price')} | {r.get('location')}")
         return rows

@@ -45,3 +45,12 @@ def test_detail_fields():
 
 def test_detail_without_price_is_skipped():
     assert GC.parse_detail("<h1>20 FedEx Routes for Sale</h1>", "u") is None
+
+
+def test_route_heading_beats_learn_more_heading():
+    html = ("<h2>Learn more about routes for sale in Minnesota</h2>"
+            "<h1>12 FedEx P&amp;D Routes for Sale in Maple Grove, Minnesota</h1>"
+            "<p>Asking Price: $2,400,000</p>")
+    it = GC.parse_detail(html, "u")
+    assert it["title"] == "12 FedEx P&D Routes for Sale in Maple Grove, Minnesota"
+    assert it["state"] == "MN"
