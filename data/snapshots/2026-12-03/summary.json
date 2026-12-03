@@ -1,0 +1,156 @@
+{
+  "started": "2026-12-03T10:26:03.250304+00:00",
+  "brokers_attempted": 673,
+  "brokers_success": 605,
+  "brokers_failed": 63,
+  "total_listings": 13451,
+  "listings_with_price": 11853,
+  "listings_with_cashflow": 5486,
+  "listings_with_state": 11702,
+  "detail_pages_fetched": 384,
+  "patterns_cached": 592,
+  "patterns_learned": 469,
+  "verticals": {
+    "restaurant": 3029,
+    "automotive": 993,
+    "technology": 1518,
+    "other": 3093,
+    "manufacturing": 363,
+    "landscaping": 155,
+    "retail": 1407,
+    "plumbing": 138,
+    "healthcare": 1209,
+    "electrical": 116,
+    "construction": 392,
+    "hvac": 297,
+    "cleaning": 173,
+    "roofing": 57,
+    "junk_removal": 4,
+    "vending": 112,
+    "pest_control": 17,
+    "laundromat": 127,
+    "delivery_route": 135,
+    "dry_cleaner": 51,
+    "pool_service": 6,
+    "pressure_washing": 7,
+    "amusement": 5,
+    "atm": 47
+  },
+  "failure_types": {
+    "EMBED_BBS": 5,
+    "NO_PATTERN": 38,
+    "HTTP_403": 10,
+    "TIMEOUT": 6,
+    "FETCH_ERROR": 4
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "Diversified Business Advisors",
+      "domain": "businessadvisors.us",
+      "event": "stale_cache",
+      "selector": "article.bde-loop-item.ee-post",
+      "rejected": "div[class*=\"bde-column-1492\"]: 1 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "Lonestar Business Advisor",
+      "domain": "lonestarba.com",
+      "event": "stale_cache",
+      "selector": "div.listing-card",
+      "rejected": "div.listing-card: 0 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "Titan Business Brokers",
+      "domain": "titanbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.eael-entry-wrapper",
+      "healed_to": "li[class*=\"elementskit-mobile-builder-content\"]"
+    }
+  ],
+  "site_pages_dropped": 15,
+  "slowest_brokers": [
+    [
+      919,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      904,
+      "rockwaterme.com",
+      0
+    ],
+    [
+      901,
+      "www.gatewayma.com",
+      0
+    ],
+    [
+      900,
+      "dental360advisors.com",
+      0
+    ],
+    [
+      900,
+      "bwbrokerage.com",
+      0
+    ],
+    [
+      900,
+      "birminghambusinessbroker.com",
+      0
+    ],
+    [
+      463,
+      "blackbookadvisers.com",
+      18
+    ],
+    [
+      459,
+      "naz-business.com",
+      25
+    ],
+    [
+      369,
+      "alpinebusinessbrokers.com",
+      43
+    ],
+    [
+      346,
+      "americanbizbrokers.com",
+      2
+    ],
+    [
+      332,
+      "aprio.com",
+      1
+    ],
+    [
+      299,
+      "promed-financial.com",
+      4
+    ],
+    [
+      297,
+      "therockbridge.group",
+      7
+    ],
+    [
+      293,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      292,
+      "www.usbizsell.com",
+      3
+    ]
+  ],
+  "seconds_total": 32798,
+  "completed": "2026-12-03T13:27:15.216635+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
