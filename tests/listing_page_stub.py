@@ -55,6 +55,7 @@ TABLES = {
     "listings": LISTINGS,
     "price_history": PRICE_HISTORY,
     "mv_listings_page": MV_LISTINGS_PAGE,
+    "mv_listings_page_v2": MV_LISTINGS_PAGE,  # the page reads v2 since 100a0c9
     "broker_directory": BROKER_DIRECTORY,
 }
 # Tables the anon key is refused on in production.
