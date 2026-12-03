@@ -52,7 +52,7 @@ DealLedger · 10&#8203; Academy St, Skaneateles,&#8203; NY 13152 · the public r
 
 export const confirmEmail = (label: string, token: string) =>
   shell(`<p>Confirm your alert for <strong>${esc(label)}</strong>.</p>
-<p>Once a week, DealLedger will email you the new listings we found on broker websites that match. Nothing else.</p>
+<p>Once a week, DealLedger will email you the newly observed listings we found on broker websites that match. Nothing else.</p>
 <p style="margin:28px 0;"><a href="${SITE}/api/alerts/confirm?t=${token}" style="background:#1c1917;color:#fafaf9;padding:12px 20px;text-decoration:none;font-family:'IBM Plex Mono',Menlo,monospace;font-size:13px;">Confirm alert</a></p>
 <p style="font-size:13px;color:#78716c;">If you didn't ask for this, ignore this email and you won't hear from us.</p>`);
 

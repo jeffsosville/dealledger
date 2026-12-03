@@ -9,9 +9,9 @@ import { directHref, dlcListing, TRAP_HREF } from '../../lib/clickout';
 
 import { displayName, isMarketplaceDomain } from '../../lib/brokerRegistry';
 import AlertSignup from '../../components/AlertSignup';
-import { firstNiche } from '../../lib/niches';
+import { firstNiche, inNiche, NICHE_COMBO_MIN } from '../../lib/niches';
 import { titleStateConflict } from '../../lib/titleState';
-import { STATES, TYPES, STATE_MIN, TYPE_MIN, COMBO_MIN, statePath, typePath, comboPath, displayTitle, fmtMoney } from '../../lib/seo';
+import { STATES, TYPES, STATE_MIN, TYPE_MIN, COMBO_MIN, statePath, stateSlug, typePath, comboPath, displayTitle, fmtMoney } from '../../lib/seo';
 
 // Where the broker click-out lands. "specific" = the listing's own page; otherwise the broker's
 // inventory/home page (synthetic #dl- anchors, index pages). Null for marketplace or bad URLs.
@@ -87,6 +87,7 @@ type RelatedRow = { listing_number: number; title: string; city: string | null; 
 type ListingLinks = {
   stateLink: { label: string; href: string } | null;
   typeLink: { label: string; href: string } | null;
+  nicheLink: { label: string; href: string } | null;
   market: MarketStat | null;
   related: RelatedRow[];
 };
@@ -168,7 +169,7 @@ export const getStaticProps: GetStaticProps<PageProps> = async ({ params }) => {
 
   // "More like this" alert: the listing's most specific niche (or broad type) in its state.
   let alert: PageProps['alert'] = null;
-  const links: ListingLinks = { stateLink: null, typeLink: null, market: null, related: [] };
+  const links: ListingLinks = { stateLink: null, typeLink: null, nicheLink: null, market: null, related: [] };
   {
     const { data: seo } = await sb
       .from('mv_seo_listings_v2')
@@ -228,6 +229,20 @@ export const getStaticProps: GetStaticProps<PageProps> = async ({ params }) => {
       }
 
       const niche = firstNiche({ title: seo.title, vertical: seo.vertical });
+      // Link the niche-in-state page (e.g. FedEx Routes in Texas) when it is a full page.
+      // Counts only same-vertical listings in the state, so it can undercount, never over:
+      // the link appears only where the page clears NICHE_COMBO_MIN and is indexable.
+      if (niche && st && vt) {
+        const { data: peers } = await sb
+          .from('mv_seo_listings_v2')
+          .select('title, vertical')
+          .eq('state_code', st)
+          .eq('vertical', vt)
+          .limit(1000);
+        const count = ((peers || []) as { title: string | null; vertical: string }[]).filter((x) => inNiche(niche, x)).length;
+        if (count >= NICHE_COMBO_MIN)
+          links.nicheLink = { label: `${niche.label} for sale in ${STATES[st]}`, href: `/businesses-for-sale/${stateSlug(st)}/${niche.slug}` };
+      }
       const key = niche ? niche.slug : (TYPES[seo.vertical] ? seo.vertical : null);
       const what = niche ? niche.label : key ? TYPES[key].label : 'Businesses';
       const state = seo.state_code && STATES[seo.state_code] ? seo.state_code : null;
@@ -543,7 +558,7 @@ export default function ListingPage({
             {links?.stateLink && locationLine ? (
               <>
                 <a href={links.stateLink.href}>{locationLine}</a>
-                {registryBroker ? ` · Listed by ${registryBroker.name}` : ''}
+                {registryBroker ? <> · Listed by <a href={`/broker/${registryBroker.slug}`}>{registryBroker.name}</a></> : ''}
               </>
             ) : (
               subtitleParts.join(' · ')
@@ -672,7 +687,7 @@ export default function ListingPage({
             </Section>
           )}
 
-          {(links?.related?.length || links?.stateLink || links?.typeLink) ? (
+          {(links?.related?.length || links?.stateLink || links?.typeLink || links?.nicheLink) ? (
             <Section title="MORE LIKE THIS" subtitle={links.market ? `Other ${links.market.label}` : 'Related listings'}>
               {links.related.length > 0 && (
                 <div className="changelog">
@@ -688,7 +703,7 @@ export default function ListingPage({
                 </div>
               )}
               <p className="browse-links">
-                {[links.market && links.market.href !== links.stateLink?.href ? links.market : null, links.stateLink, links.typeLink]
+                {[links.nicheLink, links.market && links.market.href !== links.stateLink?.href ? links.market : null, links.stateLink, links.typeLink]
                   .filter(Boolean)
                   .map((l: any) => (
                     <a key={l.href} href={l.href}>{l.label.charAt(0).toUpperCase() + l.label.slice(1)} →</a>
@@ -701,7 +716,7 @@ export default function ListingPage({
             <AlertSignup
               {...alert}
               path={`/listing/${listing.listing_number}`}
-              heading={`Get more like this: new listings for ${alert.label}, by email`}
+              heading={`Get more like this: newly observed listings for ${alert.label}, by email`}
             />
           )}
 

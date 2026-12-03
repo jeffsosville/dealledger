@@ -100,7 +100,7 @@ export default function AlertSignup({ state = null, vertical = null, label, path
               onChange={(e) => setHp(e.target.value)} className="hp" aria-hidden="true"
             />
             <button type="submit" disabled={status === 'sending'}>
-              {status === 'sending' ? 'Sending…' : 'Send me new listings'}
+              {status === 'sending' ? 'Sending…' : 'Send me newly observed listings'}
             </button>
           </div>
           <p className="alert-fine">No account. One-click unsubscribe.</p>

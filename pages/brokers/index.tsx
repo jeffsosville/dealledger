@@ -33,7 +33,7 @@ type SortKey = 'lum' | 'active_count' | 'new_count' | 'growth' | 'last_observed'
 const SORTS: Record<SortKey, { label: string; ascending: boolean }> = {
   lum: { label: 'Asking value', ascending: false },
   active_count: { label: 'Active listings', ascending: false },
-  new_count: { label: 'New listings', ascending: false },
+  new_count: { label: 'Newly observed listings', ascending: false },
   growth: { label: 'Growth', ascending: false },
   last_observed: { label: 'Most recently seen', ascending: false },
   firm_name: { label: 'Alphabetical', ascending: true },
@@ -410,7 +410,7 @@ export default function BrokersIndex({
               <div className="cell cell-loc">Based in</div>
               <div className="cell cell-num">Asking value</div>
               <div className="cell cell-num">Active</div>
-              <div className="cell cell-num">New {windowDays}d</div>
+              <div className="cell cell-num">Newly observed {windowDays}d</div>
               <div className="cell cell-num">Net {windowDays}d</div>
               <div className="cell cell-num">Growth</div>
               <div className="cell cell-num">Last seen</div>
@@ -463,7 +463,7 @@ export default function BrokersIndex({
               <p>
                 <strong>Active</strong> is the number of listings visible on the broker’s site in
                 our latest collection.{' '}
-                <strong>New</strong> counts listings we first saw in the last {windowDays} days,
+                <strong>Newly observed</strong> counts listings we first saw in the last {windowDays} days,
                 for firms we were already reading at the start of that period.{' '}
                 <strong>Net</strong> and <strong>Growth</strong> compare the firm’s own listing
                 count today with {windowDays} days ago: the number the broker’s site states, or for

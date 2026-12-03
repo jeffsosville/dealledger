@@ -71,7 +71,7 @@ function TypePage({ vertical, stats: s, thin, rows, byState, otherTypes, niches 
         ? `${fmtNum(s.listings)} ${t.noun} for sale across the US from ${fmtNum(s.brokers)} broker websites. Median asking ${fmtMoney(s.median_price)}. Evidence-based listing age and a direct link to each broker.`
         : `${t.label} for sale across the US, tracked from broker websites by DealLedger.`}
       intro={s
-        ? `${fmtNum(s.listings)} ${t.noun} are for sale on ${fmtNum(s.brokers)} broker websites that DealLedger reads directly, with ${fmtNum(s.new_30d)} new in the last 30 days, a median asking price of ${fmtMoney(s.median_price)}${multiple}.`
+        ? `${fmtNum(s.listings)} ${t.noun} are for sale on ${fmtNum(s.brokers)} broker websites that DealLedger reads directly, with ${fmtNum(s.new_30d)} newly observed in the last 30 days, a median asking price of ${fmtMoney(s.median_price)}${multiple}.`
         : n === 0
           ? `DealLedger isn't tracking any ${t.noun} for sale right now. We check broker websites daily.`
           : `DealLedger is tracking ${fmtNum(n)} ${t.noun} for sale right now. Every listing below links to the broker who has it.`}

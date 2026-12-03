@@ -4,7 +4,7 @@ import SeoPage from '../../../components/SeoPage';
 import NichePage from '../../../components/NichePage';
 import { nichePageProps, type NichePageProps } from '../../../lib/niches';
 import {
-  Row, Stats, STATES, TYPES, allStats, comboPath, fmtMoney, fmtMultiple, fmtNum, hasComboPage,
+  Row, Stats, STATES, TYPES, allStats, askingRange, comboPath, fmtMoney, fmtMultiple, fmtNum, hasComboPage,
   hasStatePage, hasTypePage, listingsFor, stateFromSlug, statePath, typeFromSlug, typePath,
 } from '../../../lib/seo';
 import { stateNote } from '../../../lib/stateNotes';
@@ -15,6 +15,9 @@ type ComboProps = {
 };
 
 type Props = ComboProps | ({ kind: 'niche' } & NichePageProps);
+
+/** State × type pages whose title and description lead with listing count and price range. */
+const LISTING_COUNT_SNIPPET_TYPES = new Set(['laundromat']);
 
 export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: 'blocking' });
 
@@ -70,19 +73,29 @@ function ComboPage(p: ComboProps) {
     ? `DealLedger isn't tracking any ${t.noun} for sale in ${name} right now. We check broker websites daily; see nearby states and related business types below.`
     : `DealLedger is tracking ${n === 1 ? 'one' : fmtNum(n)} ${n === 1 ? t.noun.replace(/s$/, '') : t.noun} for sale in ${name} right now. Every listing below links to the broker who has it.`;
   const note = stateNote(p.vertical, p.code);
+  // Laundromat state pages (SEO pass 2026-12-03): lead the snippet with the live listing
+  // count and asking-price range. No aggregate listing-age or market figures.
+  const ctrSnippet = s && LISTING_COUNT_SNIPPET_TYPES.has(p.vertical);
+  const range = ctrSnippet ? askingRange(p.rows, s!.listings) : null;
+  const title = ctrSnippet
+    ? `${t.label} for Sale in ${name}: ${fmtNum(n)} Listings${range ? `, ${range}` : ''}`
+    : `${t.label} for Sale in ${name}${n ? ` (${fmtNum(n)})` : ''} — DealLedger`;
+  const description = !s
+    ? `${t.label} for sale in ${name}, tracked from broker websites by DealLedger.`
+    : ctrSnippet
+      ? `${fmtNum(s.listings)} ${t.noun} for sale in ${name} from ${fmtNum(s.brokers)} broker websites${range ? `, asking ${range}` : ''}. Each listing links straight to the broker who has it. Updated daily.`
+      : `${fmtNum(s.listings)} ${t.noun} for sale in ${name}, listed by ${fmtNum(s.brokers)} brokers. Median asking ${fmtMoney(s.median_price)}${multiple}. Evidence-based listing age and a direct link to each broker.`;
   return (
     <SeoPage
       path={path}
       noindex={p.thin}
       alert={{ state: p.code, vertical: p.vertical, label: `${t.label} in ${name}` }}
-      title={`${t.label} for Sale in ${name}${n ? ` (${fmtNum(n)})` : ''} — DealLedger`}
+      title={title}
       h1={`${t.label} for Sale in ${name}`}
       eyebrow={`${p.code} · ${t.label.toUpperCase()}`}
-      description={s
-        ? `${fmtNum(s.listings)} ${t.noun} for sale in ${name}, listed by ${fmtNum(s.brokers)} brokers. Median asking ${fmtMoney(s.median_price)}${multiple}. Evidence-based listing age and a direct link to each broker.`
-        : `${t.label} for sale in ${name}, tracked from broker websites by DealLedger.`}
+      description={description}
       intro={(s
-        ? `${fmtNum(s.listings)} ${t.noun} are for sale in ${name} across ${fmtNum(s.brokers)} broker websites, with ${fmtNum(s.new_30d)} new in the last 30 days. Median asking price is ${fmtMoney(s.median_price)}${multiple}. Every listing below links to the broker who has it.`
+        ? `${fmtNum(s.listings)} ${t.noun} are for sale in ${name} across ${fmtNum(s.brokers)} broker websites, with ${fmtNum(s.new_30d)} newly observed in the last 30 days. Median asking price is ${fmtMoney(s.median_price)}${multiple}. Every listing below links to the broker who has it.`
         : thinIntro) + (note ? ` ${note}` : '')}
       stats={s}
       rows={p.rows}
