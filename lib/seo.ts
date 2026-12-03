@@ -169,6 +169,20 @@ export const fmtMoney = (n: number | null) => {
   return `$${Math.round(n)}`;
 };
 export const fmtNum = (n: number | null) => (n == null ? '—' : n.toLocaleString('en-US'));
+
+/**
+ * Asking-price range of the listings a page shows, as "$85K–$1.2M". Only when the page
+ * shows every listing it counts (rows not cut at LIST_LIMIT) and at least two have a
+ * distinct asking price; otherwise null, and the title/description leave the range out.
+ */
+export function askingRange(rows: { price: number | null }[], total: number): string | null {
+  if (rows.length < total) return null;
+  const prices = rows.map((r) => r.price).filter((x): x is number => x != null && x > 0);
+  if (prices.length < 2) return null;
+  const lo = fmtMoney(Math.min(...prices));
+  const hi = fmtMoney(Math.max(...prices));
+  return lo === hi ? null : `${lo}–${hi}`;
+}
 export const fmtMultiple = (n: number | null) => (n == null ? '—' : `${n.toFixed(1)}×`);
 
 // Some broker feeds publish internal codes as titles ("13826117VS4 General
