@@ -59,6 +59,7 @@ from commercialroutes_scraper import CommercialRoutesScraper
 from routebrokers_scraper import RouteBrokersScraper
 from routeworld_scraper import RouteWorldScraper
 from fxg_scraper import FxgScraper
+from groundconsult_scraper import GroundConsultScraper
 from sunbelt_office_scraper import SunbeltOfficeScraper
 from salehgroup_scraper import SalehGroupScraper
 from aps_scraper import ApsScraper
@@ -364,6 +365,14 @@ BROKERS = {
         "display_name": "FXG Management, Inc.",
         "fn": lambda: FxgScraper().scrape("38691"),
         "displayed": lambda: FxgScraper.last_displayed,
+    },
+    # groundconsult.com: GoDaddy cards ("Learn More") -> one plain-text page per route.
+    "groundconsult": {
+        "domain": "groundconsult.com",
+        "account": "groundconsult",
+        "display_name": "GroundConsult Inc",
+        "fn": lambda: GroundConsultScraper().scrape("groundconsult"),
+        "displayed": lambda: GroundConsultScraper.last_displayed,
     },
     # routeworldbrokers.com: one WordPress page, <h1> + prose per listing.
     "routeworld": {
