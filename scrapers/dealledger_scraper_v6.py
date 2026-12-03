@@ -2391,6 +2391,19 @@ CARD_LAYOUT_DOMAINS = {
     "baltimorebusinessbrokers.com": {
         "card": "a.business-listing-card--list",
     },
+    # mrrouteinc.com (2026-12-03): one <table id="table"> row per route: Route
+    # (link) | Total Price | Down Payment | Weekly Net | Area. Some prices are
+    # printed without "$" ("79,000"), so the largest-$ rule read the Weekly Net
+    # ("$1,300") as the price of a $79,000 route, and left two rows unpriced.
+    # Figures come from their own cells; "bare_numbers" lets a cell with no "$"
+    # count. Title from the row's own link ("Mission Foods", not the detail
+    # page's "Routes For Sale" heading).
+    "mrrouteinc.com": {
+        "card": "#table tbody tr",
+        "fields": {"asking_price": "td:nth-of-type(2)"},
+        "bare_numbers": True,
+        "title": "td:nth-of-type(1) a",
+    },
     # riverbrokers.com (2026-11-23): each card prints its price in
     # span.rem-price-amount. The largest-$ rule read the title/blurb instead
     # ("$104K Sales Last Month" stored as the price of a $20,000 listing; 10 of
@@ -2411,13 +2424,23 @@ def card_selector_override(domain):
     return (card_layout(domain) or {}).get("card")
 
 
-def card_fields_from_layout(element, fields):
-    """{field: value} read from each field's own element; None when absent."""
+_BARE_NUMBER = re.compile(r"^\s*(\d{1,3}(?:,\d{3})+|\d{4,})(?:\.\d{1,2})?\s*$")
+
+
+def card_fields_from_layout(element, fields, bare_numbers=False):
+    """{field: value} read from each field's own element; None when absent.
+    bare_numbers (per-layout opt-in): a cell that is only a number ("79,000",
+    no "$") counts too. Only a whole-cell number: never digits inside prose."""
     out = {}
     for f, sel in fields.items():
         el = element.select_one(sel)
-        vals = [v for v in parse_all_prices(el.get_text(" ", strip=True))
-                if v >= 1_000] if el else []
+        txt = el.get_text(" ", strip=True) if el else ""
+        vals = [v for v in parse_all_prices(txt) if v >= 1_000] if el else []
+        if not vals and bare_numbers and el:
+            m = _BARE_NUMBER.match(txt)
+            if m:
+                v = float(m.group(1).replace(",", ""))
+                vals = [v] if v >= 1_000 else []
         out[f] = vals[0] if vals else None
     return out
 
@@ -3909,7 +3932,8 @@ class ListingExtractor:
 
         fields = (card_layout(domain) or {}).get("fields")
         if fields:
-            got = card_fields_from_layout(element, fields)
+            got = card_fields_from_layout(
+                element, fields, bare_numbers=bool((card_layout(domain) or {}).get("bare_numbers")))
             asking_price = positive_or_none(got.get("asking_price"))
             cash_flow    = positive_or_none(got.get("cash_flow"))
             revenue      = positive_or_none(got.get("revenue"))
