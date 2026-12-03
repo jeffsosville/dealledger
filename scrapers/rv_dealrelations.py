@@ -52,11 +52,15 @@ RV_DR_DOMAINS = frozenset({
     # Craft Business Sales (Teri Craft, CA): craftbusinesssales.com embeds this
     # feed (Dec 3 2026, verify queue #31).
     "tericraft.dealrelations.com",
+    # Tampa Business Broker: tampabusinessbroker.com/hot-listings embeds this
+    # feed (Dec 3 2026, verify queue #61).
+    "tampacashcows.dealrelations.com",
 })
 # Public feed ids (item_id in the stored urls of the same domain).
 FEED_IDS = {"briobrokers.dealrelations.com": "5092",
             "crowneatlantic.dealrelations.com": "2357",
-            "tericraft.dealrelations.com": "1877"}
+            "tericraft.dealrelations.com": "1877",
+            "tampacashcows.dealrelations.com": "1496"}
 
 MAX_PAGES = 25
 _REF_RE = re.compile(r"Reference:\s*([A-Za-z0-9._-]+)", re.I)
