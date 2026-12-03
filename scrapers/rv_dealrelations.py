@@ -49,10 +49,14 @@ RV_DR_DOMAINS = frozenset({
     # Crowne Atlantic Properties (FL): its own /premier-listings page embeds this
     # feed (Jeff, Dec 3 2026: lift the DealRelations hold for Crowne).
     "crowneatlantic.dealrelations.com",
+    # Craft Business Sales (Teri Craft, CA): craftbusinesssales.com embeds this
+    # feed (Dec 3 2026, verify queue #31).
+    "tericraft.dealrelations.com",
 })
 # Public feed ids (item_id in the stored urls of the same domain).
 FEED_IDS = {"briobrokers.dealrelations.com": "5092",
-            "crowneatlantic.dealrelations.com": "2357"}
+            "crowneatlantic.dealrelations.com": "2357",
+            "tericraft.dealrelations.com": "1877"}
 
 MAX_PAGES = 25
 _REF_RE = re.compile(r"Reference:\s*([A-Za-z0-9._-]+)", re.I)
