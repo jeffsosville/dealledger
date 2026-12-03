@@ -19,9 +19,11 @@ FORBIDDEN = {
     r"PriceChart": "old marketplace-snapshot chart",
 }
 
+# No-history copy, as changed on purpose in 113d517 (2026-11-15: the old "not currently
+# tracked" sentence was stale once price history shipped).
 METHODOLOGY = (
-    "DealLedger displays the latest recorded asking price from the broker&rsquo;s listing. "
-    "Historical price changes are not currently tracked."
+    "DealLedger records the asking price each time it observes the broker&rsquo;s listing. "
+    "No change has been observed for this listing yet; if the price changes, it will appear here."
 )
 METHODOLOGY_WITH_HISTORY = (
     "DealLedger records the asking price each time it observes the broker&rsquo;s listing. "
@@ -59,7 +61,7 @@ def test_registry_and_mv_kept():
     src = _source()
     # The listings registry, its URLs and the public-record view stay in place.
     assert ".from('listings')" in src
-    assert ".from('mv_listings_page')" in src
+    assert ".from('mv_listings_page_v2')" in src  # v2 since 100a0c9
     assert ".from('broker_directory')" in src
 
 

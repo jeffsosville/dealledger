@@ -20,8 +20,9 @@ import listing_page_stub as stub  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 NO_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-METHODOLOGY = ("DealLedger displays the latest recorded asking price from the broker’s listing. "
-               "Historical price changes are not currently tracked.")
+# No-history copy as changed on purpose in 113d517 (2026-11-15).
+METHODOLOGY = ("DealLedger records the asking price each time it observes the broker’s listing. "
+               "No change has been observed for this listing yet; if the price changes, it will appear here.")
 METHODOLOGY_WITH_HISTORY = ("DealLedger records the asking price each time it observes the broker’s listing. "
                             "A price change is shown as a window: after the last observation at the old price "
                             "and on or before the first observation at the new one. The exact day isn’t known.")
@@ -117,7 +118,7 @@ def main():
         assert "Asking price reduced from $425,000 to $395,000 (−7.1%)" in text, "active: change log entry missing"
         assert offer.get("availability") == "https://schema.org/InStock", "active: availability"
         assert "Example Broker" in text, "active: registry broker card missing"
-        assert "218 " in text or "218<" in html, "active: days shown"
+        assert "218+ days" in text, "active: observed age shown as a minimum (218+ days)"
 
         # Inactive: renders, asserts nothing about availability.
         status, html = _get(f"{base}/listing/{stub.INACTIVE}")
@@ -132,14 +133,15 @@ def main():
         assert offer.get("availability") == "https://schema.org/InStock", "relisted: availability"
         assert "227+" in text, "relisted: floor DOM should show as 227+"
 
-        # Unknown number: not found.
-        status, _ = _get(f"{base}/listing/9999999")
+        # Unknown number: not found. (Numbers under 10,000,000 are retired BizBuySell-era ids
+        # and redirect to /businesses-for-sale, so use an 8-digit one.)
+        status, _ = _get(f"{base}/listing/99999999")
         assert status == 404, f"unknown: HTTP {status}"
 
         tables = {t for t, _ in stub.requests_seen}
         for t in ("listing_history", "broker_master", "bizquest_listings"):
             assert t not in tables, f"page queried {t}"
-        assert "listings" in tables and "mv_listings_page" in tables
+        assert "listings" in tables and "mv_listings_page_v2" in tables
     except BaseException:
         os.killpg(proc.pid, signal.SIGTERM)
         print(proc.communicate(timeout=30)[0][-3000:])
