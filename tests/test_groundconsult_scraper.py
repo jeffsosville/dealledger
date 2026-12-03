@@ -54,3 +54,13 @@ def test_route_heading_beats_learn_more_heading():
     it = GC.parse_detail(html, "u")
     assert it["title"] == "12 FedEx P&D Routes for Sale in Maple Grove, Minnesota"
     assert it["state"] == "MN"
+
+
+def test_generic_heading_gets_city_from_slug_and_bare_state_code():
+    it = GC.parse_detail("<h2>Routes for sale in Oklahoma</h2><p>Asking Price: $2,000,000</p>",
+                         "https://groundconsult.com/tulsa-fedex-routes-2m")
+    assert it["title"] == "FedEx Routes for Sale in Tulsa, Oklahoma" and it["state"] == "OK"
+    it = GC.parse_detail("<h1>14 FedEx Pickup &amp; Delivery Routes for Sale in MN (Maple Grove)</h1>"
+                         "<p>Asking Price: $2,400,000</p>", "https://groundconsult.com/routes-in-maple-grove-mn")
+    assert it["state"] == "MN"
+    assert GC._city_from_slug("https://groundconsult.com/tampa-1-25m") == "Tampa"

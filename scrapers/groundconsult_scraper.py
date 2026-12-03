@@ -50,6 +50,29 @@ _NAV = {"/available-routes", "/sell-fedex-routes", "/services", "/about", "/cont
 _STATUS = re.compile(r"^(sold|under contract|pending|sale pending|deposit taken)\b", re.I)
 
 
+_CODES = {"AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY",
+          "LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND",
+          "OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY","DC"}
+_SLUG_NOISE = {"fedex", "routes", "route", "in", "for", "sale", "pd", "p", "d", "m", "k"}
+
+
+def _state_any(text: str) -> Optional[str]:
+    st = _state(text)
+    if st:
+        return st
+    for code in re.findall(r"\b([A-Z]{2})\b", text or ""):
+        if code in _CODES:
+            return code
+    return None
+
+
+def _city_from_slug(url: str) -> Optional[str]:
+    words = [w for w in urlparse(url).path.strip("/").split("-")
+             if w and not w.isdigit() and not re.fullmatch(r"\d+m?", w)
+             and w not in _SLUG_NOISE and w.upper() not in _CODES]
+    return " ".join(w.capitalize() for w in words) or None
+
+
 def _clean(s: str) -> str:
     return re.sub(r"\s+", " ", (s or "").replace("\xa0", " ")).strip()
 
@@ -125,11 +148,18 @@ def parse_detail(html: str, url: str) -> Optional[Dict]:
         m = re.search(r"\bin\s+(.+)$", head)
         loc = m.group(1).strip() if m else None
     status = next((l for l in lines if _STATUS.match(l)), None)
+    # A heading that names only the state ("Routes for sale in Oklahoma") gets the city
+    # from the page's own URL slug (/tulsa-fedex-routes-2m -> Tulsa).
+    gm = re.match(r"^routes?\s+for\s+sale\s+in\s+(.+)$", head, re.I)
+    if gm:
+        city = _city_from_slug(url)
+        where = gm.group(1).strip()
+        head = f"FedEx Routes for Sale in {city + ', ' if city else ''}{where}"
     return {
         "url": url, "title": head, "price": price,
         "cash_flow": _money(_field(lines, "cash flow") or ""),
         "revenue": _money(_field(lines, "gross revenue") or _field(lines, "revenue") or ""),
-        "location": loc, "state": _state(loc or head),
+        "location": loc, "state": _state_any(loc or "") or _state_any(head),
         "business_type": "FedEx Linehaul Routes" if re.search(r"line\s?haul", head, re.I) else "FedEx P&D Routes",
         "status_text": status,
     }
