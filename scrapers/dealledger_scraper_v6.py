@@ -2722,6 +2722,8 @@ SPECIALIZED_DOMAINS = {
                                      # 'commercialroutes'; ASP.NET GridView, 2026-11-20)
     "routebrokers.com",              # RouteBrokersScraper (run_specialized key
                                      # 'routebrokers'; Duda accordion, 2026-11-20)
+    "fxgcorp.com",                   # FxgScraper (run_specialized key 'fxg';
+                                     # public routes.xlsx fetched each run, 2026-12-03)
     "routeworldbrokers.com",         # RouteWorldScraper (run_specialized key
                                      # 'routeworld'; <h1> blocks, 2026-11-20)
     "salehgroup.com",                # SalehGroupScraper (run_specialized key

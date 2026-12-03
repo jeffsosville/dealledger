@@ -58,6 +58,7 @@ from globalpetro_scraper import GlobalPetroScraper
 from commercialroutes_scraper import CommercialRoutesScraper
 from routebrokers_scraper import RouteBrokersScraper
 from routeworld_scraper import RouteWorldScraper
+from fxg_scraper import FxgScraper
 from sunbelt_office_scraper import SunbeltOfficeScraper
 from salehgroup_scraper import SalehGroupScraper
 from aps_scraper import ApsScraper
@@ -355,6 +356,14 @@ BROKERS = {
         "display_name": "Route Brokers, Inc.",
         "fn": lambda: RouteBrokersScraper().scrape("10708"),
         "displayed": lambda: RouteBrokersScraper.last_displayed,
+    },
+    # fxgcorp.com: /buyers renders from a public routes.xlsx; downloaded every run.
+    "fxg": {
+        "domain": "fxgcorp.com",
+        "account": "38691",
+        "display_name": "FXG Management, Inc.",
+        "fn": lambda: FxgScraper().scrape("38691"),
+        "displayed": lambda: FxgScraper.last_displayed,
     },
     # routeworldbrokers.com: one WordPress page, <h1> + prose per listing.
     "routeworld": {
