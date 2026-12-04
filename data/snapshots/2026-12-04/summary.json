@@ -1,0 +1,169 @@
+{
+  "started": "2026-12-04T10:26:14.062712+00:00",
+  "brokers_attempted": 704,
+  "brokers_success": 621,
+  "brokers_failed": 76,
+  "total_listings": 13673,
+  "listings_with_price": 12056,
+  "listings_with_cashflow": 5548,
+  "listings_with_state": 11688,
+  "detail_pages_fetched": 583,
+  "patterns_cached": 590,
+  "patterns_learned": 474,
+  "verticals": {
+    "technology": 1574,
+    "laundromat": 130,
+    "cleaning": 184,
+    "automotive": 1011,
+    "other": 3246,
+    "restaurant": 2982,
+    "retail": 1431,
+    "healthcare": 1119,
+    "pool_service": 6,
+    "manufacturing": 389,
+    "construction": 405,
+    "hvac": 305,
+    "electrical": 123,
+    "plumbing": 156,
+    "landscaping": 164,
+    "dry_cleaner": 53,
+    "roofing": 64,
+    "junk_removal": 5,
+    "vending": 116,
+    "delivery_route": 133,
+    "pest_control": 18,
+    "amusement": 5,
+    "atm": 47,
+    "pressure_washing": 7
+  },
+  "failure_types": {
+    "EMBED_BBS": 7,
+    "FETCH_ERROR": 4,
+    "NO_PATTERN": 57,
+    "HTTP_403": 10,
+    "TIMEOUT": 2
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "Lonestar Business Advisor",
+      "domain": "lonestarba.com",
+      "event": "stale_cache",
+      "selector": "div.listing-card",
+      "rejected": "div.listing-card: 0 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "michael mcgrath",
+      "domain": "homecarebuysell.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    },
+    {
+      "broker": "michael mitchell",
+      "domain": "brgbrokers.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    },
+    {
+      "broker": "terry espy",
+      "domain": "momentumprojects.com",
+      "event": "stale_cache",
+      "selector": "div.row.fl-post-image-beside-wrap",
+      "healed_to": "div.fl-post-text"
+    },
+    {
+      "broker": "steven d zimmerman, cbb,\u00a0m&ami, cbi, fibba",
+      "domain": "restaurantrealty.com",
+      "event": "stale_cache",
+      "selector": "div.mob"
+    }
+  ],
+  "site_pages_dropped": 31,
+  "slowest_brokers": [
+    [
+      903,
+      "coinlaundrysales.com",
+      0
+    ],
+    [
+      900,
+      "pacificrb.com",
+      0
+    ],
+    [
+      877,
+      "www.gatewayma.com",
+      114
+    ],
+    [
+      461,
+      "legacyadvisors.info",
+      3
+    ],
+    [
+      458,
+      "vistapoolroutes.com",
+      2
+    ],
+    [
+      435,
+      "elitesalonsales.com",
+      13
+    ],
+    [
+      433,
+      "sellbusinesssaltlakecity.com",
+      5
+    ],
+    [
+      335,
+      "krbrokers.com",
+      21
+    ],
+    [
+      318,
+      "buffalobusinessbrokers.com",
+      36
+    ],
+    [
+      314,
+      "simmonsinc.com",
+      5
+    ],
+    [
+      313,
+      "alpinebusinessbrokers.com",
+      43
+    ],
+    [
+      298,
+      "therockbridge.group",
+      7
+    ],
+    [
+      295,
+      "www.usbizsell.com",
+      3
+    ],
+    [
+      294,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      291,
+      "3cre.com",
+      3
+    ]
+  ],
+  "seconds_total": 34058,
+  "completed": "2026-12-04T13:00:25.601156+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
