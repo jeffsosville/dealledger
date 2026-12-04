@@ -91,3 +91,28 @@ def test_arthurberry_title_from_row_not_flyer_link():
     assert [r["title"].upper() for r in rows] == ["ESTABLISHED & PROFITABLE GASTROPUB", "SPORTS PUB AND GRILL"]
     assert rows[0]["url"].endswith("gastropub2.pdf")
     assert (rows[0]["asking_price"], rows[0]["revenue"]) == (1875000, 3177000)
+
+
+def _ps(n, title, slug, badge):
+    return f"""<div class="js-es-listing es-listing es-listing--{n}"><div class="es-listing__image">
+ <ul class="es-badges es-badges--rounded"><li class="es-badge"><a href="https://psbroker.com/es_label/x/">{badge}</a></li></ul>
+ <div class="es-listing__image__background"><a class="es-listings__image__link" href="https://psbroker.com/property/{slug}/"></a></div></div>
+ <div class="es-listing__content"><div class="es-listing__content__inner"><div class="es-listing__content__left">
+ <h3 class="es-listing__title"><a href="https://psbroker.com/property/{slug}/">{title}</a></h3>
+ <p class="es-excerpt">Small Animal Veterinary Hospital for Sale. $1.22M Revenue | Solo DVM 2,800 sq ft | 3 Exam Rooms</p>
+ </div></div></div></div>"""
+
+
+def test_psbroker_sold_badge_and_title():
+    html = "<html><body>" + _ps(906, "Macomb County, Michigan | MI10", "macomb-county-michigan-mi10", "SOLD!") \
+        + _ps(907, "Muskegon County, Michigan | MI12", "muskegon-county-michigan-mi12", "ACTIVE") + "</body></html>"
+    rows = _rows(html, "https://psbroker.com/property-category/all-veterinary-practices-for-sale", "psbroker.com")
+    by = {r["title"]: r for r in rows}
+    assert by["Macomb County, Michigan | MI10"]["status"] == "sold"
+    assert by["Muskegon County, Michigan | MI12"].get("status", "active") == "active"
+
+
+def test_single_vertical_defaults():
+    from broker_vertical import broker_default_vertical
+    assert broker_default_vertical("psbroker.com", "Muskegon County, Michigan | MI12") == "pet"
+    assert broker_default_vertical("atbcal.com", "Torrance #TOR126") == "accounting"

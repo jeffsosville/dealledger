@@ -2428,6 +2428,16 @@ CARD_LAYOUT_DOMAINS = {
         "title": "td.ninja_column_1 span strong",
         "link": "a[href$='.pdf']",
     },
+    # psbroker.com (2026-12-04): Estatik plugin, one div.es-listing per practice,
+    # status badge over the photo (NEW LISTING! / ACTIVE / UNDER CONTRACT /
+    # SOLD!). The badge sits outside the text the generic status check reads, so
+    # the 4 SOLD! practices were stored active. Titles are the broker's own
+    # ("Muskegon County, Michigan | MI12"); no asking prices on the page.
+    "psbroker.com": {
+        "card": "div.es-listing",
+        "title": "h3.es-listing__title",
+        "status": ".es-listing__image .es-badge a",
+    },
     # mrrouteinc.com (2026-12-03): one <table id="table"> row per route: Route
     # (link) | Total Price | Down Payment | Weekly Net | Area. Some prices are
     # printed without "$" ("79,000"), so the largest-$ rule read the Weekly Net
