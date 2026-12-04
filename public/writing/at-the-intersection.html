@@ -51,6 +51,9 @@
         .sources { font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.7; margin: -12px 0 32px; }
         .sources a { display: block; text-decoration: none; }
         .sources a:hover { text-decoration: underline; }
+        figure.pair { max-width: 640px; }
+        .pair-row { display: flex; gap: 16px; }
+        .pair-row img { width: calc(50% - 8px); }
         .notes-intro { color: var(--muted); font-size: 16px; }
 
         .series { border-top: 1px solid var(--border); margin-top: 64px; padding-top: 32px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--muted); }
@@ -156,14 +159,12 @@ gtag('config', 'G-P8PBL3LPF2');
         <h2>Original notes</h2>
         <p class="notes-intro">The handwritten draft this essay started from.</p>
 
-        <figure>
-            <img class="tall" src="/writing/at-the-intersection/draft-1.jpg" alt="Handwritten draft, first page" loading="lazy">
-            <figcaption>Handwritten draft — first page</figcaption>
-        </figure>
-
-        <figure>
-            <img class="tall" src="/writing/at-the-intersection/draft-2.jpg" alt="Handwritten draft, continuation" loading="lazy">
-            <figcaption>Handwritten draft — continuation</figcaption>
+        <figure class="pair">
+            <div class="pair-row">
+                <img src="/writing/at-the-intersection/draft-1.jpg" alt="Handwritten draft, first page" loading="lazy">
+                <img src="/writing/at-the-intersection/draft-2.jpg" alt="Handwritten draft, continuation" loading="lazy">
+            </div>
+            <figcaption>Handwritten draft — first page and continuation</figcaption>
         </figure>
 
         <div class="series"><a href="/writing">← All Pulse pieces</a></div>
