@@ -306,11 +306,8 @@ const fmtDay = (iso: string, withYear = true) =>
     month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC',
   });
 
-// The observation window of a change: 'Jun 10 – Jun 14, 2026'.
-const fmtWindow = (from: string, to: string) =>
-  from.slice(0, 4) === to.slice(0, 4)
-    ? `${fmtDay(from, false)} – ${fmtDay(to)}`
-    : `${fmtDay(from)} – ${fmtDay(to)}`;
+// Date the change was seen: 'Jun 14, 2026'.
+const fmtWindow = (_from: string, to: string) => fmtDay(to);
 
 const fmtPct = (p: number) => `${p < 0 ? '−' : '+'}${Math.abs(p).toFixed(1)}%`;
 

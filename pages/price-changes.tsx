@@ -91,10 +91,7 @@ const fmtDay = (iso: string, withYear = true) =>
     month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC',
   });
 
-const fmtWindow = (from: string, to: string) =>
-  from.slice(0, 4) === to.slice(0, 4)
-    ? `${fmtDay(from, false)} – ${fmtDay(to)}`
-    : `${fmtDay(from)} – ${fmtDay(to)}`;
+const fmtWindow = (_from: string, to: string) => fmtDay(to);
 
 const fmtPct = (p: number) => `${p > 0 ? '+' : ''}${(Math.round(p * 10) / 10).toFixed(1)}%`;
 
@@ -201,7 +198,7 @@ export default function PriceChanges({ changes, asOf }: InferGetServerSidePropsT
                 <div className="num">Was</div>
                 <div className="num">Now</div>
                 <div className="num">Change</div>
-                <div>Changed between</div>
+                <div>Changed</div>
               </div>
               {shown.map((c) => (
                 <div className="t-row" key={`${c.listing_number}-${c.next_first_seen}`}>
