@@ -44,6 +44,8 @@ BROKER_DEFAULT_VERTICAL = {
     "gasstationsusa.com": "gas_station",  # "Selling gas stations in Florida since 1980"
     "buygasstations.com": "gas_station",  # "Gas Station Specialist"; non-gas blocks not emitted
     "thegasbroker.com": "gas_station",    # "Explore Active Gas Stations For Sale", 7 of 7
+    "psbroker.com": "pet",                # PS Broker: "Veterinary Practices for Sale", veterinary only (Jeff, 2026-12-04)
+    "atbcal.com": "accounting",           # Accounting & Tax Brokerage: CPA / tax practices only (2026-12-04)
     "staxre.com": "gas_station",          # "Gas Stations for Sale in Florida", 24 of 24 fuel / c-store
 }
 

@@ -39,4 +39,4 @@ def test_title_vertical_matches_db_rule_order():
 
 
 def test_slugs_are_site_slugs():
-    assert set(BROKER_DEFAULT_VERTICAL.values()) == {"car_wash", "gas_station"}
+    assert set(BROKER_DEFAULT_VERTICAL.values()) == {"car_wash", "gas_station", "pet", "accounting"}
