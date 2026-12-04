@@ -67,3 +67,52 @@ def test_preferredbrokers_title_and_link_from_post():
     rows = _rows(html, "https://preferredbrokers.com/listings", "preferredbrokers.com")
     assert [r["title"] for r in rows] == ["Hardwood Flooring Showroom", "Corporate Team Building Franchise"]
     assert rows[0]["url"] == "https://preferredbrokers.com/hardwood-flooring-showroom/"
+
+
+def _ab(name, pdf, price, rev, status=""):
+    return f"""<tr><td class="ninja_column_0 ninja_clmn_nm_tus">{status}</td>
+ <td class="ninja_column_1 ninja_clmn_nm_businessdescription"><span><strong>{name}</strong></span><br>
+  <small><em>*Price includes Liquor License</em></small><br><strong>Contact Agent:</strong>
+  <a href="mailto:agent@arthurberry.com">Randy Limani</a><br>208-639-6172<br>
+  <a href="https://arthurberry.com/wp-content/uploads/2026/09/{pdf}"><i class="icon-arrow-down"></i><span>Download Flyer</span></a><br>
+  <a href="https://arthurberry.com/non-disclosure-agreement"><i class="icon-info-sign"></i><span>Submit NDA</span></a></td>
+ <td class="ninja_column_2 ninja_clmn_nm_price">{price}<br><small>Plus Inventory</small></td>
+ <td class="ninja_column_3 ninja_clmn_nm_revenue">{rev}</td>
+ <td class="ninja_column_4">Restaurant</td><td class="ninja_column_5">Treasure Valley Idaho</td></tr>"""
+
+
+def test_arthurberry_title_from_row_not_flyer_link():
+    html = ("<html><body><table class='foo-table ninja_footable'><thead><tr><th>Status</th><th>Business Description</th>"
+            "<th>Ask Price</th><th>Revenue</th><th>Subtype</th><th>Location</th></tr></thead><tbody>"
+            + _ab("ESTABLISHED &amp; PROFITABLE GASTROPUB", "gastropub2.pdf", "$1,875,000*", "$3,177,000")
+            + _ab("SPORTS PUB AND GRILL", "sportspub.pdf", "$500,000", "$2,021,186", "UPDATE")
+            + "</tbody></table></body></html>")
+    rows = _rows(html, "https://arthurberry.com/businesses-for-sale/food-and-beverage/", "arthurberry.com")
+    assert [r["title"].upper() for r in rows] == ["ESTABLISHED & PROFITABLE GASTROPUB", "SPORTS PUB AND GRILL"]
+    assert rows[0]["url"].endswith("gastropub2.pdf")
+    assert (rows[0]["asking_price"], rows[0]["revenue"]) == (1875000, 3177000)
+
+
+def _ps(n, title, slug, badge):
+    return f"""<div class="js-es-listing es-listing es-listing--{n}"><div class="es-listing__image">
+ <ul class="es-badges es-badges--rounded"><li class="es-badge"><a href="https://psbroker.com/es_label/x/">{badge}</a></li></ul>
+ <div class="es-listing__image__background"><a class="es-listings__image__link" href="https://psbroker.com/property/{slug}/"></a></div></div>
+ <div class="es-listing__content"><div class="es-listing__content__inner"><div class="es-listing__content__left">
+ <h3 class="es-listing__title"><a href="https://psbroker.com/property/{slug}/">{title}</a></h3>
+ <p class="es-excerpt">Small Animal Veterinary Hospital for Sale. $1.22M Revenue | Solo DVM 2,800 sq ft | 3 Exam Rooms</p>
+ </div></div></div></div>"""
+
+
+def test_psbroker_sold_badge_and_title():
+    html = "<html><body>" + _ps(906, "Macomb County, Michigan | MI10", "macomb-county-michigan-mi10", "SOLD!") \
+        + _ps(907, "Muskegon County, Michigan | MI12", "muskegon-county-michigan-mi12", "ACTIVE") + "</body></html>"
+    rows = _rows(html, "https://psbroker.com/property-category/all-veterinary-practices-for-sale", "psbroker.com")
+    by = {r["title"]: r for r in rows}
+    assert by["Macomb County, Michigan | MI10"]["status"] == "sold"
+    assert by["Muskegon County, Michigan | MI12"].get("status", "active") == "active"
+
+
+def test_single_vertical_defaults():
+    from broker_vertical import broker_default_vertical
+    assert broker_default_vertical("psbroker.com", "Muskegon County, Michigan | MI12") == "pet"
+    assert broker_default_vertical("atbcal.com", "Torrance #TOR126") == "accounting"
