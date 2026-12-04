@@ -50,3 +50,10 @@ def test_bare_numbers_only_when_opted_in_and_whole_cell():
     f = {"a": "td:nth-of-type(1)", "b": "td:nth-of-type(2)"}
     assert card_fields_from_layout(el, f) == {"a": None, "b": None}
     assert card_fields_from_layout(el, f, bare_numbers=True) == {"a": 79000.0, "b": None}
+
+
+def test_detail_banner_does_not_replace_row_title():
+    row = _by_slug()["mission-foods"]
+    html = "<html><body><h1>Routes For Sale</h1><h2>Mission Foods</h2><p>Price: 150,000</p></body></html>"
+    out = ListingExtractor.enrich_from_detail(dict(row), html)
+    assert out["title"] == "Mission Foods"
