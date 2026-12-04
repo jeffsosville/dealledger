@@ -575,7 +575,7 @@ function fmtD(s){
 }
 function seenCell(r){
   if (!r.estimated_listed_date || !r.dom_basis) return '—';
-  if (r.dom_basis === 'window' && r.listed_after) return 'Listed ' + fmtD(r.listed_after) + ' – ' + fmtD(r.estimated_listed_date);
+  if (r.dom_basis === 'window') return 'Listed ' + fmtD(r.estimated_listed_date);
   if (r.dom_basis === 'in_db') return 'In DealLedger since ' + fmtD(r.estimated_listed_date);
   return 'Observed since ' + fmtD(r.estimated_listed_date);
 }
