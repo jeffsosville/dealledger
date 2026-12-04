@@ -290,6 +290,11 @@ export default function SBAPage() {
               DealLedger · Public record · CC0
               <br />
               An open public registry of business brokerage activity in the U.S. lower middle market.
+              <br />
+              We&rsquo;d rather have a conversation than collect followers. Questions, suggestions, something we got wrong?
+              <br />
+              Jeff Sosville, Founder · <a href="mailto:info@dealledger.org">info@dealledger.org</a> · Call or text{' '}
+              <a href="tel:+13154308845">315-430-8845</a>
             </div>
           </footer>
         </main>

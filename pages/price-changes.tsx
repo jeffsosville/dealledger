@@ -230,6 +230,11 @@ export default function PriceChanges({ changes, asOf }: InferGetServerSidePropsT
             <div className="footer-text">
               DealLedger · Public record · CC0 · <a href="/businesses-for-sale">Browse</a> ·{' '}
               <a href="/brokers">Brokers</a> · <a href="/methodology.html">Methodology</a> · <a href="/developers">API</a>
+              <br />
+              We&rsquo;d rather have a conversation than collect followers. Questions, suggestions, something we got wrong?
+              <br />
+              Jeff Sosville, Founder · <a href="mailto:info@dealledger.org">info@dealledger.org</a> · Call or text{' '}
+              <a href="tel:+13154308845">315-430-8845</a>
             </div>
           </footer>
         </main>
