@@ -24,7 +24,7 @@ jobs:
           python-version: '3.11'
       - name: Install dependencies
         run: |
-          pip install pandas beautifulsoup4 requests supabase colorama curl_cffi selenium webdriver-manager
+          pip install pandas beautifulsoup4 requests supabase colorama curl_cffi selenium webdriver-manager openpyxl
           # Chrome for Selenium
       - name: Install Chrome
         uses: browser-actions/setup-chrome@v1
@@ -92,7 +92,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install dependencies
-        run: pip install pandas beautifulsoup4 requests supabase colorama curl_cffi selenium webdriver-manager
+        run: pip install pandas beautifulsoup4 requests supabase colorama curl_cffi selenium webdriver-manager openpyxl
       - name: Check credentials
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
