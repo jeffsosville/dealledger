@@ -2391,6 +2391,32 @@ CARD_LAYOUT_DOMAINS = {
     "baltimorebusinessbrokers.com": {
         "card": "a.business-listing-card--list",
     },
+    # naz-business.com (2026-12-04): GoDaddy builder, generated c1-* classes.
+    # The cached selector matched the figures block under each card (strong
+    # "2125" / "Asking Price: $950,000") and missed the <h4> name, so all 25+
+    # rows were titled "2125 Asking Price : $ 950,000". Card = the div whose
+    # child div holds the <h4>; figures stay on the generic path.
+    "naz-business.com": {
+        "card": "div:has(> div > h4):has(strong)",
+        "title": "h4",
+    },
+    # atbcal.com (2026-12-04): one <article class="listing-row"> per practice:
+    # h4 name ("Torrance #TOR126"), then REV / SDE / ASKING metrics. The cached
+    # selector was the metrics div alone, so the title was "Rev $... SDE $...".
+    "atbcal.com": {
+        "card": "article.listing-row",
+        "fields": {"revenue":      ".row-metric:nth-of-type(1) .row-metric-value",
+                   "cash_flow":    ".row-metric:nth-of-type(2) .row-metric-value",
+                   "asking_price": ".row-metric:nth-of-type(3) .row-metric-value"},
+        "title": "h4.listing-row-name",
+    },
+    # preferredbrokers.com (2026-12-04): WordPress posts, one <article> each with
+    # an h1.entry-title link to the post. The cached selector was div.entry-content
+    # (the blurb), so the title was the first sentence and the URL the index.
+    "preferredbrokers.com": {
+        "card": "article.type-post",
+        "title": "h1.entry-title",
+    },
     # mrrouteinc.com (2026-12-03): one <table id="table"> row per route: Route
     # (link) | Total Price | Down Payment | Weekly Net | Area. Some prices are
     # printed without "$" ("79,000"), so the largest-$ rule read the Weekly Net
