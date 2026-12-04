@@ -4084,7 +4084,11 @@ class ListingExtractor:
         # Title
         detail_title = cls.best_title_from_detail(soup)
         # crebbgroup.com: the detail <h1> is the page banner, not the listing
+        # A CARD_LAYOUT_DOMAINS "title" selector names the card's own title
+        # element: keep it ("slug" titles are a fallback and may still be replaced). mrrouteinc.com's detail <h1> is the banner "Routes For Sale",
+        # longer than "Mission Foods", so it won on length (2026-12-04).
         if (detail_title and not listing.get("_crebb_card")
+                and (card_layout(listing.get("broker_domain")) or {}).get("title") in (None, "slug")
                 and len(detail_title) > len(listing.get("title") or "")):
             listing["title"] = detail_title
 
