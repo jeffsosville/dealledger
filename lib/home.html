@@ -562,17 +562,12 @@ function dayClass(d){ return d <= 30 ? 'd0' : d <= 90 ? 'd1' : d <= 365 ? 'd2' :
 function daysCell(r){
   const d = r.dom_days_eff;
   if (d === null || d === undefined || !r.dom_basis) return '<span class="days">—</span>';
-  const rnd = x => x < 60 ? x : x <= 365 ? Math.round(x/5)*5 : Math.round(x/10)*10;
-  if (r.dom_basis === 'window' && r.dom_days_max != null) {
-    const hi = r.dom_days_max;
-    return '<span class="days ' + dayClass(d) + '" title="Listed between these many days ago, from complete crawls of the broker’s site">' +
-      (hi === d ? (d === 0 ? 'Today' : d) : d + '–' + hi) + '</span>';
-  }
-  const title = r.dom_basis === 'in_db'
-    ? 'In DealLedger at least this long (date the record was first written to our database)'
-    : 'Observed by DealLedger at least this long (first dated sighting in our crawl)';
-  if (d === 0) return '<span class="days ' + dayClass(d) + '" title="' + title + '">Today</span>';
-  return '<span class="days ' + dayClass(d) + '" title="' + title + '">' + rnd(d) + '+</span>';
+  const title = r.dom_basis === 'window'
+    ? 'Days since it appeared, from complete crawls of the broker’s site'
+    : r.dom_basis === 'in_db'
+      ? 'In DealLedger at least this long (date the record was first written to our database)'
+      : 'Observed by DealLedger at least this long (first dated sighting in our crawl)';
+  return '<span class="days ' + dayClass(d) + '" title="' + title + '">' + d + '</span>';
 }
 function fmtD(s){
   const d = new Date(s + 'T00:00:00');

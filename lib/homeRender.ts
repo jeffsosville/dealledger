@@ -62,15 +62,12 @@ function dayClass(d: number): string {
 function daysCell(r: Row): string {
   const d = r.dom_days_eff;
   if (d === null || d === undefined || !r.dom_basis) return '<span class="days">—</span>';
-  const rnd = (x: number) => (x < 60 ? x : x <= 365 ? Math.round(x / 5) * 5 : Math.round(x / 10) * 10);
-  if (r.dom_basis === 'window' && r.dom_days_max != null) {
-    return `<span class="days ${dayClass(d)}" title="Days since it appeared, from complete crawls of the broker’s site">${d === 0 ? 'Today' : d}</span>`;
-  }
-  const title = r.dom_basis === 'in_db'
-    ? 'In DealLedger at least this long (date the record was first written to our database)'
-    : 'Observed by DealLedger at least this long (first dated sighting in our crawl)';
-  if (d === 0) return `<span class="days ${dayClass(d)}" title="${title}">Today</span>`;
-  return `<span class="days ${dayClass(d)}" title="${title}">${rnd(d)}+</span>`;
+  const title = r.dom_basis === 'window'
+    ? 'Days since it appeared, from complete crawls of the broker’s site'
+    : r.dom_basis === 'in_db'
+      ? 'In DealLedger at least this long (date the record was first written to our database)'
+      : 'Observed by DealLedger at least this long (first dated sighting in our crawl)';
+  return `<span class="days ${dayClass(d)}" title="${title}">${d}</span>`;
 }
 
 function fmtD(s: string): string {
