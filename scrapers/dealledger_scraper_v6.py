@@ -2417,6 +2417,17 @@ CARD_LAYOUT_DOMAINS = {
         "card": "article.type-post",
         "title": "h1.entry-title",
     },
+    # arthurberry.com (2026-12-04): Ninja Tables on each category page
+    # (/businesses-for-sale/food-and-beverage/ etc.), one <tr> per listing:
+    # status | description (name in <span><strong>, "Download Flyer" PDF link)
+    # | Ask Price | Revenue | Subtype | Location. The card link is the PDF, so
+    # the CTA text "Download Flyer" became every title (24 rows).
+    "arthurberry.com": {
+        "card": "table.foo-table tbody tr",
+        "fields": {"asking_price": "td.ninja_column_2", "revenue": "td.ninja_column_3"},
+        "title": "td.ninja_column_1 span strong",
+        "link": "a[href$='.pdf']",
+    },
     # mrrouteinc.com (2026-12-03): one <table id="table"> row per route: Route
     # (link) | Total Price | Down Payment | Weekly Net | Area. Some prices are
     # printed without "$" ("79,000"), so the largest-$ rule read the Weekly Net
@@ -3868,6 +3879,13 @@ class ListingExtractor:
 
         best_href = (_onclick_detail_link(element) or _best_detail_link(element, base_url)
                      or _enclosing_link(element))
+        # CARD_LAYOUT_DOMAINS "link": the selector of the card's own detail link,
+        # when the best-link guess would pick another (arthurberry's NDA link).
+        _link_sel = (card_layout(urlparse(base_url).netloc) or {}).get("link")
+        if _link_sel:
+            _l = element.select_one(_link_sel)
+            if _l and _l.get("href"):
+                best_href = _l["href"]
         detail_url = urljoin(base_url, best_href) if best_href else None
 
         # Don't treat pagination/anchor links as detail URLs
