@@ -1,0 +1,156 @@
+{
+  "started": "2026-12-05T10:25:56.975786+00:00",
+  "brokers_attempted": 691,
+  "brokers_success": 613,
+  "brokers_failed": 70,
+  "total_listings": 13666,
+  "listings_with_price": 12115,
+  "listings_with_cashflow": 5564,
+  "listings_with_state": 11804,
+  "detail_pages_fetched": 481,
+  "patterns_cached": 596,
+  "patterns_learned": 469,
+  "verticals": {
+    "restaurant": 3120,
+    "automotive": 997,
+    "technology": 1540,
+    "other": 3164,
+    "manufacturing": 386,
+    "landscaping": 166,
+    "retail": 1434,
+    "healthcare": 1111,
+    "hvac": 297,
+    "roofing": 63,
+    "vending": 118,
+    "plumbing": 153,
+    "cleaning": 181,
+    "construction": 405,
+    "laundromat": 128,
+    "electrical": 133,
+    "pest_control": 17,
+    "dry_cleaner": 51,
+    "delivery_route": 133,
+    "junk_removal": 4,
+    "pool_service": 6,
+    "atm": 47,
+    "pressure_washing": 7,
+    "amusement": 5
+  },
+  "failure_types": {
+    "EMBED_BBS": 8,
+    "NO_PATTERN": 49,
+    "FETCH_ERROR": 4,
+    "HTTP_403": 8,
+    "TIMEOUT": 4
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "michael mcgrath",
+      "domain": "homecarebuysell.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    },
+    {
+      "broker": "Titan Business Brokers",
+      "domain": "titanbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.eael-entry-wrapper",
+      "healed_to": "li[class*=\"elementskit-mobile-builder-content\"]"
+    },
+    {
+      "broker": "matthew gorman",
+      "domain": "districtbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div._15gGoQK1",
+      "healed_to": "div._root_1w52m_1._minHeightFix_1w52m_5.container.builder-root"
+    }
+  ],
+  "site_pages_dropped": 4,
+  "slowest_brokers": [
+    [
+      915,
+      "dental360advisors.com",
+      0
+    ],
+    [
+      900,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      900,
+      "ecbbrokers.com",
+      0
+    ],
+    [
+      900,
+      "birminghambusinessbroker.com",
+      0
+    ],
+    [
+      893,
+      "www.gatewayma.com",
+      114
+    ],
+    [
+      461,
+      "americanbizbrokers.com",
+      2
+    ],
+    [
+      388,
+      "rockwaterme.com",
+      2
+    ],
+    [
+      299,
+      "therockbridge.group",
+      8
+    ],
+    [
+      297,
+      "mycoloradobusinessbrokers.com",
+      3
+    ],
+    [
+      292,
+      "www.usbizsell.com",
+      3
+    ],
+    [
+      292,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      290,
+      "3cre.com",
+      3
+    ],
+    [
+      284,
+      "cannabis-brokers.com",
+      1
+    ],
+    [
+      283,
+      "canzell.com",
+      7
+    ],
+    [
+      280,
+      "cchealthcareintermediary.com",
+      3
+    ]
+  ],
+  "seconds_total": 32468,
+  "completed": "2026-12-05T13:17:29.729893+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
