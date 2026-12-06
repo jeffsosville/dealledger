@@ -1,0 +1,134 @@
+{
+  "started": "2026-12-06T10:25:50.756763+00:00",
+  "brokers_attempted": 695,
+  "brokers_success": 619,
+  "brokers_failed": 68,
+  "total_listings": 13671,
+  "listings_with_price": 12092,
+  "listings_with_cashflow": 5580,
+  "listings_with_state": 11896,
+  "detail_pages_fetched": 385,
+  "patterns_cached": 595,
+  "patterns_learned": 471,
+  "verticals": {
+    "restaurant": 3119,
+    "automotive": 997,
+    "technology": 1554,
+    "other": 3182,
+    "manufacturing": 383,
+    "landscaping": 168,
+    "retail": 1416,
+    "dry_cleaner": 53,
+    "hvac": 306,
+    "roofing": 63,
+    "healthcare": 1082,
+    "electrical": 150,
+    "construction": 396,
+    "vending": 120,
+    "pest_control": 18,
+    "laundromat": 127,
+    "cleaning": 179,
+    "plumbing": 155,
+    "delivery_route": 133,
+    "atm": 47,
+    "pressure_washing": 7,
+    "amusement": 5,
+    "junk_removal": 5,
+    "pool_service": 6
+  },
+  "failure_types": {
+    "EMBED_BBS": 8,
+    "NO_PATTERN": 50,
+    "FETCH_ERROR": 3,
+    "HTTP_403": 9,
+    "TIMEOUT": 2
+  },
+  "pattern_cache_events": [],
+  "site_pages_dropped": 10,
+  "slowest_brokers": [
+    [
+      919,
+      "springfieldstrategies.com",
+      0
+    ],
+    [
+      916,
+      "bwbrokerage.com",
+      0
+    ],
+    [
+      884,
+      "www.gatewayma.com",
+      114
+    ],
+    [
+      516,
+      "rockwaterme.com",
+      1
+    ],
+    [
+      464,
+      "blackbookadvisers.com",
+      18
+    ],
+    [
+      357,
+      "americanbizbrokers.com",
+      2
+    ],
+    [
+      335,
+      "empiregbb.com",
+      3
+    ],
+    [
+      296,
+      "therockbridge.group",
+      8
+    ],
+    [
+      293,
+      "3cre.com",
+      3
+    ],
+    [
+      292,
+      "www.usbizsell.com",
+      3
+    ],
+    [
+      292,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      288,
+      "houlihanbusinessbrokers.net",
+      1
+    ],
+    [
+      285,
+      "cannabis-brokers.com",
+      1
+    ],
+    [
+      284,
+      "alpinebusinessbrokers.com",
+      43
+    ],
+    [
+      282,
+      "globalbizbkrs.com",
+      2
+    ]
+  ],
+  "seconds_total": 30757,
+  "completed": "2026-12-06T12:59:30.365044+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
