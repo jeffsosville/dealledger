@@ -326,7 +326,15 @@ _SITE_PAGE_TITLE_RE = re.compile(
     r'^book a confidential|^useful links$|^quick links$|transaction terms$|'
     r'^why use (a|our)\b|^i want to (buy|sell)\b|^how it works$|'
     r'back to listings|^greater than or equal$|^lower than or equal$|'
-    r'^\$[\d,]+ \$[\d,]+)', re.IGNORECASE)
+    r'^\$[\d,]+ \$[\d,]+|'
+    # 2026-11-28 (Jeff, davidjacobsbusinessbroker.com / independencegroup.com):
+    # page headings and nav/footer links read as cards. A listing is ONE
+    # business ("... Business for Sale"); a PLURAL "Businesses for Sale" title
+    # is a category page, "Explore ... for sale" is its intro paragraph, and
+    # the section names below are site sections, not businesses.
+    r'\bbusinesses for sale\s*$|^explore\b.{0,200}\bfor sale\b|'
+    r'^(?:our\s+)?core values$|^our (?:values|mission|story|process|approach)$|'
+    r'^deal opportunities$)', re.IGNORECASE)
 
 
 def is_site_page(title, url=""):

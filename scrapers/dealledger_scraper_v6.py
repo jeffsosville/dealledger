@@ -2679,6 +2679,9 @@ def build_proxy_url(sessid):
     return f"http://{PROXY_USER}__cr.us;sessid.{sessid}:{PROXY_PASS}@{PROXY_HOST}"
 
 
+_SITE_PAGE_LOGGED: set = set()      # titles already logged by the site-page drop
+
+
 BLOCKLIST_DOMAINS = {
     "aria.net",
     # Confirmed no real listings page (CLAUDE.md principle 15). Its /opportunities
@@ -2715,6 +2718,9 @@ BLOCKLIST_DOMAINS = {
     # VRScraper skips both; this stops the V6 path too. Existing rows are held.
     "vrdallas.com",
     "vrcalgarybowvalley.com",
+    # Jeff, 2026-11-28: ctacquisitions.com is an acquirer, not a broker.
+    # (Live list: broker_block + broker_sources '0_blocked', D12-PROPOSED.sql.)
+    "ctacquisitions.com",
 }
 
 
@@ -3980,6 +3986,12 @@ class ListingExtractor:
         # card's own detail URL only — the list-page URL says nothing.
         if is_site_page(title, detail_url or ""):
             if not _cta_site_link(element, title, text, detail_url, base_url):
+                # Title-driven drops are logged (once per title per run) so a
+                # false reject is visible (principle 8); URL-driven ones are
+                # the long-standing common case and stay quiet.
+                if is_site_page(title, "") and title not in _SITE_PAGE_LOGGED:
+                    _SITE_PAGE_LOGGED.add(title)
+                    print(f"   🧹 site page dropped: {title[:90]!r}")
                 return None
             # The card is a listing whose only link is a button to the
             # broker's contact page or homepage ("Learn More" -> /contact on
@@ -5867,6 +5879,63 @@ class DealLedgerScraper:
         self.failures:     list[dict] = []
         self.embed_brokers: list[dict] = []  # iframe/embed brokers (prospect list)
 
+    EXTRA_START_URLS_CSV = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "data", "extra_start_urls.csv")
+
+    @staticmethod
+    def _add_extra_start_urls(brokers: list[dict], path: str | None = None) -> list[dict]:
+        """Second (third, ...) start page for a broker that lists on several
+        (2026-11-28; greenlifebusiness.com /status/pending/, later 1stmedtransitions).
+
+        broker_sources has ONE row per domain (unique key), so extra pages live
+        in data/extra_start_urls.csv (domain,url,reason), applied in main()
+        after the staleness ordering and before --shard/--top-n. An extra row is added
+        only when its domain already has a row in `brokers` (so a blocked,
+        unstaged or not-yet-promoted broker never gains a back door) and its
+        URL is not already present, and is inserted directly AFTER that
+        domain's last row. It carries the same name and domain, so the
+        staleness ordering, crawl_run and broker_domain on listings_direct are
+        all per-domain, exactly as for the primary page. Nothing here marks any
+        row absent: expiry is per-row last_seen, so the second page cannot make
+        the first page's rows look gone (or the reverse). Idempotent: running
+        it on an already-extended list (the plan CSV) adds nothing."""
+        path = path or DealLedgerScraper.EXTRA_START_URLS_CSV
+        try:
+            with open(path, newline="") as f:
+                extras = [r for r in _csv.DictReader(f)]
+        except FileNotFoundError:
+            return brokers
+        except Exception as e:
+            print(f"⚠️  extra start URLs unreadable ({e}) — primary pages only", flush=True)
+            return brokers
+
+        def _bare(d):
+            d = (d or "").strip().lower()
+            return d[4:] if d.startswith("www.") else d
+
+        norm = lambda u: (u or "").strip().rstrip("/").lower()
+        have = {norm(b["url"]) for b in brokers}
+        out = list(brokers)
+        added = 0
+        for r in extras:
+            dom, u = _bare(r.get("domain")), (r.get("url") or "").strip()
+            if not dom or not u.startswith("http") or norm(u) in have:
+                continue
+            if is_blocked(urlparse(u).netloc):
+                continue
+            idx = [i for i, b in enumerate(out) if _bare(b["domain"]) == dom]
+            if not idx:
+                print(f"   ↪ extra start URL {u}: no primary row for {dom} — skipped")
+                continue
+            prim = out[idx[-1]]
+            out.insert(idx[-1] + 1, {"name": prim["name"], "url": u,
+                                     "domain": prim["domain"], "extra_start": True})
+            have.add(norm(u))
+            added += 1
+        if added:
+            print(f"   ↪ {added} extra start URL(s) from {os.path.basename(path)}")
+        return out
+
     @staticmethod
     def _load_brokers(csv_path: str) -> list[dict]:
         df = pd.read_csv(csv_path)
@@ -7444,6 +7513,12 @@ def main():
                 if not brokers:
                     print("❌ Staleness ordering returned 0 brokers", flush=True)
                     sys.exit(3)
+
+            # AFTER ordering, not in _load_brokers: the weekly ordering keeps
+            # one row per domain and walks the list in reverse for never-
+            # scraped brokers, so an extra row present there could displace
+            # the primary page. Here it just rides next to its primary.
+            brokers = scraper._add_extra_start_urls(brokers)
 
             if args.shard:
                 try:
