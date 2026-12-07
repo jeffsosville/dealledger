@@ -1,0 +1,142 @@
+{
+  "started": "2026-12-07T10:25:49.243159+00:00",
+  "brokers_attempted": 699,
+  "brokers_success": 601,
+  "brokers_failed": 77,
+  "total_listings": 13428,
+  "listings_with_price": 11859,
+  "listings_with_cashflow": 5518,
+  "listings_with_state": 11609,
+  "detail_pages_fetched": 413,
+  "patterns_cached": 590,
+  "patterns_learned": 455,
+  "verticals": {
+    "restaurant": 3036,
+    "automotive": 982,
+    "technology": 1541,
+    "other": 3102,
+    "manufacturing": 375,
+    "landscaping": 163,
+    "retail": 1386,
+    "construction": 397,
+    "amusement": 5,
+    "healthcare": 1084,
+    "cleaning": 181,
+    "roofing": 65,
+    "electrical": 150,
+    "dry_cleaner": 53,
+    "hvac": 301,
+    "plumbing": 155,
+    "pest_control": 18,
+    "vending": 111,
+    "pressure_washing": 6,
+    "delivery_route": 133,
+    "laundromat": 126,
+    "pool_service": 6,
+    "junk_removal": 5,
+    "atm": 47
+  },
+  "failure_types": {
+    "FETCH_ERROR": 7,
+    "NO_PATTERN": 55,
+    "EMBED_BBS": 21,
+    "HTTP_403": 9,
+    "TIMEOUT": 1
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "central coast business brokers",
+      "domain": "ccbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.x-el.x-el-div.c1-1.c1-2.c1-9y.c1-a5.c1-a6.c1-cf.c1-14.c1-41.c1-a8.c1-1x.c1-a9.c1-15.c1-b.c1-c.c1-cg.c1-ch.c1-ad.c1-ae.c1-ci.c1-ag.c1-d.c1-cj.c1-ck.c1-e.c1-f.c1-g",
+      "rejected": "div.x-el.x-el-div.c1-1.c1-2.c1-9w.c1-a3.c1-a4.c1-dj.c1-14.c1-41.c1-a6.c1-1x.c1-a7.c1-15.c1-b.c1-c.c1-dk.c1-dl.c1-ab.c1-ac.c1-dm.c1-ae.c1-d.c1-dn.c1-do.c1-e.c1-f.c1-g: 1 distinct listing(s) on page 1"
+    }
+  ],
+  "site_pages_dropped": 16,
+  "slowest_brokers": [
+    [
+      900,
+      "metrocbb.com",
+      0
+    ],
+    [
+      896,
+      "www.gatewayma.com",
+      114
+    ],
+    [
+      485,
+      "strategicmedicalbrokers.com",
+      34
+    ],
+    [
+      463,
+      "konablueplantations.com",
+      5
+    ],
+    [
+      462,
+      "americanbizbrokers.com",
+      2
+    ],
+    [
+      461,
+      "vistapoolroutes.com",
+      4
+    ],
+    [
+      461,
+      "legacyadvisors.info",
+      3
+    ],
+    [
+      460,
+      "elitesalonsales.com",
+      13
+    ],
+    [
+      372,
+      "empiregbb.com",
+      3
+    ],
+    [
+      337,
+      "southeasternbb.com",
+      5
+    ],
+    [
+      297,
+      "therockbridge.group",
+      8
+    ],
+    [
+      297,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      294,
+      "3cre.com",
+      3
+    ],
+    [
+      289,
+      "canzell.com",
+      7
+    ],
+    [
+      285,
+      "cannabis-brokers.com",
+      1
+    ]
+  ],
+  "seconds_total": 32352,
+  "completed": "2026-12-07T13:12:14.017954+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
