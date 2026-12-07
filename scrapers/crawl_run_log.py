@@ -102,8 +102,10 @@ def finish_run(
     compared_count: int | None = None,
     active_seen: int | None = None,
     sold_seen: int | None = None,
-) -> None:
-    """Close a run row.
+) -> str | None:
+    """Close a run row. Returns the status actually written ('ok'/'partial'/
+    'failed'), or None when nothing was written or the close PATCH was refused
+    (callers that derive other rows from this run must treat None as unknown).
 
     status MUST be 'ok' on success — v_dom_direct filters on exactly that
     string. Use 'failed' for an exception or a crawl that returned nothing
@@ -124,7 +126,7 @@ def finish_run(
     """
     key = _key()
     if run_id is None or not key:
-        return
+        return None
     if status == "ok":
         status, error = _truncation_check(run_id, int(listings_seen or 0), key, error)
     compared = int(listings_seen or 0) if compared_count is None else int(compared_count)
@@ -186,8 +188,11 @@ def finish_run(
         if not r.ok:
             log.warning("crawl_run finish HTTP %s for id=%s: %s",
                         r.status_code, run_id, r.text[:200])
+            return None
+        return status
     except Exception as e:                                  # never raise
         log.warning("crawl_run finish failed: %s", e)
+        return None
 
 
 def _seen_split_fields(active: int | None, sold: int | None) -> dict:
@@ -391,8 +396,17 @@ def _recent_ok_counts(dom: str, key: str, source: str | None = None) -> list[int
 def record_domain_run(source: str, broker_domain: str, listings_seen: int,
                       urls_fetched: int | None = None,
                       active_seen: int | None = None,
-                      sold_seen: int | None = None) -> int | None:
+                      sold_seen: int | None = None,
+                      status: str | None = None, error: str | None = None,
+                      displayed: dict | None = None) -> int | None:
     """Insert one already-closed crawl_run row for broker_domain.
+
+    status/error (2026-12-06): the registry run's FINAL status. Anything but
+    'ok' (partial, failed, unknown) is written as given, never upgraded: an
+    'ok' row is read by absence_candidates() as "the whole index was seen".
+    displayed: {"count","source","note"} when this domain holds ALL the rows
+    the displayed count describes; recorded with count_complete and, on a
+    stated-count mismatch, downgrades 'ok' to 'partial' as finish_run does.
 
     'ok', or 'partial' when the truncation rule says so. Returns the new id,
     or None (logged at ERROR) if the insert was refused or raised. Never raises.
@@ -403,8 +417,9 @@ def record_domain_run(source: str, broker_domain: str, listings_seen: int,
         return None
     dom = _norm_domain(broker_domain)
     seen = int(listings_seen or 0)
-    status, error = "ok", None
-    recent = _recent_ok_counts(dom, key, source)
+    forced = status if (status and status != "ok") else None
+    status, error = (forced, error) if forced else ("ok", None)
+    recent = _recent_ok_counts(dom, key, source) if not forced else None
     if recent is not None:
         truncated, baseline = is_truncated(seen, recent)
         if truncated:
@@ -421,6 +436,12 @@ def record_domain_run(source: str, broker_domain: str, listings_seen: int,
         "error": error,
     }
     split = _seen_split_fields(active_seen, sold_seen)
+    if displayed and displayed.get("count") is not None:
+        status, error, complete = _count_check(
+            body["status"], body["error"], seen, displayed["count"], displayed.get("source"))
+        body["status"], body["error"] = status, error
+        split.update(_displayed_fields(displayed["count"], displayed.get("source"),
+                                       displayed.get("note"), complete))
     try:
         r = requests.post(
             f"{_url()}/rest/v1/crawl_run",
@@ -431,7 +452,7 @@ def record_domain_run(source: str, broker_domain: str, listings_seen: int,
         if not r.ok and split:
             # Columns not there yet: write the row without the split rather
             # than lose the per-domain 'ok' row v_dom_direct joins on.
-            log.warning("crawl_run domain row HTTP %s with active_seen/sold_seen "
+            log.warning("crawl_run domain row HTTP %s with split/displayed fields "
                         "for %s (%s); retrying without them",
                         r.status_code, dom, r.text[:200])
             r = requests.post(
@@ -453,8 +474,11 @@ def record_domain_run(source: str, broker_domain: str, listings_seen: int,
 
 def record_domain_runs(source: str, registry_domain: str | None,
                        domain_counts: dict,
-                       status_counts: dict | None = None) -> tuple[dict, list[str]]:
+                       status_counts: dict | None = None,
+                       status: str | None = None, error: str | None = None,
+                       displayed: dict | None = None) -> tuple[dict, list[str]]:
     """One closed row per non-registry domain in domain_counts.
+    status/error/displayed: see record_domain_run (all rows get the same).
     status_counts: optional {domain: (active, sold)}; www./case variants merged.
     Returns ({domain: id}, [domains whose row failed]). Never raises."""
     split: dict = {}
@@ -464,8 +488,9 @@ def record_domain_runs(source: str, registry_domain: str | None,
     written, failed = {}, []
     for dom, n in sorted(domain_counts_excluding(domain_counts, registry_domain).items()):
         a_s = split.get(dom)
-        rid = (record_domain_run(source, dom, n, active_seen=a_s[0], sold_seen=a_s[1])
-               if a_s else record_domain_run(source, dom, n))
+        kw = dict(status=status, error=error, displayed=displayed)
+        rid = (record_domain_run(source, dom, n, active_seen=a_s[0], sold_seen=a_s[1], **kw)
+               if a_s else record_domain_run(source, dom, n, **kw))
         if rid is None:
             failed.append(dom)
         else:

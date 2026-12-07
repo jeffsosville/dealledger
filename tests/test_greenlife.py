@@ -140,3 +140,91 @@ def test_in_escrow_badge_text_is_not_read_at_other_brokers():
                        '<a href="/x">Pizza Shop</a></div>', "html.parser").div
     assert v6.badge_status(el, GL) == ("active", "In Escrow")
     assert v6.badge_status(el, "example-broker.com") is None
+
+
+# --- price from the card's own price element (2026-12-06) -------------------
+def _gl_card(price_html, title, labelled=""):
+    return BeautifulSoup(
+        '<div class="item-listing-wrap item-wrap-v2"><div class="item-body">'
+        '<a class="label-status label" href="/status/for-sale/">For Sale</a>'
+        f'<h2 class="item-title"><a href="https://greenlifebusiness.com/property/x-{abs(hash(title)) % 9999}/">{title}</a></h2>'
+        f'<ul class="item-price-wrap">{price_html}</ul>'
+        '<ul class="item-amenities"><li class="h-type"><span>Dispensary Retail</span></li>'
+        f'{labelled}</ul></div></div>', "html.parser").div
+
+
+def _gl(card):
+    ListingExtractor.status_drops = []
+    return ListingExtractor.from_card(card, BASE, "GLB Group Inc.")
+
+
+def test_price_is_the_unlabelled_price_not_gross_revenue():
+    r = _gl(_gl_card('<li class="item-price"><span class="price">$600,000</span></li>',
+                     "2 Store Portfolio Fully Operational Cannabis Dispensaries (New Mexico) #2082",
+                     '<li class="h-gross-revenue"><span>$3,170,000.00</span> Gross Revenue</li>'
+                     '<li class="h-capital-invested-thus-far"><span>$10,000,000.00</span> Capital Invested</li>'
+                     '<li class="h-down-payment-required"><span>$250,000.00</span> Down Payment Required</li>'))
+    assert r["asking_price"] == 600000
+    assert r["revenue"] == 3170000
+    assert r["cash_flow"] is None
+
+
+@pytest.mark.parametrize("words", ["Call For Offers Jan 22nd", "Call for Offers Due Dec 16th",
+                                   "Seller Open To Offers", "SUBMIT YOUR BEST OFFER",
+                                   "October 13th, 2026 Pending Court Approval"])
+def test_price_words_are_not_disclosed_never_a_labelled_figure(words):
+    from price_disclosure import disclosure_fields
+    r = _gl(_gl_card(f'<li class="item-price item-price-text">{words}</li>',
+                     "1 of 4 Retail Dispensaries Fully Built out #2155",
+                     '<li class="h-down-payment-required"><span>$250,000.00</span> Down Payment Required</li>'))
+    assert r["asking_price"] is None
+    assert disclosure_fields(r)["price_not_disclosed"] is True
+
+
+@pytest.mark.parametrize("words", ["For Lease", "For LEASE - $2/SqFt + NNN"])
+def test_for_lease_price_is_not_a_listing(words):
+    assert _gl(_gl_card(f'<li class="item-price item-price-text">{words}</li>',
+                        "Cannabis Cultivation Facility Fully Operational #2140")) is None
+
+
+def test_price_layout_is_scoped_to_greenlife():
+    from dealledger_scraper_v6 import card_layout
+    assert card_layout("greenlifebusiness.com") and card_layout("www.greenlifebusiness.com")
+    assert not card_layout("example-broker.com")
+
+
+# --- land / domain names / non-US are out (Jeff 2026-12-06) ------------------
+from dealledger_scraper_v6 import greenlife_out_of_scope  # noqa: E402
+
+SCOPE_DROP = [
+    ("Property For Sale 8 Parcels of Land, Suitable for Cultivation Or Any Cannabis Use (Moriarty, New Mexico) #1864", "Cultivation", "New Mexico", "land only"),
+    ("1 Acre Cannabis Property For Sale Suitable For Cultivation & Cannabis Use (Truth Or Consequences, New Mexico) #1863", "Cultivation", "New Mexico", "land only"),
+    ("2.3 Acre Cannabis Green Zone Real Estate Cultivation, Manufacturing & Distribution with Approved Site Plans For Sale (California City, California) #2080", "Real Estate Property", "California", "land only"),
+    ("Marijuana Cannabis Domain Name 420this.com For Sale (Nationwide) #1847", "Domain", "California", "domain name"),
+    ("Nationwide Cannabis Opportunity: Premium Domains OrderMarijuana.com and 420Forever.com For Sale! (Nationwide, USA) #2057", "Seller Financing Available", "California", "domain name"),
+    ("Profitable 11-Store Cannabis Retail Portfolio (Ontario, Canada) #2098", "Dispensary Retail", "Canada", "outside US"),
+    ("One of Three Licenses in the Country of Mexico | Established and Fully Operational! (Mexico) #2008", "Distribution", "Mexico", "outside US"),
+]
+SCOPE_KEEP = [
+    ("Newly Issued Berkeley Cannabis Retail License with Fully Built-Out Turnkey Store | One of California's Most Desirable Cannabis Markets (Berkeley, California) #2037", "Dispensary Retail", "California"),
+    ("Pre-ICO Previously Operational Cannabis Retail Store (Oakland, California) #2104", "Dispensary Retail", "California"),
+    ("Fully Built Out Cannabis Cultivation & Manufacturing Facility Opportunity Being Sold at Real Estate Value Only! | Licenses Included (Fort Collins, Colorado) #2013", "Real Estate Property", "Colorado"),
+    ("10-Acre Northern California Cultivation Farm 15,000 SqFt Canopy Water Rights & Real Estate Included For Sale (Hayfork Area, Northern California) #2036", "Real Estate Property", "California"),
+    ("Fully Operating Retail Dispensary For Sale | (Bernalillo County, New Mexico) #2158", "Dispensary Retail", "New Mexico"),
+]
+
+
+def _scope_card(cat, loc):
+    return BeautifulSoup(f'<div><ul><li class="h-type"><span>{cat}</span></li>'
+                         f'<li class="h-location-1"><span>{loc}</span> Location</li></ul></div>', "html.parser").div
+
+
+@pytest.mark.parametrize("title,cat,loc,why", SCOPE_DROP)
+def test_greenlife_out_of_scope_dropped(title, cat, loc, why):
+    assert greenlife_out_of_scope(title, _scope_card(cat, loc), GL).startswith(why)
+    assert greenlife_out_of_scope(title, _scope_card(cat, loc), "otherbroker.com") is None
+
+
+@pytest.mark.parametrize("title,cat,loc", SCOPE_KEEP)
+def test_greenlife_operating_businesses_kept(title, cat, loc):
+    assert greenlife_out_of_scope(title, _scope_card(cat, loc), GL) is None

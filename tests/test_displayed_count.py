@@ -167,7 +167,7 @@ def test_tracker_never_raises():
     (62, 62, True), (56, 62, True), (68, 62, True),
     (55, 62, False), (69, 62, False),
     (411, 62, False), (1, 33, False), (30, 61, False),
-    (10, None, None), (10, 0, None),
+    (10, None, None), (10, 0, False), (0, 0, True), (0, None, None),
 ])
 def test_verdict(seen, displayed, verdict):
     assert count_verdict(seen, displayed) is verdict

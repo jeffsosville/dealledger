@@ -255,7 +255,163 @@ def handler_rv_dealrelations(url, html, broker_name, fetcher):
     return rows or None
 
 
-HANDLERS = [("listings-financials1", handler_rv_dealrelations)]
+# ---------------------------------------------------------------------------
+# apd-c (2026-12-06): DealRelations FEED reader for the Status | Title table.
+#
+# Why. Two kinds of registry row never reached a reader:
+#   * a bare feed-host row (cbiteam.dealrelations.com): its root URL redirects
+#     to /users/sign_in, so V6 saw a login form -> NO_PATTERN every night;
+#   * a parent page whose iframe feed holds only 1-2 rows (compassbusiness.net:
+#     feed 2239 = 1 Active + 1 Sold) -> under the 3-card minimum -> NO_PATTERN.
+# The hosted /listings pager (page >= 2) is behind a Cloudflare challenge (403,
+# never worked around); the /listing_feeds/<id> embed pages are plain 200 and
+# page with ?page=N, so the feed is read with plain requests.
+#
+# Principle 14 guard: a feed table WITHOUT a Status column (vinilramchandran,
+# feed 625) lists sold rows as ordinary rows -> everything would be written
+# 'active'. Such a table returns None (no rows) instead of guessing.
+# ---------------------------------------------------------------------------
+# bare feed-host registry row -> feed id (public: item_id in the broker's own URLs)
+# cbiteam: 5282 = national list (29, "Showing 12 of 29" on cbiteam.com); 4356 = TN office list (10, 8 shared + 2 only here)
+FEED_TABLE_SOURCES = {"cbiteam.dealrelations.com": ("5282", "4356")}
+# broker page that embeds the feed as an iframe -> the feed it embeds
+FEED_TABLE_PARENTS = {"compassbusiness.net": "https://compassbusiness.dealrelations.com/listing_feeds/2239"}
+_FEED_IFRAME_RE = re.compile(r"https?://[a-z0-9.-]+\.dealrelations\.com/listing_feeds/\d+", re.I)
+
+
+def parse_feed_table(html: str):
+    """-> (rows, has_status_col, has_next). rows: dict(status, title, href, price, revenue, profit)."""
+    soup = BeautifulSoup(html or "", "html.parser")
+    tbl = soup.select_one("table.listing-table") or soup.find("table")
+    if not tbl:
+        return [], False, False
+    heads = [th.get_text(" ", strip=True).lower() for th in tbl.select("thead th")]
+    col = {name: i for i, name in enumerate(heads)}
+    st_i, ti_i = col.get("status"), col.get("title")
+
+    def cell(tds, name):
+        i = col.get(name)
+        return tds[i].get_text(" ", strip=True) if i is not None and len(tds) > i else ""
+
+    rows = []
+    for tr in tbl.select("tbody tr"):
+        tds = tr.find_all("td")
+        # the Picture cell links to the same page with no text: take the anchor that has the title
+        a = next((x for x in tr.select("a[href*='/listings/']") if x.get_text(strip=True)), None)
+        if not a or ti_i is None:
+            continue
+        rows.append({"status": cell(tds, "status"), "title": a.get_text(" ", strip=True),
+                     "href": a["href"], "price": cell(tds, "price"),
+                     "revenue": cell(tds, "revenue"), "profit": cell(tds, "profits")})
+    has_next = bool(soup.select_one(".pagination a[rel~=next], .pagination a.next_page, a.next_page"))
+    return rows, st_i is not None, has_next
+
+
+def walk_feed_table(feed_url, get=None, sleep=1.5, max_pages=25):
+    """Walk /listing_feeds/<id>?page=N with plain GETs. -> (rows, info).
+    One retry after 6 s on HTTP 429 (the feed rate-limits bursts); any other
+    non-200 ends the walk and marks it incomplete."""
+    get = get or _plain_get
+    seen, out = set(), []
+    info = {"pages_seen": 0, "complete": True, "stop": "last page", "has_status": True}
+    for page in range(1, max_pages + 1):
+        u = feed_url if page == 1 else f"{feed_url}?page={page}"
+        status, text = get(u)
+        if status == 429:
+            time.sleep(6)
+            status, text = get(u)
+        if status != 200 or is_challenge(status, text):
+            info["complete"], info["stop"] = False, f"page {page} HTTP {status}"
+            break
+        rows, has_status, has_next = parse_feed_table(text)
+        info["pages_seen"] += 1
+        info["has_status"] = info["has_status"] and has_status
+        new = 0
+        for r in rows:
+            key = r["href"].split("?")[0].split("#")[0]
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(r)
+            new += 1
+        if not rows or not new or not has_next:
+            if rows and not new:
+                info["stop"] = f"page {page} added no new rows"
+            break
+        if sleep:
+            time.sleep(sleep)
+    else:
+        info["complete"], info["stop"] = False, f"MAX_PAGES {max_pages}"
+    return out, info
+
+
+def handler_dr_feed_table(url, html, broker_name, fetcher):
+    domain = _bare(urlparse(url).netloc)
+    if domain in FEED_TABLE_SOURCES:
+        feed_urls = [f"https://{domain}/listing_feeds/{f}" for f in FEED_TABLE_SOURCES[domain]]
+    elif domain in FEED_TABLE_PARENTS:
+        m = _FEED_IFRAME_RE.search((html or "").replace("&quot;", '"'))
+        feed_urls = [m.group(0) if m else FEED_TABLE_PARENTS[domain]]
+    else:
+        return None
+    feed_url = " + ".join(feed_urls)
+    feed_host = urlparse(feed_urls[0]).netloc
+    rows, info, seen_keys = [], {"pages_seen": 0, "complete": True, "stop": "last page", "has_status": True}, set()
+    for fu in feed_urls:                      # several feeds of one account: union by listing slug
+        r_, i_ = walk_feed_table(fu)
+        for r in r_:
+            k = r["href"].split("?")[0].split("#")[0]
+            if k not in seen_keys:
+                seen_keys.add(k)
+                rows.append(r)
+        info["pages_seen"] += i_["pages_seen"]
+        info["has_status"] = info["has_status"] and i_["has_status"]
+        if not i_["complete"]:
+            info["complete"], info["stop"] = False, f"{fu}: {i_['stop']}"
+    if not rows:
+        print(f"   DealRelations feed table: no rows from {feed_url} ({info['stop']})")
+        return None
+    if not info["has_status"]:
+        print(f"   DealRelations feed table: {feed_url} has no Status column - sold rows "
+              f"would read as active; not emitting (principle 14)")
+        _w3.SCOPE_LOG.setdefault(domain, []).append((feed_url, "feed table has no Status column"))
+        return None
+    out, for_sale = [], 0
+    for r in rows:
+        st, label = _w3._status(r["status"], domain)
+        if st == "DROP" or not r["title"]:
+            _w3.SCOPE_LOG.setdefault(domain, []).append((r["title"], f"status {r['status']!r}"))
+            continue
+        slug = re.search(r"/listings/([^/?#]+)", urlparse(urljoin(feed_url, r["href"])).path).group(1)
+        row = _w3._mk(url, broker_name, title=clean_title(r["title"], broker_name),
+                      detail_url=f"https://{feed_host}/listings/{slug}",
+                      asking_price=_w3.money(r["price"]), revenue=_w3.money(r["revenue"]),
+                      cash_flow=_w3.money(r["profit"]), description=r["title"])
+        row["source_listing_id"] = slug
+        row["status"] = st
+        if label:
+            row["broker_status_text"] = label
+        if st == "active":
+            for_sale += 1
+        out.append(row)
+    if info["complete"]:
+        # The verdict compares this to every row we emit (sold rows included, as
+        # rv_dealrelations/brgbrokers do), so state the table's row count; the
+        # for-sale figure is in the text.
+        _w3.note_displayed(domain, len(out), f"feed table: {len(rows)} rows over {info['pages_seen']} "
+                           f"page(s), {for_sale} for sale", f"feed {feed_url}")
+    else:
+        _w3.note_displayed(domain, max(for_sale, len(rows)) + 1,
+                           f"feed walk stopped: {info['stop']}; count is an upper bound", f"feed {feed_url}")
+    print(f"   DealRelations feed table: {len(rows)} rows / {for_sale} for sale over "
+          f"{info['pages_seen']} page(s) via {feed_url}; "
+          f"{'COMPLETE' if info['complete'] else 'INCOMPLETE: ' + info['stop']}")
+    return out or None
+
+
+HANDLERS = [("listings-financials1", handler_rv_dealrelations),
+            ("keep me signed in", handler_dr_feed_table),               # bare feed host root = sign-in page
+            ("dealrelations.com/listing_feeds", handler_dr_feed_table)]  # parent page with the feed iframe
 
 
 def install(api_handlers: list) -> None:

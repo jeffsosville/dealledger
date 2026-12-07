@@ -60,7 +60,11 @@ _WITHHELD_ALT = r"""(?:
       | tbd
       | make\s+(?:an\s+)?offer
       | best\s+offer
-      | submit\s+(?:an\s+)?offer
+      | submit\s+(?:an\s+|your\s+)?(?:best\s+)?offers?
+      | call\s+for\s+offers?
+      | (?:seller\s+)?open\s+to\s+(?:all\s+)?offers
+      | auction
+      | pending\s+court\s+approval
       | poa
     )"""
 _WITHHELD = re.compile(r"\b" + _WITHHELD_ALT + r"\b", re.I | re.X)

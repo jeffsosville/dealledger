@@ -3267,6 +3267,14 @@ _THG_LABELS = {"for_sale": "For Sale", "sold": "Sold", "off_market": "Off Market
 #                by Jeff 2026-11-27 for every broker, see listing_status).
 OFF_MARKET_POLICY = "inactive"   # Jeff, 2026-11-27: Off Market is not for sale; label kept verbatim
 
+# paradigmbb.com: price / revenue / cash flow come from the detail page's
+# figure strip (WPRestScraper._detail_strip_financials).
+# appbusinessbrokers.com: its strip is 'Status: For Sale  App Revenue: $N
+# Profit: $N  Price: $N  Request more information'; revenue only in USD (an
+# 'AUD $2,780,928' figure is not read as dollars), Profit is not mapped.
+WP_DETAIL_STRIP_DOMAINS = {"paradigmbb.com", "appbusinessbrokers.com"}
+
+
 class WPRestScraper:
     """
     Generic WordPress REST scraper. Pulls a custom post type from
@@ -3950,12 +3958,73 @@ class WPRestScraper:
         if label is None:
             return {"price": None, "price_not_disclosed": None, "revenue": None, "cash_flow": None}
         block = label.parent
-        for _ in range(3):
+        # Climb three levels as always. Past that, keep climbing (up to 8) only
+        # while the block still holds no digit at all: an Elementor page puts
+        # the "Price:" label and its figure in sibling columns, six levels
+        # apart (appbusinessbrokers.com: the block was just "Price:").
+        for i in range(8):
             up = block.parent
             if up is None or len(up.get_text(" ", strip=True)) > 600:
                 break
             block = up
+            if i >= 2 and re.search(r"\d", block.get_text(" ", strip=True)):
+                break
         return wp_card_financials(block.get_text(" ", strip=True))
+
+    @staticmethod
+    def _detail_strip_financials(html_text: str, fin: Dict) -> Dict:
+        """WP_DETAIL_STRIP_DOMAINS only (paradigmbb.com). The detail page's
+        figure strip reads 'Asking Price: $169,000 Cost Flow: $81,000 Gross
+        Revenue: $281,000 Inventory: ... Business Description'. Three things
+        the generic block read misses: the price is sometimes printed without
+        a '$' ('Asking Price: 69,000'), 'Cost Flow' is the broker's spelling of
+        Cash Flow, and revenue sits one level above the price label. Read only
+        the strip (Asking Price ... Business Description); N/A and blanks stay
+        null. Gross Revenue / Cash Flow are never taken as the price."""
+        soup = BeautifulSoup(html_text or "", "html.parser")
+        for t in soup(["script", "style", "noscript", "nav", "header", "footer"]):
+            t.decompose()
+        text = re.sub(r"\s+", " ", soup.get_text(" ", strip=True))
+        m = re.search(r"Status\s*:(.{0,500}?)Request more information", text, re.I)
+        if m:                                  # appbusinessbrokers.com
+            strip = "Status:" + m.group(1)
+            fin = dict(fin or {})
+            good = lambda n: bool(re.fullmatch(r"\d{1,3}(?:,\d{3})+|\d+", n))
+            rv = re.search(r"Revenue\s*:\s*\$\s*(\d[\d,]*)\b", strip)
+            if rv:
+                fin["revenue"] = wp_money(rv.group(1)) if good(rv.group(1)) else None
+            pr = re.search(r"\bPrice\s*:\s*\$\s*(\d[\d,]*)\b", strip)
+            if pr and not good(pr.group(1)):
+                # malformed figure on the site ("$20,000,0000", "$185,00"):
+                # not a figure - price null, the broker's text kept verbatim
+                fin["price"], fin["price_not_disclosed"] = None, None
+                fin["price_text"] = "$" + pr.group(1)
+            elif pr and not fin.get("price"):
+                fin["price"], fin["price_not_disclosed"] = wp_money(pr.group(1)), False
+            st = re.match(r"Status\s*:\s*(For Sale|Sold|Under Contract|Pending|Sale Pending|"
+                          r"In Escrow|Off Market)\b", strip, re.I)
+            if st:
+                fin["status_text"] = st.group(1)
+            return fin
+        m = re.search(r"Asking Price\s*:(.{0,400}?)(?:Business Description|$)", text, re.I)
+        if not m:
+            return fin
+        strip = "Asking Price:" + m.group(1)
+
+        def grab(label):
+            mm = re.search(label + r"\s*:\s*\$?\s*(\d[\d,]*(?:\.\d+)?)\b(?!\s*%)", strip, re.I)
+            return wp_money(mm.group(1)) if mm else None
+
+        fin = dict(fin or {})
+        price = grab(r"Asking Price")
+        if price and not fin.get("price"):
+            fin["price"], fin["price_not_disclosed"] = price, False
+        for k, lab in (("revenue", r"(?:Gross\s+)?Revenues?"),
+                       ("cash_flow", r"(?:Cost|Cash)\s+Flow")):
+            v = grab(lab)
+            if v and not fin.get(k):
+                fin[k] = v
+        return fin
 
     def _enrich_financials(self, listings, verbose=True):
         """Follow each ACTIVE listing's detail page for price / revenue / cash
@@ -3970,6 +4039,8 @@ class WPRestScraper:
             try:
                 r = self.session.get(rec["listing_url"], timeout=20)
                 fin = self._detail_financials(r.text if r.status_code == 200 else "")
+                if self.domain.removeprefix("www.") in WP_DETAIL_STRIP_DOMAINS and r.status_code == 200:
+                    fin = self._detail_strip_financials(r.text, fin)
             except Exception:
                 fin, failed = None, failed + 1
             if fin:
@@ -3979,6 +4050,17 @@ class WPRestScraper:
                 elif fin["price_not_disclosed"]:
                     rec["price_not_disclosed"] = True
                     rec["price_text"] = fin["price_text"]
+                elif fin.get("price_text"):          # malformed figure, verbatim
+                    rec["price_text"] = fin["price_text"]
+                if fin.get("status_text"):
+                    # the broker's own status line (listing_status rules):
+                    # Sold -> sold, Under Contract/Pending -> active + label,
+                    # Off Market -> inactive; For Sale -> active, no label
+                    hit = wp_status(fin["status_text"])
+                    if hit and hit[0] in ("sold", "active", "inactive"):
+                        rec["status"] = hit[0]
+                        rec["status_source"] = "detail:status"
+                        rec["broker_status_text"] = fin["status_text"] if hit[1] else None
                 for k in ("revenue", "cash_flow"):
                     if not rec.get(k) and fin[k]:
                         rec[k] = fin[k]

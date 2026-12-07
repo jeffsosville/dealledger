@@ -66,12 +66,18 @@ HIGH_RATIO = 1.10
 # recorded and reported, and the absence rule should ignore a crawl it flags
 # (count_complete = false), but it does not by itself close a crawl 'partial'.
 COUNTED_MARKS_PARTIAL = False
+# V6 stop reasons that end the crawl before the list does (not "single_page",
+# "no_next", "repeat_*": those are the list's own end).
+EARLY_STOPS = ("sold_only", "max_pages", "time_budget", "card_ceiling", "fetch_error")
 # Counts outside this range are not believable as an index size.
 MIN_COUNT, MAX_COUNT = 1, 20000
 
 _NUM = r"(\d{1,3}(?:,\d{3})+|\d{1,5})"
 _NOUN = (r"(?:items?|results?|(?:business\s+)?listings?(?:\s+selected)?|businesses(?:\s+for\s+sale)?|"
          r"properties|opportunities|routes?|practices|matches)")
+# "2 Listing ID: 001070": the noun is a field label of the next card, not a
+# count (cbb-tristate.com GeoDirectory cards, 2026-12-06).
+_FIELD_LABEL_AFTER = re.compile(r"^\s*(?:ids?\b|no\.|number\b|#)", re.I)
 # Words after a count that make it a track-record claim, not an inventory.
 _NOT_INVENTORY = re.compile(
     r"^\s*(?:\w+\s+){0,2}?(?:sold|closed|completed|transactions?|since|years?|"
@@ -301,6 +307,8 @@ def _candidates(page_html: str) -> tuple[list[tuple[str, list]], str, dict]:
         after = flat[m.end():m.end() + 30]
         if _BEFORE_NOT_INVENTORY.search(before) or _NOT_INVENTORY.match(after):
             continue
+        if _FIELD_LABEL_AFTER.match(after):
+            continue
         if re.search(r"\$\s*$|#\s*$", before) or _TRACK_RECORD_BEFORE.search(before):
             continue
         if _NOT_A_COUNT_BEFORE.search(before):
@@ -335,7 +343,8 @@ def _choose(levels, other_note, other, signal=None) -> tuple[dict | None, str | 
             ctx and f"context: ...{ctx.strip()}...",
             other_note and f"sections: {other_note}",
             alts and "other counts: " + ",".join(map(str, alts))) if x)
-        r = {"count": n, "source": "stated", "text": text[:200], "note": note}
+        r = {"count": n, "source": "stated", "text": text[:200], "note": note,
+             "level": level}
         if level == "section":
             uc = other.get("under_contract")
             # Only beside a status section ("For Sale", "Available", "Active"):
@@ -394,6 +403,10 @@ def count_cards(page_html: str) -> dict | None:
     return {"count": n, "family": fam}
 
 
+_ROW_STATUS = (r"(?is)<t[dh]\b[^>]*>\s*(?:<[^>]+>\s*)*(?:Active|New|Under\s+LOI|Under\s+Contract|"
+               r"In\s+Escrow|Pending|Sold|Available|For\s+Sale)\b")
+
+
 def _priced_table_rows(page_html: str) -> int:
     """Rows carrying a $ amount in the largest such table (route brokers
     list one listing per <tr>: commercialroutesforsale.com RouteList.aspx)."""
@@ -401,7 +414,15 @@ def _priced_table_rows(page_html: str) -> int:
     body = re.sub(r"(?is)<(script|style)\b[^>]*>.*?</\1>", " ", page_html)
     for tbl in re.findall(r"(?is)<table\b.*?</table>", body):
         rows = re.findall(r"(?is)<tr\b.*?(?=<tr\b|</table>)", tbl)
-        best = max(best, sum(1 for r in rows if re.search(r"\$\s?\d", r)))
+        priced = sum(1 for r in rows if re.search(r"\$\s?\d", r))
+        # A listing table with a Status + Title header (DealRelations feeds:
+        # loyaltybusinessbrokers.com, roibusinessbrokers.com) has rows with no
+        # price shown; count the rows that carry a status cell too, or a page
+        # of mostly unpriced rows is under-counted (loyalty page 3: 3 of 8).
+        if rows and re.search(r"(?is)\bStatus\b.*\b(?:Title|Name|Business)\b", rows[0]):
+            statused = sum(1 for r in rows[1:] if re.search(_ROW_STATUS, r))
+            priced = max(priced, statused)
+        best = max(best, priced)
     return best
 
 
@@ -416,6 +437,76 @@ def has_pager(page_html: str) -> bool:
     body = re.sub(r"(?is)<(script|style)\b[^>]*>.*?</\1>|<head\b.*?</head>", " ",
                   page_html or "")
     return bool(_PAGER_MARKUP.search(body))
+
+
+# ── status-facet totals (round 2, 2026-12-06) ───────────────────────────────
+# A search page with a Status filter (lbaweb.com `status=available`,
+# greenlifebusiness.com `status[]=for-sale`) shows its own "Showing 5 Results
+# Out Of 193" / "100 Results Found" when filtered. Summing the for-sale and
+# pending/escrow filters gives the broker's for-sale count even when the
+# unfiltered total ("Out Of 601") is mostly sold.
+_FACET_FORSALE = re.compile(
+    r"^(?:for[\s_-]*sale|available|active|current|pending|in[\s_-]*escrow|"
+    r"under[\s_-]*(?:contract|loi|offer)|sale[\s_-]*pending)$", re.I)
+_FACET_SOLD = re.compile(r"^(?:sold|closed)$", re.I)
+_FACET_TOTAL = (
+    re.compile(r"\bOut\s+Of\s+" + _NUM + r"\b", re.I),
+    re.compile(r"\b" + _NUM + r"\s+(?:Results?|Listings?|Businesses)\s+Found\b", re.I),
+    re.compile(r"\bShowing\s+\d[\d,]*\s*(?:-|\u2013|to)\s*\d[\d,]*\s+of\s+" + _NUM + r"\b", re.I),
+)
+
+
+def status_facet(page_html: str, base_url: str = "") -> list[tuple[str, str]]:
+    """[(label, url)] for the for-sale options of a GET search form's Status
+    <select>, or [] when the page has none or has no sold option (the sold
+    option is the evidence that the select is a listing-status filter)."""
+    from urllib.parse import urljoin, quote
+    try:
+        from bs4 import BeautifulSoup
+        soup = BeautifulSoup(page_html or "", "html.parser")
+        for sel in soup.find_all("select"):
+            name = (sel.get("name") or "").strip()
+            if not re.fullmatch(r"status(?:es)?(?:\[\])?", name, re.I):
+                continue
+            form = sel.find_parent("form")
+            if form is not None and (form.get("method") or "get").lower() != "get":
+                continue
+            opts = [((o.get("value") or "").strip(), o.get_text(" ", strip=True))
+                    for o in sel.find_all("option")]
+            opts = [(v, t) for v, t in opts if v]
+            if not any(_FACET_SOLD.match(v) or _FACET_SOLD.match(t) for v, t in opts):
+                continue
+            action = urljoin(base_url, (form.get("action") if form is not None else "") or base_url)
+            out = []
+            for v, t in opts:
+                if _FACET_FORSALE.match(v) or _FACET_FORSALE.match(t):
+                    out.append((t or v, f"{action}{'&' if '?' in action else '?'}"
+                                        f"{quote(name, safe='')}={quote(v, safe='')}"))
+            if out:
+                return out
+    except Exception:
+        pass
+    return []
+
+
+def filtered_total(page_html: str) -> int | None:
+    """The total a filtered results page states ("Out Of 193", "33 Results
+    Found"). 0 only from an explicit "0 Results Found". None = not stated."""
+    try:
+        flat, _ = _texts(page_html)
+        for rx in _FACET_TOTAL:
+            m = rx.search(flat)
+            if m:
+                n = _int(m.group(1))
+                return 0 if n is None and m.group(1) in ("0", "00") else n
+        # An empty filter ("Not Found" / "No results" and not one card).
+        if re.search(r"\b(?:Not\s+Found|No\s+(?:results?|listings?|businesses)\b)", flat, re.I) \
+                and not count_cards(page_html) and not link_signal(page_html):
+            return 0
+    except Exception:
+        pass
+    return None
+
 
 
 class DisplayedCountTracker:
@@ -441,10 +532,26 @@ class DisplayedCountTracker:
         self.card_total = 0          # distinct-page sum of count_cards()
         self.dropped: str | None = None  # why a weak stated count was rejected
         self.paged = False           # any fed page had a pager / load-more
+        # Sold cards the crawler saw on the pages fed (for-sale-only rule,
+        # 2026-12-06): a total that may include them is not the broker's
+        # for-sale count, and our own card count must leave them out.
+        self.sold_total = 0
+        self.counted_forsale = 0     # per-card label count minus sold cards
+        self.dropped_total: str | None = None   # why a stated total was not used
+        self.facet: dict | None = None  # for-sale total from the Status filter
+        self.early_stop: str | None = None  # crawl ended before the list did
+        self.guard_note: str | None = None  # why a counted figure was withheld
+        self.card_active = 0         # active cards, from per-card statuses
+        self.card_active_pages = 0
+        self.sold_section = False    # page has its own "Sold ..." heading beside a for-sale one
 
-    def add_page(self, page_html: str, count: bool = True) -> None:
+    def add_page(self, page_html: str, count: bool = True, sold: int = 0,
+                 active: int | None = None) -> None:
         """count=False: look for a stated count only (a page that will be
-        fed again, e.g. V6's first fetch before a Playwright re-render)."""
+        fed again, e.g. V6's first fetch before a Playwright re-render).
+        sold: cards on this page the crawler classified sold/closed. The
+        displayed count is for-sale (Available + Pending / Under Contract /
+        In Escrow) only, so these come out of the counted figure."""
         try:
             if not page_html:
                 return
@@ -463,9 +570,23 @@ class DisplayedCountTracker:
             self.link_total += link_signal(page_html)
             self.paged = self.paged or has_pager(page_html)
             c = count_cards(page_html)
+            self.sold_total += max(int(sold or 0), 0)
+            if active is not None and count:
+                # the caller read each card's status (a layout flagged
+                # count_from_cards): the active cards ARE the for-sale count
+                self.card_active += max(int(active), 0)
+                self.card_active_pages += 1
+            if not self.sold_section:
+                hs = [re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", x))).strip()
+                      for x in re.findall(r"(?is)<h[1-4][^>]*>(.*?)</h[1-4]>", page_html)]
+                self.sold_section = (
+                    any(re.match(r"(?:sold|closed)\b", x, re.I) for x in hs)
+                    and any(re.match(r"(?:available|for\s+sale|pending|active)\b", x, re.I)
+                            for x in hs))
             if c:
                 self.card_total += c["count"]
                 self.counted += c["count"]
+                self.counted_forsale += max(c["count"] - max(int(sold or 0), 0), 0)
                 self.counted_pages += 1
                 self.families.add(c["family"])
         except Exception:            # never break a crawl over a count
@@ -490,6 +611,30 @@ class DisplayedCountTracker:
         except Exception:
             return False
 
+    def set_facet(self, count: int, note: str) -> None:
+        """The broker's own for-sale total, read from its Status-filtered
+        result pages (see status_facet / filtered_total)."""
+        self.facet = {"count": int(count), "source": "stated", "text": None,
+                      "note": note, "level": "facet"}
+
+    def note_stop(self, reason: str | None) -> None:
+        """Record why the page loop ended. Only stops that cut the list short
+        matter: see EARLY_STOPS."""
+        if reason and reason.startswith(EARLY_STOPS):
+            if reason.startswith("sold_only") and self.sold_section:
+                # the page has separate Available / Pending / Sold sections and
+                # the pager belongs to the Sold one (therouteexchange.com): the
+                # for-sale cards were all on page 1, nothing was cut off.
+                return
+            self.early_stop = reason
+
+    def compare_excludes_sold(self) -> bool:
+        """True when result() is a for-sale-only figure read from the index
+        pages (sold cards were seen): the caller must compare it against its
+        active listings, not all emitted rows. A handler-fed count
+        (feed_displayed) is not touched: it counts what it emitted."""
+        return bool(self.facet or self.card_active_pages or (self.sold_total and (self._cands is not None or self.counted_pages)))
+
     def result(self, seen: int | None = None) -> dict | None:
         """seen: listings the crawl emitted, as one more plausibility signal."""
         if self._cands is not None:
@@ -498,6 +643,19 @@ class DisplayedCountTracker:
                 self.stated, self.dropped = _choose(*self._cands, signal)
             except Exception:        # never break a crawl over a count
                 pass
+        self.dropped_total = None
+        if self.stated and self.sold_total and self._cands is not None:
+            # The page lists sold cards. Only a sectioned "For Sale (N)" count
+            # is for-sale-only; "N Results" / "Showing N" / "1-12 of N" may
+            # include them (lbaweb.com: "Out Of 601" is mostly sold). Do not
+            # compare against it: count the for-sale cards instead.
+            if self.stated.get("level") != "section":
+                self.dropped_total = (f"stated {self.stated['count']} "
+                                      f"('{self.stated.get('text')}') not used: page lists "
+                                      f"{self.sold_total} sold/off-market card(s), total may include them")
+                self.stated = None
+        if self.facet:
+            return dict(self.facet)
         if self.stated and self._overstated_single_page(seen):
             n = self.card_total
             return {"count": n, "source": "counted", "text": None,
@@ -505,10 +663,27 @@ class DisplayedCountTracker:
                             f"but {n} cards on one unpaginated page; counted"}
         if self.stated:
             return dict(self.stated)
+        self.guard_note = None
+        if self.card_active_pages and not self.early_stop:
+            return {"count": self.card_active, "source": "counted", "text": None,
+                    "note": f"active cards by per-card status over {self.card_active_pages} page(s); "
+                            f"{self.sold_total} sold/non-active card(s) excluded"}
+        if self.counted_pages and self.early_stop:
+            # A figure we counted from the pages we crawled can only ever
+            # equal what we crawled: after an early stop (sold-archive stop,
+            # page cap, budget, fetch error) it would read COMPLETE and hide
+            # the truncation (principle 17). Withhold it: UNKNOWN, with a note.
+            self.guard_note = (f"counted figure withheld: crawl stopped early "
+                               f"({self.early_stop}), a count of the cards we "
+                               f"crawled cannot show completeness")
+            return None
         if self.counted_pages:
-            return {"count": self.counted, "source": "counted", "text": None,
+            n = self.counted_forsale if self.sold_total else self.counted
+            return {"count": n, "source": "counted", "text": None,
                     "note": "; ".join(x for x in (
+                        self.dropped_total,
                         self.dropped,
+                        self.sold_total and f"{self.sold_total} sold/non-active card(s) excluded",
                         f"{'+'.join(sorted(self.families))} over "
                         f"{self.counted_pages} page(s)") if x)}
         return None
@@ -517,7 +692,13 @@ class DisplayedCountTracker:
 def count_verdict(seen: int | None, displayed: int | None,
                   low: float = LOW_RATIO, high: float = HIGH_RATIO) -> bool | None:
     """True = complete, False = incomplete, None = no displayed count."""
-    if displayed is None or seen is None or displayed < MIN_COUNT:
+    if displayed is None or seen is None or displayed < 0:
+        return None
+    if displayed == 0:
+        # 0 only arrives from "every card we read was sold": complete iff we
+        # kept no for-sale row either.
+        return seen == 0
+    if displayed < MIN_COUNT:
         return None
     return low * displayed <= seen <= high * displayed
 

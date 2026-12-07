@@ -1,0 +1,6 @@
+Listing #,Status,Location,Price,Accounts,Average Age,Screened In,Auto Vacs,Salt Systems,Income,Monthly Billing
+string,string,string,string,string,string,string,string,string,string,string
+FL1914,For Sale,"Orange Park, Fruit Cove","$60,000",29 Res,3 years,NA,14%,28%,"$50,700 - $53,600","$5,000"
+FL2012,Pending,"Boynton Beach, Delray Beach","$65,664",37 Res,5+ years,14%,24%,22%,"$61,848 - $67,048","$5,472"
+FL1542 ,SOLD!,Central Florida,"$6,380,071",3400 Res,10+ years,95%,38%,85%,TBD,"$410,417"
+,,,,,,,,,,

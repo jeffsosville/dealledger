@@ -101,9 +101,11 @@ except Exception:
 # Per-broker crawl_run logging. Imported after load_dotenv() above; the module
 # reads SUPABASE_* at call time rather than import time, so ordering here is
 # not load-bearing either way.
-from crawl_run_log import start_run, finish_run
+from crawl_run_log import (start_run, finish_run, record_domain_runs,
+                           domain_counts_excluding)
 # Broker's own displayed count per crawl (2026-11-11). Pure module, no I/O.
-from displayed_count import DisplayedCountTracker, verdict_label
+from displayed_count import (DisplayedCountTracker, verdict_label,
+                             status_facet, filtered_total)
 # Single-vertical brokers (car wash only / gas station only): one rule shared
 # with run_specialized.upsert_listings (principle 15). T1 2026-11-20, proposed.
 from broker_vertical import broker_default_vertical
@@ -174,6 +176,46 @@ def license_only_title(title, domain=None):
     return bool(_LICENSE_ONLY_TITLE.search(t)) and not _LICENSE_OPERATING_TITLE.search(t)
 
 
+# greenlifebusiness.com (Jeff 2026-12-06): land-only, domain-name sales and
+# non-US listings are not businesses for sale in scope - out, like licence-only.
+# Title / category based, per-domain; the reason is logged with a count. Kept on
+# purpose: a title that also describes an operation (farm, canopy, facility,
+# dispensary...) is never "land"; "Real Estate Value Only ... Licenses Included"
+# (#2013), the Berkeley newly issued licence + built-out store (#2037) and the
+# pre-ICO operational store (#2104) do not match any trigger.
+_GL_LAND_TITLE = re.compile(r"\bparcels?\s+of\s+land\b|\blots?\s+of\s+land\b|\bvacant\s+land\b", re.I)
+_GL_ACRE_LEAD = re.compile(r"^\s*[\d.,]+[\s-]*acres?\b", re.I)
+_GL_LAND_ONLY_WORDS = re.compile(r"\b(?:property|real\s+estate|green\s*zone|parcel|land)\b", re.I)
+_GL_OPERATING = re.compile(
+    r"\boperational\b|\boperating\b|\bturn[\s-]?key\b|\bestablished\b|\bfarm\b|\bcanopy\b|\bsq\.?\s?ft\b"
+    r"|\bdispensar(?:y|ies)\b|\bfacility\b|\bbuilding\b|\bgreenhouse\b|\brevenues?\b|\bsales\b"
+    r"|\bebitda\b|\bincome\b|\bbusiness\b|\bstore\b|\bwater\s+rights\b", re.I)
+_GL_DOMAIN_TITLE = re.compile(r"\bdomain\s+names?\b|\bpremium\s+domains?\b|\b[a-z0-9-]+\.(?:com|net|org|io)\b", re.I)
+_GL_NON_US = {"canada", "mexico", "united kingdom", "uk", "australia", "jamaica", "thailand",
+              "germany", "colombia", "israel", "spain", "portugal", "netherlands"}
+
+
+def greenlife_out_of_scope(title, element, domain=None):
+    """Reason string when a greenlifebusiness.com card is land-only, a domain-name
+    sale or outside the US; None otherwise (and for every other domain)."""
+    if (domain or "").lower().removeprefix("www.") not in LICENSE_ONLY_DROP_DOMAINS:
+        return None
+    t = title or ""
+    cats = " ".join(li.get_text(" ", strip=True) for li in element.select("li.h-type")) if element is not None else ""
+    loc = " ".join(li.get_text(" ", strip=True) for li in element.select("li.h-location-1")) if element is not None else ""
+    if re.fullmatch(r"\s*domains?\s*", cats, re.I) or _GL_DOMAIN_TITLE.search(t):
+        return "domain name"
+    land = bool(_GL_LAND_TITLE.search(t)) or (bool(_GL_ACRE_LEAD.match(t)) and bool(_GL_LAND_ONLY_WORDS.search(t)))
+    if land and not _GL_OPERATING.search(t):
+        return "land only"
+    country = re.sub(r"\s*location\s*$", "", loc, flags=re.I).strip().lower()
+    m = re.search(r",\s*([A-Za-z .]+?)\)\s*(?:#\d+)?\s*$", t)
+    tail = m.group(1).strip().lower() if m else ""
+    if country in _GL_NON_US or tail in _GL_NON_US:
+        return "outside US (" + (country if country in _GL_NON_US else tail) + ")"
+    return None
+
+
 def _title_rule_vertical(title):
     if _LICENSE_ONLY.search(title or "") and not _LICENSE_WITH_BUSINESS.search(title or ""):
         return "other"
@@ -240,7 +282,20 @@ IMPERSONATE, IMPERSONATE_SOURCE = _resolve_impersonate(_IMPERSONATE_ENV)
 
 # Per-domain pin when the default regresses a specific broker (bare host →
 # curl_cffi target). Empty on 2026-11-12: no regression in the check set.
-IMPERSONATE_DOMAIN_OVERRIDES = {}
+IMPERSONATE_DOMAIN_OVERRIDES = {
+    # 2026-12-06 (apd-d): nginx 403s chrome145 (1762-byte page, direct AND via
+    # proxy) but serves chrome150 200 -- a fingerprint block, not an IP block.
+    "brookspointe.com": "chrome150",
+    "ibfadvisors.com": "chrome150",
+    "brinzeyoryan.com": "chrome150",
+}
+# 2026-12-06 (frozen job): nginx 403s the chrome145 fingerprint on these two
+# (1,762-byte 403, direct), chrome150 returns the full page. Added via .update()
+# so it does not collide with other jobs' edits of the literal above.
+IMPERSONATE_DOMAIN_OVERRIDES.update({
+    "accountingfirmsold.com": "chrome150",
+    "lakecountryadvisors.com": "chrome150",
+})
 
 
 def fingerprint_banner():
@@ -429,6 +484,10 @@ CRE_LEASE_DOMAINS = {
     # bug to fix — each row has a distinct ListingId (real property listings),
     # just none of them are businesses. 450 rows in listings_direct as of
     # 2026-09-08, all from the 2026-09-02 discovery sweep.
+    # 2026-12-06: broker_sources (Dec 3) says "Unblocked ... verified by Sanny" and
+    # stage 3, but the live page (static-grid1.php) is still MLS property listings
+    # (Active Commercial Lease / Sale) and V6 reads 0 from it (NO_PATTERN). Kept
+    # blocked pending Jeff; see apd-a-notes.md.
     "jhcallahan.com",
 }
 
@@ -690,6 +749,11 @@ def _title_from_slug(element, base_url=""):
         if not href or href.startswith("#"):
             continue
         low = href.lower()
+        # mailto:/tel:/javascript: are never a detail page: accountingfirmsold's
+        # "Request Info" mailto came first in every row and its address became
+        # the title ("Jeffrey@Accountingfirmsold" x94, 2026-12-06).
+        if low.startswith(("mailto:", "tel:", "javascript:")):
+            continue
         # Prefer hrefs that look like a listing detail page.
         if hrefs.index(href) > 0 and not any(tok in low for tok in _DETAIL_HREF_TOKENS):
             continue
@@ -1128,6 +1192,9 @@ _TM_TEMPORARILY = re.compile(r"^temporarily[\s-]+", re.I)
 # True = extend the any-case rule to every broker (27 rows at 5 brokers on
 # the 2026-11-11 snapshot, j3-v6status-measure.csv) - an owner decision.
 ANYCASE_SOLD_MARKERS = False
+# chiscagroup.com: "Sold:", "sold:", "SOLD", "Sold Adorable ..." are the broker's
+# own markers on its index titles (2026-12-06).
+ANYCASE_SOLD_MARKER_DOMAINS = {"chiscagroup.com"}
 # A "title" that is only a status phrase plus a generic word is a section
 # heading scraped as a card ("Under Contract Listings", "OFF-Market Listing"),
 # not a listing: it keeps today's status rather than becoming active.
@@ -1135,6 +1202,13 @@ _TM_HEADING_RESIDUE = {"", "listing", "listings", "business", "businesses", "dea
 # "Sold With Real Estate", "Sold As-Is" are descriptions, not markers (same
 # spare as junk_filter.is_sold_or_pending)
 _TM_SPARE = re.compile(r"\bsold\s+(?:with|as[\s-]?is)\b", re.I)
+# preferredbrokers.com (2026-12-06): the broker ends a sold post's title with a
+# bare "Sold" and no separator ("Plumbing Service Business Sold") while the
+# body's template line still says "Status: For Sale." The title is the broker's
+# current word for it. Opt-in per domain: elsewhere "... Sold" is not a marker
+# (decision 11).
+BARE_TRAILING_SOLD_DOMAINS = {"preferredbrokers.com"}
+_TM_BARE_TRAIL_SOLD_RE = re.compile(r"[A-Za-z0-9)]\s+(sold)[\s.!]*$", re.I)
 
 
 def _tm_lookup(phrase, domain):
@@ -1187,9 +1261,15 @@ def title_status(title, domain=None):
         hits.append(_tm_lookup(m.group(1), domain))
     if _TM_CAPS_SOLD_RE.search(t):
         hits.append(("sold", "SOLD"))
+    _bare = (domain or "").lower().removeprefix("www.") in BARE_TRAILING_SOLD_DOMAINS
+    if _bare:
+        m = _TM_BARE_TRAIL_SOLD_RE.search(t)
+        if m:
+            hits.append(("sold", m.group(1)))
     hits = [h for h in hits if _tm_keep(h)]
-    if not (ANYCASE_SOLD_MARKERS or is_sold_or_pending(t)
-            or (domain or "").lower().removeprefix("www.") in TITLE_STATUS_MARKER_DOMAINS):
+    if not (ANYCASE_SOLD_MARKERS or is_sold_or_pending(t) or _bare
+            or (domain or "").lower().removeprefix("www.") in TITLE_STATUS_MARKER_DOMAINS
+            or (domain or "").lower().removeprefix("www.") in ANYCASE_SOLD_MARKER_DOMAINS):
         hits = [h for h in hits if h[0] != "sold"]           # decision 11
     if not hits:
         return None
@@ -1657,6 +1737,14 @@ def _in_site_chrome(element) -> bool:
     return False
 
 
+def _min_card_text_len(element) -> int:
+    """Shortest card text that can be a listing: 20 chars, or 8 for a
+    multi-column table row (see is_listing_element)."""
+    if element.name == "tr" and len(element.find_all("td", recursive=False)) >= 3:
+        return 8
+    return 20
+
+
 def is_listing_element(element, base_url=""):
     """
     A container element counts as a listing only if it has a real title AND
@@ -1667,7 +1755,12 @@ def is_listing_element(element, base_url=""):
     and listings do not.
     """
     text = element.get_text(" ", strip=True)
-    if len(text) < 20:
+    # A multi-column table row ("Active | Sew Bridal | | |") has a short
+    # text once its price cells are empty: loyaltybusinessbrokers' DealRelations
+    # feed lost "Massage Spa", "architecture" and "Sew Bridal" to this
+    # floor (16-17 chars incl. the status cell). Rows keep the detail-link
+    # requirement below; only the length floor drops for them.
+    if len(text) < _min_card_text_len(element):
         return False
     # A table's header row (<th> cells only) is never a listing - kendall's
     # header links its column sorts (?sort=view_status), which read as detail
@@ -1688,7 +1781,10 @@ def is_listing_element(element, base_url=""):
     title = best_card_title(element, base_url)
     if not title or is_junk_listing(title):
         return False
-    if _NAV_WORDS.search(title):
+    # A menu item is short; a 100+ char "title" is a description sentence that
+    # happens to contain "expand" ("expand service opportunities") - 13 of
+    # accountingfirmsold's real rows were dropped on it (2026-12-06).
+    if _NAV_WORDS.search(title) and len(title) <= 80:
         return False
 
     has_price = any(v >= 1_000 for v in parse_all_prices(text))
@@ -1828,6 +1924,12 @@ ID_KEY_RULES = {
     # /listing/?listing=<number>-<title>; a retitle made a new url and a new id.
     "number1businessbroker.com": (re.compile(r"[?&]listing=(\d+)"),
                                   "https://number1businessbroker.com/listing/?listing={}"),
+    # smithpro-id: agentimage IDX widget links /listings/<slug>/<n>/<token>:
+    # <n> is the card's position on the grid and <token> is a per-page-load
+    # string (avhL, 0XKv, ...), so all 12 listings got 12 new ids every crawl
+    # (144 active rows for 12 listings by 2026-12-06). The slug is the identity.
+    "thesmithpro.com": (re.compile(r"/listings/([^/?#]+)/\d+/[^/?#]+/?(?:[?#]|$)"),
+                        "https://thesmithpro.com/listings/{}"),
     # rv-cards-b: the stored link carried ?back=..dl_page=N.. (position on the
     # grid). The key is the page's slug, in the exact form the ids minted on
     # 2026-09-20..23 were hashed from (12 of the 14 held rows reproduce), so
@@ -2079,7 +2181,8 @@ def no_link_identity(base_url, title, city=None, state=None, text=None) -> dict 
         url = broker_ref_url(base_url, ref)
         return {"id": stable_listing_id(title, url, base_url, netloc),
                 "ref": synthetic_slug(ref)}
-    if not synthetic_urls_enabled(netloc):
+    # A CARD_LAYOUT_DOMAINS "no_link" broker is gated in by its layout.
+    if not (synthetic_urls_enabled(netloc) or (card_layout(netloc) or {}).get("no_link")):
         return None
     loc = synthetic_slug(city, state)
     if not loc:
@@ -2208,6 +2311,21 @@ def drop_nolink_fallback_cards(cards: list[dict], index_url: str) -> dict:
 # www and detail pages carry rel=canonical https://www.calhouncompanies.com/...;
 # the DB held 36 bare + 11 www URLs for the same inventory (2026-11-11).
 CANONICAL_HOSTS = {"calhouncompanies.com": "www.calhouncompanies.com"}
+
+
+# broker_domain key per broker: the registry / crawl_run key, whatever host
+# the page being read was fetched on. stumpfandcompany.com's bare index page
+# links page 2+ on www, so page-1 cards were stored under the bare key and
+# page-2 cards under www (4 + 2 rows, 2026-12-06). Ids hash the listing URL
+# (already www, host-independent) so they never split; only the key did.
+# Opt-in: a general strip of www would re-key every broker registered as www.
+BROKER_DOMAIN_KEYS = {"stumpfandcompany.com": "stumpfandcompany.com"}
+
+
+def broker_domain_of(base_url: str) -> str:
+    n = urlparse(base_url).netloc
+    b = n.lower()
+    return BROKER_DOMAIN_KEYS.get(b[4:] if b.startswith("www.") else b, n)
 
 
 def canonical_host(netloc: str) -> str:
@@ -2363,6 +2481,9 @@ CARD_LAYOUT_DOMAINS = {
                    "cash_flow": ".pdb-field-gross_annual_income .pdb-field-data"},
         "status": ".pdb-field-status .pdb-field-data",
         "title": "slug",
+        # displayed count = active cards by their Status field (Avail + Pending),
+        # not price labels (31 labels for 30 for-sale cards)
+        "count_from_cards": True,
     },
     # practiceconcepts.com (BusinessBroker.net "will_paginate" site, 2026-11-12):
     # detection picked the figures cell (Revenue / State / Reference) of each
@@ -2451,6 +2572,162 @@ CARD_LAYOUT_DOMAINS = {
         "bare_numbers": True,
         "title": "td:nth-of-type(1) a",
     },
+    # chiscagroup.com (2026-12-06): WordPress category page, one <article.post> per
+    # post: h5 > a.post-title (title carries the price and any SOLD / OFF Market
+    # label), a category chip /category/businesses-for-sale/ BEFORE the "Read More"
+    # link. "/businesses-for-sale/" in _DETAIL_HREF_TOKENS made the chip the card's
+    # URL, so 66 cards shared one URL and dedupe left 3 listings. Link = the title
+    # anchor; price = the "$X" in the title only (never the excerpt's figures);
+    # skip the Investments category (solicitations), buyer-wanted ads and
+    # property-only cards. Status label is stripped from the stored title.
+    "chiscagroup.com": {
+        "card": "article.post",
+        "title": "a.post-title",
+        "link": "a.post-title",
+        "fields": {"asking_price": "a.post-title"},
+        "skip": ("span.category-link", r"Investments"),
+        "skip_title": (r"^\s*(?:off[\s-]*market\s*:\s*)?looking to buy\b",
+                       r"\bcommercial property for sale\b"),
+        "strip_status_label": True,
+        # displayed count = active cards by per-card status, not the page's
+        # price labels (45 of 64 cards carry one)
+        "count_from_cards": True,
+    },
+    # sdbiz.com (2026-12-06): Duda (Wix-style) photo gallery, 56 cards on one page
+    # in rows of three. Detection picked div.photogallery-row (the ROW, 19 of
+    # them), so 37 listings were never read. Card = div.thumbnailInnerWrapper:
+    # h3.caption-title, "Asking price: $X" in .caption-text, the card's own
+    # /business-listing-page/<slug> link on a.caption-button (the image link is
+    # a second anchor to the same page). The detail pages are JS-rendered: their
+    # <title>/<h1> is the site shell "SD Business Advisors | ...", so the card
+    # title is authoritative and the detail page never replaces it. Not
+    # businesses for sale: a patent, a partnership/licensed-architect seat, and
+    # the DTC e-commerce brand (digital; conductor's scope call, 2026-12-06).
+    "sdbiz.com": {
+        "card": "div.thumbnailInnerWrapper",
+        "title": "h3.caption-title",
+        "link": "a.caption-button",
+        "fields": {"asking_price": ".caption-text"},
+        # cash flow = the card image's own alt ("EBITDA: $872,707", "Adjusted EBITDA: ...",
+        # "Adjusted net income: ..."); revenue = the detail page's own "Revenue: $X" label
+        # (read after "Asking price:" so body prose can't match). The generic largest-$
+        # guess had stored other cards' prices as revenue / cash flow.
+        "alt_labels": {"cash_flow": r"(?:adjusted\s+)?(?:ebitda|net income)\s*:\s*\$\s*([\d,]+)"},
+        "detail_labels": {"revenue": r"\brevenue\s*:\s*\$\s*([\d,]+)"},
+        "skip_title": (r"^\s*patent for sale\b",
+                       r"\bseeking ca licensed architect\b",
+                       r"\bdtc e-?commerce\b"),
+        "count_from_cards": True,
+    },
+    # greenlifebusiness.com (2026-12-06): Houzez cards. The asking price is the
+    # card's own <li class="item-price"> (a "$600,000", or words: "Call For
+    # Offers Jan 22nd", "Seller Open To Offers", "For Lease"). The labelled
+    # figures below the title ("$3,170,000 Gross Revenue", "Capital Invested",
+    # "Down Payment Required") were being read as the price by the largest-$
+    # rule (most active rows wrong). Price from li.item-price only; a card whose
+    # price element has no figure is "not disclosed" (price_text, verbatim);
+    # "For Lease" there is not a listing (dropped). Revenue = the card's own
+    # Gross Revenue item; the card carries no cash-flow figure.
+    "greenlifebusiness.com": {
+        "fields": {"asking_price": "li.item-price",
+                   "revenue": "li.h-gross-revenue"},
+        "price_text": "li.item-price",
+    },
+    # frontierba.com (2026-12-06): static site, one <a class="lcard"> per public
+    # listing inside div.lgrid (1 on 2026-12-06; most inventory is off-market).
+    # The cached selector div.inner is every page SECTION wrapper, so the page
+    # heading ("A business for sale, in confidence."), the "Let's talk" CTA and
+    # the "businesses we've sold" link all became listings (3 rows for 1).
+    # Badge (Available / Pending / Sold) is the status.
+    "frontierba.com": {
+        "card": "a.lcard",
+        "title": ".lc-body h3",
+        "fields": {"asking_price": ".lc-price"},
+        "status": ".lc-badge",
+    },
+    # stlbroker.net (A&M Realty, Houzez theme, 2026-12-06): /status/for-sale/ says
+    # "27 Properties" (10 + 10 + 7 over three pages). Each page also carries a
+    # five-card Featured sidebar (item-listing-wrap WITHOUT hz-item-gallery-js)
+    # that repeats on every page, and the cached div.item-header read only 19
+    # distinct cards (16 listings; 11 of the 27 never seen). Card = the main
+    # grid's wrapper only; title and link are the h2.item-title anchor.
+    # Mixed firm: ~22 of 27 are c-stores / gas stations / groceries / hotel, 5 are
+    # property only (shopping centre, industrial/office buildings, 12 acres of
+    # land) - those are NOT excluded here (needs a decision, see apd-e-notes).
+    "stlbroker.net": {
+        "card": "div.item-listing-wrap.hz-item-gallery-js",
+        "title": "h2.item-title a",
+        "link": "h2.item-title a",
+        "dual_sale_lease": True,
+    },
+    # ibfadvisors.com (2026-12-06): Bricks "posts" grid, one li.bricks-layout-item
+    # per listing: h6 > a (the title + the listing's own page), then a category
+    # chip /category/businesses-for-sale/<cat>/ BEFORE the figures. The chip
+    # became the card's URL, so every listing sharing a category (2 education,
+    # 2 food & restaurant) shared one URL and dedupe kept one: 6 of 8 stored.
+    "ibfadvisors.com": {
+        "card": "li.bricks-layout-item",
+        "title": "h6 a",
+        "link": "h6 a",
+    },
+    # brookspointe.com (2026-12-06): Elementor HTML widget, one div.listing-card
+    # per deal in .under-contract-grid (the section heading says "Under
+    # Contract" but the badge decides: "Available" or "Under Contract", both
+    # for sale -> active, the badge kept as broker_status_text). No link at all:
+    # no_link -> title identity (no_link_identity). The price is the
+    # "Asking Price" row only: the software deal prints an "Indication of Value".
+    "brookspointe.com": {
+        "card": ".under-contract-grid .listing-card",
+        "title": "h3",
+        "status": ".uc-badge",
+        "no_link": True,
+        "fields": {"asking_price": ".meta-row:has(strong:-soup-contains('Asking')) span",
+                   "cash_flow": ".meta-row:has(strong:-soup-contains('SDE')) span"},
+        "count_from_cards": True,
+    },
+    # brinzeyoryan.com (2026-12-06): Divi rows in section.scroll-list, three
+    # columns each: photo | <p> with the listing's description (its only
+    # heading) | "Know more" button -> a teaser PDF. Title = the <p>, never the
+    # button text. The PDF is a monthly-replaced teaser, not a stable page: no
+    # link, identity = title (no_link_identity), so a new teaser upload
+    # keeps the same id.
+    "brinzeyoryan.com": {
+        "card": ".scroll-list .et_pb_row",
+        "title": ".et_pb_text_inner p",
+        "no_link": True,
+        "count_from_cards": True,
+    },
+    # stumpfandcompany.com (2026-12-06): mixed CRE / business firm (WordPress
+    # "listing-wrap" cards, 31 cards over 3 pages: ~20 lease, office, land and
+    # the rest businesses). Each card prints its own type chip in
+    # span.listing-property-type: "Businesses" / "Commercial" / "Land". Only
+    # Businesses cards are for-sale businesses (owner rule for mixed firms), so
+    # every other type is skipped, and the displayed count is the business cards
+    # (the page's 31 = all cards incl. lease/office/land).
+    "stumpfandcompany.com": {
+        "card": "div.listing-wrap",
+        "skip": ("span.listing-property-type", r"(?!Businesses\Z).*"),
+        "count_from_cards": True,
+    },
+    # mediaservicesgroup.com (apd-c3, 2026-12-06): WordPress "classified" post type
+    # (?post_type=classified, 3 pages x 10, page 3 holds 6). Each post is an
+    # <article class="type-classified"> with its title link in h2.entry-title; the generic
+    # path read the category heading ("Radio & TV Stations for Sale") as the title of
+    # 11 posts and added a stray uploads/*.jpg link as a 27th listing. No prices.
+    "mediaservicesgroup.com": {
+        "card": "article.type-classified",
+        "title": "h2.entry-title a",
+        "link": "h2.entry-title a",
+    },
+    # pitkinbusinessgroup.com (apd-c3, 2026-12-06): Squarespace code block, one
+    # <a class="pbg-card"> per listing (link = the teaser PDF), badge New / Available /
+    # Sale Pending, labelled rows (Annual Revenue, Listing #). One card today (PBG-1001);
+    # the generic path found no pattern on a single card.
+    "pitkinbusinessgroup.com": {
+        "card": "a.pbg-card",
+        "title": "h3",
+        "fields": {"asking_price": ".pbg-price"},
+    },
     # riverbrokers.com (2026-11-23): each card prints its price in
     # span.rem-price-amount. The largest-$ rule read the title/blurb instead
     # ("$104K Sales Last Month" stored as the price of a $20,000 listing; 10 of
@@ -2465,6 +2742,23 @@ CARD_LAYOUT_DOMAINS = {
 
 def card_layout(domain):
     return CARD_LAYOUT_DOMAINS.get((domain or "").lower().removeprefix("www."))
+
+
+def strip_status_label_from_title(title, label):
+    """Remove the broker's status label from the start or end of a title:
+    'SOLD: Chic Boutique ...' -> 'Chic Boutique ...', 'Coffee Shop ... $150,000 SOLD'
+    -> 'Coffee Shop ... $150,000'. Only the label itself, only at an edge; a title
+    that would become empty is returned unchanged."""
+    t = re.sub(r"\s+", " ", title or "").strip()
+    lab = re.sub(r"\s+", " ", label or "").strip()
+    if not t or not lab:
+        return t
+    e = re.escape(lab).replace(r"\ ", r"\s+")
+    out = re.sub(r"^[\s*\"'“]*" + e + r"[\s*]*[:\-–—!|]*\s*", "", t, count=1, flags=re.I)
+    if out == t:
+        out = re.sub(r"\s*[:\-–—|]*\s*\*?" + e + r"[\s*!.]*$", "", t, count=1, flags=re.I)
+    out = out.strip()
+    return out or t
 
 
 def card_selector_override(domain):
@@ -2683,7 +2977,10 @@ _SITE_PAGE_LOGGED: set = set()      # titles already logged by the site-page dro
 
 
 BLOCKLIST_DOMAINS = {
-    "aria.net",
+    # aria.net: removed 2026-12-06. broker_sources says "Unblocked: business-for-sale
+    # page verified by Sanny; earlier block was wrong (Jeff, Oct 9)" and it was
+    # promoted to 3_crawlable on Dec 3, but this entry silently dropped it from
+    # every plan (principle 15: two writers, one concept). Block via broker_block.
     # Confirmed no real listings page (CLAUDE.md principle 15). Its /opportunities
     # page is "seeking to acquire" buyer-side placeholders, not for-sale listings —
     # a past crawl produced 1,201 active rows of duplicate category-placeholder
@@ -2882,6 +3179,24 @@ def _wp_rest_domains() -> set:
         return out
     _WP_REST_DOMAINS = out
     return out
+
+
+def block_source(domain: str) -> str:
+    """Which list blocks `domain`: "blocklist" | "broker_block" | "cre_lease", or
+    "" when it is blocked only because a specialized scraper owns it (expected),
+    or not blocked at all. Read-only; used to NAME the brokers _load_brokers()
+    drops that someone put in stage 3/4 (2026-12-06: aria.net and jhcallahan.com
+    were promoted to 3_crawlable on Dec 3 while these code lists still dropped
+    them, and the plan only logged a count)."""
+    domain = (domain or "").lower()
+    bare = domain[4:] if domain.startswith("www.") else domain
+    if bare in BLOCKLIST_DOMAINS:
+        return "blocklist"
+    if bare in RUNTIME_BLOCKED:
+        return "broker_block"
+    if bare in CRE_LEASE_DOMAINS:
+        return "cre_lease"
+    return ""
 
 
 def is_blocked(domain: str) -> bool:
@@ -3878,12 +4193,13 @@ class ListingExtractor:
     status_drops: list = []
     # titles of cards not emitted as a licence with no business (license_only_title)
     license_drops: list = []
+    scope_drops: list = []      # (title, reason): greenlife land / domain / non-US
 
     @classmethod
     def from_card(cls, element, base_url: str, broker_name: str) -> dict | None:
         """Extract a listing stub from a list-page card."""
         text = element.get_text(separator=" ", strip=True)
-        if len(text) < 20:
+        if len(text) < _min_card_text_len(element):
             return None
 
         # Drop commercial-real-estate / lease brokers — out of scope for
@@ -3892,7 +4208,16 @@ class ListingExtractor:
         domain = urlparse(base_url).netloc.lower()
         if any(d in domain for d in CRE_LEASE_DOMAINS):
             return None
-        if looks_like_cre_or_lease(text):
+        # CARD_LAYOUT_DOMAINS "dual_sale_lease": the broker's status badges print
+        # "For Lease" beside "For Sale" on a sale card (stlbroker.net: "For Lease
+        # For Sale $1,350,000 Northern Missouri ... Gas stations"). The badge
+        # alone is not a lease; rent / NNN / per-SF figures still are.
+        _gate_text = text
+        if ((card_layout(domain) or {}).get("dual_sale_lease")
+                and re.search(r"\bfor\s+sale\b", text, re.I)
+                and not re.search(r"rent\s+per|per\s+month|\bnnn\b|/\s*sf\b", text, re.I)):
+            _gate_text = re.sub(r"\bfor\s+lease\b", " ", text, flags=re.I)
+        if looks_like_cre_or_lease(_gate_text):
             return None
 
         # Skip nav/hero/filter blocks: a real listing has a title AND
@@ -3910,6 +4235,11 @@ class ListingExtractor:
             _l = element.select_one(_link_sel)
             if _l and _l.get("href"):
                 best_href = _l["href"]
+        # CARD_LAYOUT_DOMAINS "no_link": the card's only link is not a listing
+        # page (brinzeyoryan's teaser PDFs): identity comes from the title.
+        _nl = (card_layout(urlparse(base_url).netloc) or {}).get("no_link")
+        if _nl:
+            best_href = None
         detail_url = urljoin(base_url, best_href) if best_href else None
 
         # Don't treat pagination/anchor links as detail URLs
@@ -3918,7 +4248,7 @@ class ListingExtractor:
             b = base_url.rstrip("/")
             if d == b or "#" in d.split("?")[0][-5:]:
                 detail_url = None
-        if not detail_url:
+        if not detail_url and not _nl:
             wrapped = _wrapper_detail_link(element, base_url)
             if wrapped:
                 detail_url = urljoin(base_url, wrapped)
@@ -3976,6 +4306,12 @@ class ListingExtractor:
             if s_el and re.fullmatch(skip[1], s_el.get_text(" ", strip=True), re.I):
                 return None
 
+        # CARD_LAYOUT_DOMAINS "skip_title": regexes on the card's title (buyer-wanted
+        # ads, property-only cards) - chiscagroup.com.
+        for _rx in (card_layout(domain) or {}).get("skip_title", ()):
+            if re.search(_rx, title or "", re.I):
+                return None
+
         # Junk gate — nav fragment, price fragment, status badge, CTA, legal
         # page, CRE/land: never emit these as a listing.
         if is_junk_listing(title, detail_url or base_url):
@@ -4025,6 +4361,29 @@ class ListingExtractor:
                 # "$500,000+ build-out" on a $199,000 listing). enrich_from_detail
                 # fills the price from the page's own label if there is one.
                 asking_price = None
+        # CARD_LAYOUT_DOMAINS "alt_labels": a figure printed only in the card image's alt text.
+        for _f, _rx in ((card_layout(domain) or {}).get("alt_labels") or {}).items():
+            for _img in element.select("img[alt]"):
+                _m = re.search(_rx, _img.get("alt") or "", re.I)
+                if _m:
+                    _v = positive_or_none(_m.group(1).replace(",", ""))
+                    if _f == "cash_flow": cash_flow = _v
+                    elif _f == "revenue": revenue = _v
+                    break
+        # CARD_LAYOUT_DOMAINS "price_text": the card's own price element, as the
+        # broker printed it. "For Lease" is a space, not a business (decision 5):
+        # not emitted. Words with no figure ("Call For Offers ...") are the
+        # broker's own non-disclosure, kept verbatim for broker_price_text.
+        price_text_words = None
+        _pt_sel = (card_layout(domain) or {}).get("price_text")
+        _pt_el = element.select_one(_pt_sel) if _pt_sel else None
+        if _pt_el is not None:
+            _pt = re.sub(r"\s+", " ", _pt_el.get_text(" ", strip=True).replace("\xa0", " ")).strip()
+            if re.match(r"for\s+lease\b", _pt, re.I):
+                cls.status_drops.append((title[:80], "For Lease"))
+                return None
+            if _pt and not asking_price:
+                price_text_words = _pt
         asking_price, cash_flow, revenue = _sane_financials(
             asking_price, cash_flow, revenue)
         location     = LocationExtractor.extract(text)
@@ -4087,12 +4446,22 @@ class ListingExtractor:
         if license_only_title(title, domain):
             cls.license_drops.append(title[:120])
             return None
+        _why = greenlife_out_of_scope(title, element, domain)
+        if _why:
+            cls.scope_drops.append((title[:120], _why))
+            return None
+
+        # CARD_LAYOUT_DOMAINS "strip_status_label": the broker's label is kept in
+        # broker_status_text, not in the stored title.
+        if status_marker and (card_layout(domain) or {}).get("strip_status_label"):
+            title = strip_status_label_from_title(title, status_marker)
 
         # "Price: Market Price" / "Asking Price: Call for price" on the card:
         # the broker's verbatim phrase, judged by the shared rule. Labelled
         # values only — never prose — and only when no price parsed.
         broker_price_text = (None if asking_price
-                             else find_labelled_withheld_price(text))
+                             else (price_text_words
+                                   or find_labelled_withheld_price(text)))
 
         # crebbgroup.com: credit the card by its tag, skip property-only cards.
         # A card without a recognised tag keeps the registry name.
@@ -4124,7 +4493,7 @@ class ListingExtractor:
             "url":           _url,
             "url_is_listing_specific": bool(detail_url) and detail_url != base_url,
             "broker_name":   broker_name,
-            "broker_domain": urlparse(base_url).netloc,
+            "broker_domain": broker_domain_of(base_url),
             "description":   text[:1000],
             # Sold deals (badge/class/ribbon, title marker or status field) are
             # imported as status='sold' so they don't inflate the active count
@@ -4187,6 +4556,16 @@ class ListingExtractor:
             listing["cash_flow"] = positive_or_none(cls.extract_cash_flow(full_text))
         if not labelled and not listing.get("revenue"):
             listing["revenue"] = positive_or_none(cls.extract_revenue(full_text))
+        # CARD_LAYOUT_DOMAINS "detail_labels": a figure the card lacks, read from its own
+        # label on the detail page, after "Asking price:" (sdbiz.com revenue).
+        _dl = (card_layout(listing.get("broker_domain")) or {}).get("detail_labels") or {}
+        if _dl:
+            _i = full_text.lower().find("asking price")
+            _blk = full_text[_i:] if _i >= 0 else ""
+            for _f, _rx in _dl.items():
+                _m = re.search(_rx, _blk, re.I)
+                if _m and not listing.get(_f):
+                    listing[_f] = positive_or_none(_m.group(1).replace(",", ""))
         # Two shapes a detail page produces that the card check would have
         # caught, and nothing else: one figure read under both labels, and a
         # weekly figure read as annual revenue. commercialroutesforsale.com's
@@ -4262,7 +4641,7 @@ def _make_api_listing(base_url, broker_name, title, detail_url=None,
         "url":           url,
         "url_is_listing_specific": bool(detail_url) and detail_url != base_url,
         "broker_name":   broker_name,
-        "broker_domain": urlparse(base_url).netloc,
+        "broker_domain": broker_domain_of(base_url),
         "description":   (description or title or "")[:1000],
         "first_seen":    now,
         "last_seen":     now,
@@ -4640,6 +5019,10 @@ _cr_ds.install(API_HANDLERS, {"enrich": ListingExtractor.enrich_from_detail,
                               "delay": DETAIL_DELAY, "max_details": MAX_DETAIL_PAGES})
 import rv_dealrelations as _rv_dr   # rv-dealrelations (2026-11-24): hosted DealRelations pages
 _rv_dr.install(API_HANDLERS)
+import rv_apdc2 as _rv_apdc2   # apd-c2 (2026-12-06): usapoolroutesales Google-Sheet state pages
+_rv_apdc2.install(API_HANDLERS)
+import rv_apdc3 as _rv_apdc3   # apd-c3 (2026-12-06): cabizopps, chiroequity, graphicartsadvisors, cpasales, businessacquisition
+_rv_apdc3.install(API_HANDLERS)
 # rv_nodetail (2026-11-24): nerestaurantbrokers.com, newbizbrokers.com, marigoldresources.com
 try:
     import rv_nodetail as _rv_nodetail
@@ -5799,8 +6182,24 @@ class CrawlFailureWriter:
         written = 0
         for i in range(0, len(rows), 100):
             batch = rows[i:i + 100]
-            self.client.table("crawl_failures").insert(batch).execute()
-            written += len(batch)
+            try:
+                self.client.table("crawl_failures").insert(batch).execute()
+                written += len(batch)
+            except Exception as exc:
+                # 2026-12-06: a failure_type the table's CHECK (if any) does not
+                # know (the new *_GATE_REJECT types) must not cost the whole
+                # batch. Retry singly; a rejected type is stored as
+                # VALIDATION_REJECT with the real type kept in the message.
+                print(f"   ⚠️  crawl_failures batch insert failed ({exc}); retrying rows singly")
+                for row in batch:
+                    try:
+                        self.client.table("crawl_failures").insert([row]).execute()
+                        written += 1
+                    except Exception:
+                        alt = dict(row, failure_type="VALIDATION_REJECT",
+                                   message=f"[{row['failure_type']}] {row.get('message') or ''}"[:self.MESSAGE_LIMIT])
+                        self.client.table("crawl_failures").insert([alt]).execute()
+                        written += 1
             time.sleep(0.1)
         return written
 
@@ -5815,6 +6214,13 @@ class OrderingError(RuntimeError):
     A silent fallback to CSV order is worse than a failed job — it ran for
     at least 2026-09-11..23 with every nightly crawl hitting CSV rows 1-110.
     """
+
+
+def _is_forsale_row(row) -> bool:
+    """For-sale = what we emit as status active (For Sale / Available plus
+    Pending / In Escrow / Under Contract). Sold and anything that leaves
+    observation (OFF Market -> inactive, ...) is not."""
+    return (row.get("status") or "active") == "active"
 
 
 class DealLedgerScraper:
@@ -5962,6 +6368,7 @@ class DealLedgerScraper:
 
         brokers = []
         skipped = 0
+        dropped = []   # stage-3/4 rows dropped by a blocklist (not by a specialized scraper)
         for _, row in df.iterrows():
             url = str(row[url_col]).strip()
             if not url.startswith("http"):
@@ -5970,6 +6377,9 @@ class DealLedgerScraper:
             # Skip known non-listing sites (agent directories, junk aggregators).
             if is_blocked(domain):
                 skipped += 1
+                src = block_source(domain)
+                if src:
+                    dropped.append(f"{domain} ({src})")
                 continue
             name = (str(row[name_col]).strip()
                     if name_col and pd.notna(row.get(name_col))
@@ -5986,6 +6396,12 @@ class DealLedgerScraper:
         if skipped:
             msg += f" ({skipped} blocklisted skipped)"
         print(msg)
+        if dropped:
+            # Every row here is stage 3/4 in broker_sources. A name on this list
+            # is either correctly blocked (then move it to 0_blocked) or the
+            # code list is stale (then remove it) - it must not stay silent.
+            print(f"🚫 {len(dropped)} stage-3/4 brokers dropped by a blocklist, "
+                  f"not crawled: " + ", ".join(sorted(dropped)))
         return brokers
 
     # Brokers with a purpose-built scraper in scrapers/run_specialized.py.
@@ -6331,6 +6747,26 @@ class DealLedgerScraper:
             return "NO_PATTERN"
         return "FETCH_ERROR"
 
+    def _record_gate_discard(self, name: str, url: str, ftype: str,
+                             reason: str, cards_in: int, cards_out: int = 0,
+                             stage: str | None = None) -> None:
+        """A gate threw away a whole broker's cards (2026-12-06, principle 17).
+        Counted reason on stdout, a self.failures record (which _save_results
+        writes to crawl_failures through CrawlFailureWriter.record, and which
+        makes scrape_broker close the run 'failed', never 'ok'), and, when no
+        writer is connected (keys blanked / --broker test gate), the would-be
+        record printed so the path can be checked without a write."""
+        msg = f"{reason}: {cards_in} cards in, {cards_out} kept"
+        rec = {"broker": name, "url": url, "error": msg, "type": ftype,
+               "stage": stage, "domain": urlparse(url or "").netloc}
+        self.failures.append(rec)
+        self.stats["failure_types"][ftype] += 1
+        print(f"   🚫 {ftype}: {msg} - whole broker discarded, recorded as a failure")
+        if self.failure_writer is None:
+            print(f"   🗂️  would-be crawl_failures record: "
+                  f"{{failure_type: {ftype!r}, stage: {stage!r}, message: "
+                  f"'[{rec['domain']}] {url} :: {msg}'}}")
+
     def scrape_broker(self, broker: dict) -> list[dict]:
         """crawl_run wrapper around _scrape_broker_inner.
 
@@ -6366,6 +6802,7 @@ class DealLedgerScraper:
         # Displayed count (2026-11-11): _scrape_broker_inner feeds every index
         # page it fetches into this tracker; see scrapers/displayed_count.py.
         self._displayed = DisplayedCountTracker()
+        self._stop_reason = None
         try:
             listings = self._scrape_broker_inner(broker)
         except BrokerTimeout:
@@ -6386,9 +6823,19 @@ class DealLedgerScraper:
             listings, _idx_dropped = _cr_w3.drop_index_url_rows(listings, broker.get("url"))
         if _idx_dropped:
             print(f"   dropped {_idx_dropped} row(s) whose url is the listings index")
+            if not listings:
+                self._record_gate_discard(
+                    broker.get("name"), broker.get("url") or "", "INDEX_URL_GATE_REJECT",
+                    "index-url guard dropped every row", _idx_dropped, 0)
 
         # seen = one more plausibility signal for a weak stated count (j3-polish)
         dc = self._displayed.result(seen=len(listings)) or {}
+        # for-sale-only rule: the displayed figure is for-sale cards only, so
+        # compare it against our ACTIVE rows (emit-sold domains keep sold rows,
+        # and OFF Market / other non-active rows leave observation).
+        n_cmp = len(listings)
+        if dc and self._displayed.compare_excludes_sold():
+            n_cmp = sum(1 for l in listings if _is_forsale_row(l))
         dc_kw = {"displayed_count": dc.get("count"),
                  "displayed_source": dc.get("source"),
                  "displayed_note": "; ".join(x for x in (
@@ -6396,29 +6843,135 @@ class DealLedgerScraper:
         if dc:
             print(f"   📏 broker displays {dc['count']} ({dc['source']}"
                   + (f": '{dc['text']}'" if dc.get("text") else "")
-                  + f") vs {len(listings)} seen -> {verdict_label(len(listings), dc['count'])}"
+                  + f") vs {n_cmp} seen{' (active)' if n_cmp != len(listings) else ''}"
+                  + f" -> {verdict_label(n_cmp, dc['count'])}"
                   + (f"\n      [{dc['note'][:300]}]" if dc.get("note") else ""))
         else:
-            print(f"   📏 no displayed count found -> {verdict_label(len(listings), None)}")
+            print(f"   📏 no displayed count found -> {verdict_label(len(listings), None)}"
+                  + (f"\n      [{self._displayed.guard_note}]"
+                     if getattr(self._displayed, "guard_note", None) else ""))
 
+        final_status = None
         if len(self.failures) > failures_before:
             ftype = self.failures[-1].get("type", "UNKNOWN")
             finish_run(run_id, "failed", error=ftype, **dc_kw)
         elif listings:
-            finish_run(run_id, "ok", len(listings), len(listings), **dc_kw)
+            final_status = finish_run(run_id, "ok", len(listings), len(listings),
+                                      compared_count=n_cmp, **dc_kw)
         else:
             # 'empty' is not an allowed status (crawl_run_status_check:
             # running/ok/failed/partial/backfill). The PATCH was rejected and
             # the row stayed 'running' forever. Zero listings is not a
             # coverage window, so it closes as failed.
-            finish_run(run_id, "failed", 0, 0, error="EMPTY", **dc_kw)
+            if dc and dc.get("count") == 0 and self._displayed.sold_total:
+                # every card the broker shows is sold: 0 for sale is a
+                # complete read, not an EMPTY failure
+                finish_run(run_id, "ok", 0, 0, compared_count=0, **dc_kw)
+            else:
+                finish_run(run_id, "failed", 0, 0, error="EMPTY", **dc_kw)
+        if run_id is not None and listings and len(self.failures) == failures_before:
+            self._record_alias_domain_runs(broker, listings, final_status, dc_kw)
         return listings
 
-    def _dc_page(self, page_html: str, count: bool = True) -> None:
-        """Feed one index page to the displayed-count tracker. Never raises."""
+    _INCOMPLETE_STOPS = ("fetch_error", "time_budget", "card_ceiling", "max_pages")
+
+    def _record_alias_domain_runs(self, broker: dict, listings: list[dict],
+                                  final_status: str | None = None,
+                                  dc_kw: dict | None = None) -> None:
+        """Domain-key fix (2026-12-06). The iframe unwrap in _scrape_broker_inner
+        rebinds `url` to the feed, so from_card() stamps rows with the feed host
+        (theloyaltybusinessbrokers.dealrelations.com) while the run above is
+        recorded under the broker's own domain. absence_candidates(),
+        v_dom_direct and the count check join crawl_run on the ROWS' domain and
+        found no crawl. Same fix as specialized runs (Bodner -> execbb.com): one
+        closed ok row per extra host, via record_domain_runs. www./case variants
+        of the registry domain are not extra hosts. Never raises, logs loudly."""
+        try:
+            counts, st = {}, {}
+            for l in listings:
+                d = (l.get("broker_domain") or "").lower()
+                counts[d] = counts.get(d, 0) + 1
+                a, s_ = st.get(d, (0, 0))
+                sold = (l.get("status") or "active") == "sold"
+                st[d] = (a + (not sold), s_ + sold)
+            reg = broker.get("domain")
+            if not domain_counts_excluding(counts, reg):
+                return
+            # An 'ok' alias row means "the whole index was seen" to
+            # absence_candidates() (it requires 'ok'; 'partial' is ignored), so
+            # it inherits the registry run's FINAL status (finish_run's return:
+            # partial on a displayed-count mismatch or truncation) and is
+            # additionally partial when pagination stopped early (fetch error,
+            # budget, ceiling, page cap), which finish_run cannot see. Unknown
+            # (None) is not ok. Principle 17.
+            stop = getattr(self, "_stop_reason", None) or ""
+            status, error = "ok", None
+            if final_status != "ok":
+                status, error = "partial", f"registry run closed {final_status or 'unconfirmed'}"
+            elif stop.startswith(self._INCOMPLETE_STOPS):
+                status, error = "partial", f"INCOMPLETE_CRAWL: stopped at {stop}"
+            # the displayed count describes the whole page: only attach it when
+            # the alias domain holds every row
+            displayed = None
+            dc_kw = dc_kw or {}
+            if (dc_kw.get("displayed_count") is not None
+                    and len(domain_counts_excluding(counts, None)) == 1):
+                displayed = {"count": dc_kw["displayed_count"],
+                             "source": dc_kw.get("displayed_source"),
+                             "note": dc_kw.get("displayed_note")}
+            ids, failed = record_domain_runs("v6", reg, counts, status_counts=st,
+                                             status=status, error=error, displayed=displayed)
+            per = domain_counts_excluding(counts, reg)
+            print("   crawl_run alias rows: "
+                  + ", ".join(f"{d}={per[d]}" for d in sorted(ids)) + f" [{status}]"
+                  + (f"  NOT WRITTEN: {', '.join(failed)}" if failed else ""))
+        except Exception as e:                       # never fail the crawl over it
+            print(f"   crawl_run alias rows failed: {type(e).__name__}: {e}")
+
+    def _dc_facet(self, index_html: str, url: str, use_proxy: bool) -> None:
+        """For-sale count from the broker's Status filter (lbaweb.com
+        `status=available|pending`, greenlifebusiness.com `status[]=for-sale|
+        pending`): fetch each for-sale filter's first page and sum the totals
+        it states. Only when the unfiltered figure may include sold cards
+        (sold cards seen) or there is no figure at all. Any miss abandons the
+        whole facet (a partial sum is not the broker's count). Never raises."""
+        t = getattr(self, "_displayed", None)
+        try:
+            if t is None or t.facet:
+                return
+            cur = t.result() if (t.sold_total or t.counted_pages or t._cands is not None) else None
+            if cur and not t.sold_total:
+                return
+            if cur and cur.get("level") == "section":
+                return
+            facets = status_facet(index_html, url)
+            if not facets:
+                return
+            parts = []
+            for label, furl in facets[:4]:
+                time.sleep(random.uniform(1, 2))
+                fh, _ = self.fetcher.fetch(furl, use_proxy=use_proxy)
+                n = filtered_total(fh)
+                if n is None:
+                    print(f"   ⓘ  status filter '{label}': no total stated - facet count abandoned")
+                    return
+                parts.append((label, n))
+            total = sum(n for _, n in parts)
+            t.set_facet(total, "status filter totals: "
+                        + " + ".join(f"{l} {n}" for l, n in parts))
+            print(f"   🔎 status filter for-sale total: {total} ("
+                  + ", ".join(f"{l} {n}" for l, n in parts) + ")")
+        except Exception as e:
+            print(f"   ⓘ  status facet skipped: {type(e).__name__}")
+
+    def _dc_page(self, page_html: str, count: bool = True, sold: int = 0,
+                 active: int | None = None) -> None:
+        """Feed one index page to the displayed-count tracker. Never raises.
+        sold: cards on this page that are not for-sale (sold, OFF Market /
+        inactive, ...): kept out of the displayed count."""
         t = getattr(self, "_displayed", None)
         if t is not None:
-            t.add_page(page_html, count=count)
+            t.add_page(page_html, count=count, sold=sold, active=active)
 
     def _scrape_broker_inner(self, broker: dict) -> list[dict]:
         name      = broker["name"]
@@ -6707,6 +7260,7 @@ class DealLedgerScraper:
             unique_cards: list[dict] = []
             ListingExtractor.status_drops = []   # Coming Soon / For Lease cards, this broker
             ListingExtractor.license_drops = []   # licence-only cards, this broker
+            ListingExtractor.scope_drops = []     # greenlife land / domain / non-US cards
             if cr_crebb_cards is not None:
                 cr_crebb_cards.drops.clear()
             seen_ids: set[str] = set()
@@ -6858,7 +7412,11 @@ class DealLedgerScraper:
                 seen_ids |= page_ids
                 # Displayed count: only pages accepted as new content (a page
                 # that repeats page 1 would double the card count).
-                self._dc_page(cur_html)
+                self._dc_page(cur_html, sold=sum(
+                    1 for c in page_cards if not _is_forsale_row(c)),
+                    active=(len({c["id"] for c in new if _is_forsale_row(c)})
+                            if (card_layout(urlparse(url).netloc) or {}).get("count_from_cards")
+                            else None))
                 if page_num > 1:
                     print(f"   📄 Page {page_num}: {len(new)} new cards")
 
@@ -6925,6 +7483,10 @@ class DealLedgerScraper:
                 self.stats["brokers_failed"] += 1
                 return []
 
+            if getattr(self, "_displayed", None) is not None:
+                self._displayed.note_stop(stop_reason)
+            self._dc_facet(html, url, use_proxy)
+            self._stop_reason = stop_reason
             print(f"   📋 {len(unique_cards)} cards (reached page {page_num}, "
                   f"stopped: {stop_reason}"
                   + (f", template {template[0]}:{template[1]}" if template else "") + ")")
@@ -6950,6 +7512,13 @@ class DealLedgerScraper:
                       f"(title says License For Sale / Paper Only / License Only, no operating business)")
                 for _t in _lt:
                     print(f"      - {_t}")
+            if ListingExtractor.scope_drops:
+                _sd = list(dict.fromkeys(ListingExtractor.scope_drops))
+                _sc = Counter(r.split(" (")[0] for _t, r in _sd)
+                print(f"   🚫 out-of-scope DROP: {len(_sd)} cards not emitted ("
+                      + ", ".join(f"{k}: {v}" for k, v in sorted(_sc.items())) + ")")
+                for _t, _r in _sd:
+                    print(f"      - [{_r}] {_t}")
             if cr_crebb_cards is not None and cr_crebb_cards.drops:
                 _cb = list(dict.fromkeys(cr_crebb_cards.drops))   # from_card runs more than once per card
                 print(f"   🏠 crebbgroup: {len(_cb)} card(s) flagged: "
@@ -7037,8 +7606,8 @@ class DealLedgerScraper:
             # riverbrokers has ~71 listings and the financials live only on the
             # detail page; the 50-page cap left 21 on the card's guess.
             _max_detail = (max(MAX_DETAIL_PAGES, 100)
-                           if _bare(urlparse(url).netloc) in RIVER_FIN_DOMAINS
-                           else MAX_DETAIL_PAGES)
+                           if _bare(urlparse(url).netloc) in (RIVER_FIN_DOMAINS | {"sdbiz.com"})
+                           else MAX_DETAIL_PAGES)   # sdbiz: 53 cards, state/revenue only on detail
             detail_candidates = fresh[:_max_detail]
             for c in reread[:max(0, _max_detail - len(detail_candidates))]:
                 c["_detail_url"] = c.pop("_reread_url")
@@ -7167,7 +7736,12 @@ class DealLedgerScraper:
                       + (f" ({len(off_pattern)} off the listing URL pattern)" if off_pattern else ""))
                 self.stats["site_pages_dropped"] = self.stats.get("site_pages_dropped", 0) + site_dropped
             if not unique_cards:
-                print("   🚫 nothing left after site-page gate — not writing")
+                # was a bare return [] with no failure record (2026-12-06)
+                self._record_gate_discard(
+                    name, url, "SITE_PAGE_GATE_REJECT",
+                    f"site-page gate dropped every card ({len(off_pattern)} off the "
+                    f"listing URL pattern, {site_dropped - len(off_pattern)} site pages)",
+                    before, 0)
                 return []
 
             # SAME-LISTING DEDUPE (2026-10-05): a nested container match
@@ -7197,11 +7771,9 @@ class DealLedgerScraper:
             # for review — protecting data quality as detection recall increases.
             verdict, reason = validate_listing_set(unique_cards, url)
             if verdict == "reject":
-                print(f"   🚫 VALIDATION FAILED ({reason}) — not writing, flagged for review")
-                self.stats["failure_types"]["VALIDATION_REJECT"] += 1
-                self.failures.append({"broker": name, "url": url,
-                                      "error": f"validation: {reason}",
-                                      "type": "VALIDATION_REJECT"})
+                self._record_gate_discard(
+                    name, url, "VALIDATION_REJECT", f"validation: {reason}",
+                    len(unique_cards), 0, stage="validate")
                 return []
             if verdict == "review":
                 print(f"   ⚠️  VALIDATION SOFT ({reason}) — writing but flagged for review")
@@ -7212,17 +7784,22 @@ class DealLedgerScraper:
             # next pavilion/aria/nebba before anyone has to notice it by hand.
             yv, yreason = title_repetition_gate(unique_cards)
             if yv == "reject":
-                print(f"   🚫 YIELD GATE FAILED ({yreason}) — not writing, flagged for review")
-                self.stats["failure_types"]["TITLE_REPETITION_REJECT"] += 1
-                self.failures.append({"broker": name, "url": url,
-                                      "error": f"yield gate: {yreason}",
-                                      "type": "TITLE_REPETITION_REJECT"})
+                self._record_gate_discard(
+                    name, url, "TITLE_REPETITION_REJECT", f"yield gate: {yreason}",
+                    len(unique_cards), 0)
                 return []
 
             # SYNTHETIC URLS (2026-11-11): cards with no detail link get
             # <index>#<slug>. Done last so every gate above saw the plain
             # index URL as before; the id is not changed here.
+            _nl_in = len(unique_cards)
             drop_nolink_fallback_cards(unique_cards, url)
+            if _nl_in and not unique_cards:
+                self._record_gate_discard(
+                    name, url, "NOLINK_GATE_REJECT",
+                    "no-link fallback gate dropped every card",
+                    _nl_in, 0)
+                return []
             syn = assign_synthetic_urls(unique_cards, url)
             if syn["synthetic"]:
                 print(f"   #️⃣  synthetic URLs: {syn['synthetic']} "
@@ -7538,6 +8115,16 @@ def main():
                 brokers = brokers[:5]
                 print(f"\n🧪 TEST MODE: {len(brokers)} brokers")
             elif args.top_n:
+                if args.stale_first and len(brokers) > args.top_n:
+                    # rest_new (never-scraped, incl. freshly promoted approved
+                    # brokers) is the TAIL of the ordering, so it is what the
+                    # cut drops first. Say so (2026-12-06: 699 ordered vs 800
+                    # slots tonight, so nothing is dropped; the log makes the
+                    # day that stops being true visible instead of silent).
+                    cut = brokers[args.top_n:]
+                    print(f"⚠️  top-n cut drops {len(cut)} of {len(brokers)} ordered "
+                          f"brokers tonight: " + ", ".join(b["domain"] for b in cut[:15])
+                          + (" ..." if len(cut) > 15 else ""))
                 brokers = brokers[:args.top_n]
                 print(f"\n📊 TOP {len(brokers)} brokers"
                       + (" (stale-first)" if args.stale_first else ""))

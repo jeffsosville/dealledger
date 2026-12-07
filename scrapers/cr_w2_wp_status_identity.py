@@ -434,12 +434,40 @@ def remap_superseded_ids(client, rows: list, log: Callable = print) -> Tuple[lis
 # scheme / www / trailing-slash spelling of each URL and the result is
 # re-matched here on the normalized form. Never raises: a failed lookup leaves
 # the rows unchanged (as before this existed) and says so.
+# A broker whose CMS moved every listing to a new first path segment
+# (thomashospitality.com: /thg-property/ -> /business-property/ -> /property/,
+# same slug) mints a second row per listing under a new id, and the old row
+# stays active forever (2026-12-06: 15 spec + 34 V6 active twins of 12 live
+# rows). Opt-in per domain: first segment -> the canonical segment. The slug
+# after it is the identity, as before; an unknown segment is left alone.
+URL_PATH_ALIASES = {
+    "thomashospitality.com": {"canonical": "property",
+                              "aliases": ("property", "business-property", "thg-property")},
+}
+
+
+def _alias_segments(host: str, path: str):
+    """(canonical first segment, alias segments, rest of path) when this
+    host/path is under an aliased first segment, else None."""
+    cfg = URL_PATH_ALIASES.get(host)
+    if not cfg:
+        return None
+    parts = path.split("/", 2)                     # ['', seg, rest]
+    if len(parts) >= 3 and parts[1] in cfg["aliases"]:
+        return cfg["canonical"], cfg["aliases"], "/" + parts[2]
+    return None
+
+
 def norm_listing_url(url: str) -> str:
     """host (no www, lower) + path (no trailing slash) + query; scheme and
     fragment ignored. The identity of a URL across cosmetic spellings."""
     p = urlparse((url or "").strip())
     path = p.path.rstrip("/")
-    return _bare(p.netloc) + path + (("?" + p.query) if p.query else "")
+    host = _bare(p.netloc)
+    al = _alias_segments(host, path)
+    if al:
+        path = "/" + al[0] + al[2]
+    return host + path + (("?" + p.query) if p.query else "")
 
 
 def url_spellings(url: str) -> List[str]:
@@ -451,6 +479,11 @@ def url_spellings(url: str) -> List[str]:
     paths = {path, path.rstrip("/") or "/"}
     if not path.endswith("/"):
         paths.add(path + "/")
+    al = _alias_segments(host, path)
+    if al:                                          # every alias spelling of the slug
+        for seg in al[1]:
+            alt = "/" + seg + al[2]
+            paths |= {alt, alt.rstrip("/") or "/", alt.rstrip("/") + "/"}
     q = ("?" + p.query) if p.query else ""
     out = []
     for scheme in ("https", "http"):

@@ -321,6 +321,22 @@ def read_cbb(url, html, name, fetcher, ctx):
                 drops.append((title[:80], f.get("property status")))
                 continue
             rows.append(row)
+    # The site states no total (its only "N Listing" text is a Listing-ID label
+    # inside a card blurb: "with 2 Listing ID: 001070" read as a count of 2).
+    # Hand the tracker the for-sale cards the pager holds (counted, every page
+    # of the pager is walked above), so a dropped / duplicated / non-sale card
+    # shows up as a verdict instead of UNKNOWN.
+    try:
+        try:
+            import cr_w3_platforms as _w3
+        except Exception:                # pragma: no cover
+            from scrapers import cr_w3_platforms as _w3          # type: ignore
+        n_sale = sum(1 for r in rows if (r.get("status") or "active") == "active")
+        if n_sale:
+            _w3.note_displayed(domain, n_sale, f"{n_sale} for-sale cards over the pager",
+                               "counted from the pager's cards (the site states no total)")
+    except Exception:                    # pragma: no cover
+        pass
     return rows, drops
 
 

@@ -65,7 +65,11 @@ def is_junk_title(t, firm_name=None):
     # A leading status word is a marker, not a category ("SOLD-GP/Pediatric MD
     # Practice", healthcarebizsales.com).
     if ("/" in tl and len(tl) < 40 and re.match(r'^[a-z/ ]+-[a-z/ ]+$', tl)
-            and not re.match(r'^(?:sold|pending|under contract)\s*-', tl)):
+            and not re.match(r'^(?:sold|pending|under contract)\s*-', tl)
+            # ... nor a TRAILING one: preferredbrokers.com's own titles read
+            # "Home Based Wholesale/Retail-SOLD" (2026-12-06): the category-slug
+            # shape, but the part after '-' is the broker's status word.
+            and not re.search(r'-\s*(?:sold|pending|under contract)\s*$', tl)):
         return True
     # Bodner/execbb category column: "General Services-Laundromat",
     # "Food/Liquor-Liquor Lic. C", "General Retail-Convenience". The hyphen must
