@@ -1,13 +1,14 @@
 // /businesses-for-sale/type/{type} — one business type nationwide.
 import type { GetStaticPaths, GetStaticProps, InferGetStaticPropsType } from 'next';
-import SeoPage from '../../../components/SeoPage';
+import SeoPage from '../../../../components/SeoPage';
 import {
   Row, Stats, STATES, TYPES, allStats, comboPath, fmtMoney, fmtMultiple, fmtNum, hasComboPage,
   hasTypePage, listingsFor, typeFromSlug, typePath,
-} from '../../../lib/seo';
-import { TYPE_GUIDES, fillGuide } from '../../../lib/typeGuides';
-import NichePage from '../../../components/NichePage';
-import { VERTICAL_NICHE_GROUPS, VERTICAL_NICHE_SLUGS, nicheCounts, nicheMin, nichePageProps, nichePath, type NichePageProps } from '../../../lib/niches';
+} from '../../../../lib/seo';
+import { TYPE_GUIDES, fillGuide } from '../../../../lib/typeGuides';
+import { sellerPageFromSlug, sellerPath } from '../../../../lib/sellerPages';
+import NichePage from '../../../../components/NichePage';
+import { VERTICAL_NICHE_GROUPS, VERTICAL_NICHE_SLUGS, nicheCounts, nicheMin, nichePageProps, nichePath, type NichePageProps } from '../../../../lib/niches';
 
 type TypeProps = { kind: 'type'; vertical: string; stats: Stats | null; thin: boolean; rows: Row[]; byState: { code: string; count: number }[]; otherTypes: { vertical: string; count: number }[]; niches: { slug: string; label: string; count: number }[] };
 
@@ -82,6 +83,10 @@ function TypePage({ vertical, stats: s, thin, rows, byState, otherTypes, niches 
       showState
       crumbs={[{ href: '/', label: 'DealLedger' }, { href: '/businesses-for-sale', label: 'Businesses for sale' }, { href: path, label: t.label }]}
       groups={[
+        // Link to the seller-question page (six industries only); no title, canonical or H1 change.
+        ...(sellerPageFromSlug(t.slug)
+          ? [{ title: 'Asking prices', links: [{ href: sellerPath(t.slug), label: `What ${t.noun} are listed for` }] }]
+          : []),
         { title: `${t.label} by specialty`, links: niches.map((o) => ({ href: nichePath(o.slug), label: o.label, count: o.count })) },
         { title: `${t.label} by state`, links: byState.map((o) => ({ href: comboPath(o.code, vertical), label: STATES[o.code], count: o.count })) },
         { title: 'Other business types', links: otherTypes.map((o) => ({ href: typePath(o.vertical), label: TYPES[o.vertical].label, count: o.count })) },
