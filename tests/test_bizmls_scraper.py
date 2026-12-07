@@ -93,3 +93,9 @@ def test_home_domain():
     assert bm.home_domain("http://www.suncoastbiz.net") == "suncoastbiz.net"
     assert bm.home_domain("www.Tempusbusiness.com/x") == "tempusbusiness.com"
     assert bm.home_domain(None) is None
+
+
+def test_office_8940_is_direct_transworld():
+    from scrapers.bizmls_scraper import is_direct
+    assert is_direct({}, set(), "8940")
+    assert not is_direct({}, set(), "1287")

@@ -88,6 +88,11 @@ OFFICE_URL = BASE + "a-bus2.asp?folder=bbf-{office}&src=bus-all"
 DIRECT_NAMES = ("transworld", "sunbelt", "murphy business", "vr business",
                 "first choice business", "fcbb", "hedgestone", "we sell restaurants",
                 "vested business", "link business")
+# Offices confirmed (by a matched listing) to be a franchise we crawl directly,
+# for offices whose page gives no usable name. office id -> producing domain.
+# 8940 = Transworld (Jeff 2026-12-07): BBF-8940-111712 is Transworld listing
+# 3353-111712, Medical Practice Polk County, same price / sales / SDE.
+DIRECT_OFFICE_IDS = {"8940": "tworld.com"}
 GENERIC_TITLES = re.compile(r"^(bizmls\b|florida business(es)? for sale|business(es)? for sale|listings?$)", re.I)
 SEARCH_URL = BASE + "a-bus2.asp?forsale=go"
 DETAIL_URL = (BASE + "a-bus-d.asp?folder={folder}&disp=ah&LIST_NUMBER={ln}"
@@ -254,8 +259,10 @@ def office_label(oid: Optional[str]) -> Optional[str]:
     return f"BizMLS member office {oid}" if oid else None
 
 
-def is_direct(office: Dict, producing: Set[str]) -> bool:
+def is_direct(office: Dict, producing: Set[str], oid: Optional[str] = None) -> bool:
     """True when this office is a broker we already crawl directly."""
+    if oid and oid in DIRECT_OFFICE_IDS:
+        return True
     d = home_domain(office.get("home_page"))
     if d and any(d == p or d.endswith("." + p) for p in producing):
         return True
@@ -398,8 +405,9 @@ class BizMLSScraper:
             if d is None:
                 n_err += 1
                 continue
-            office = offices.get(office_id(summary["list_number"])) or {}
-            if is_direct(office, skip_domains):
+            oid = office_id(summary["list_number"])
+            office = offices.get(oid) or {}
+            if is_direct(office, skip_domains, oid):
                 n_dupe += 1
                 continue
             r = to_row(summary, d, office)
