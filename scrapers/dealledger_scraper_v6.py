@@ -3731,7 +3731,15 @@ _BDBA_TITLE  = re.compile(r"\b\d+\s*(?:bd|br|beds?|bedrooms?)\b.*\b(?:ba|baths?)
 _BUSINESS_TITLE = re.compile(
     r"\b(?:restaurants?|caf[e\u00e9]s?|diner|bistro|pizzeria|bakery|"
     r"stores?|markets?|hotels?|motels?|inn|b&b|campground|"
-    r"gas\s+station|convenience|liquor|laundromat|car\s+wash)\b", re.I)
+    r"gas\s+station|convenience|liquor|laundromat|car\s+wash|"
+    # Care facilities are sold by bed count ("26 Bed | Behavioral Health ALF |
+    # Business + Real Estate", crebbgroup.com): the bed count is capacity of an
+    # operating business, not a house (2026-11-28, decision D3).
+    r"assisted\s+living|alf|nursing\s+(?:home|facility)|memory\s+care|"
+    r"senior\s+(?:living|care)|group\s+home|(?:behavioral|mental)\s+health|"
+    r"rehab(?:ilitation)?\s+(?:center|centre|facility|clinic)|care\s+(?:home|facility)|day\s?care|"
+    # An explicit "business + real estate" package names an operating business.
+    r"business\s*(?:\+|&|and|plus|w/|with)\s*(?:the\s+)?(?:real\s+estate|property|building))\b", re.I)
 
 
 def looks_residential(title: str, text: str) -> bool:

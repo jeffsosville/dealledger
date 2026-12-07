@@ -207,6 +207,20 @@ def _has_business_words(tl):
     return any(w not in _METRIC_WORDS for w in re.findall(r"[a-z][a-z']{2,}", tl))
 
 
+_FRAGMENT_FILLER = _METRIC_WORDS | frozenset({
+    "avg", "average", "yrs", "last", "trailing", "ttm", "month", "months",
+    "operating", "inc", "business", "listing", "opportunity", "avail",
+    "available", "est", "estimated", "yearly", "monthly", "weekly", "daily",
+    "gross", "net", "from", "all", "was", "are", "has", "had",
+})
+
+
+def _has_title_business_words(tl):
+    """True if `tl` has a word of 3+ letters that is not money-metric or filler
+    vocabulary (so it names or describes something that is for sale)."""
+    return any(w not in _FRAGMENT_FILLER for w in re.findall(r"[a-z][a-z']{2,}", tl))
+
+
 def is_listing_junk(title, url=""):
     """True if (title, url) is scraper junk, not a real business listing."""
     t = (title or "").strip()
@@ -227,7 +241,12 @@ def is_listing_junk(title, url=""):
         return True
     if re.match(r'^' + _fin + r'\b', tl) and len(t) < 25:
         return True
-    if re.search(r'gross (revenue|sales)', tl) or re.search(r'net op(erating)? inc', tl):
+    # "Gross Sales"/"Net Income" fragments carry no business name. A title that
+    # merely quotes a metric next to a real business description ("Specialty
+    # Retail Pharmacy Avg 3 Yr Gross Sales $30M", crebbgroup.com, 2026-11-28)
+    # is a listing: reject only when nothing but metric/filler words remain.
+    if ((re.search(r'gross (revenue|sales)', tl) or re.search(r'net op(erating)? inc', tl))
+            and (not _has_title_business_words(tl) or "\n" in t)):   # multi-line = page text, not a title
         return True
     if re.match(r'^\$?[\d,]+(\.\d+)?\s*$', t):                 # title is just a number
         return True
