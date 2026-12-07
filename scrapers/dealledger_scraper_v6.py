@@ -242,7 +242,10 @@ except ImportError:
 #   DL_IMPERSONATE=chrome131  (the pre-2026-11-12 default — rollback)
 # An unknown value is NOT silently accepted: the run logs it and uses the
 # default, and the startup line names the fingerprint actually in use.
-DEFAULT_IMPERSONATE = "chrome145"
+# chrome145 → chrome150 (2026-12-07): the same 1,762-byte nginx 403 hit every
+# chrome145 request on 16 brokers, direct AND via proxy; chrome150, Safari 26
+# and Firefox 144 all got 200 (probe_403.py). A fingerprint block, not an IP block.
+DEFAULT_IMPERSONATE = "chrome150"
 _IMPERSONATE_ENV = os.environ.get("DL_IMPERSONATE", "").strip()
 
 
@@ -272,10 +275,10 @@ def _resolve_impersonate(env_value):
 def _reset_fallback_for(primary):
     """Fingerprint for the one-shot retry after an HTTP/2 stream reset: the
     NEXT family, so the retry never repeats the fingerprint that was reset.
-    Chrome/Edge primary → Safari 26; anything else → chrome145."""
+    Chrome/Edge primary → Safari 26; anything else → chrome150."""
     if primary.startswith(("chrome", "edge")):
         return "safari2601"
-    return "chrome145"
+    return "chrome150"
 
 
 IMPERSONATE, IMPERSONATE_SOURCE = _resolve_impersonate(_IMPERSONATE_ENV)
@@ -5416,7 +5419,7 @@ class PageFetcher:
 
     @staticmethod
     def _new_session():
-        """A curl_cffi session impersonating IMPERSONATE (default chrome145,
+        """A curl_cffi session impersonating IMPERSONATE (default chrome150,
         DL_IMPERSONATE overrides). chrome124 went stale ~6/30/2026 (Akamai
         403s); chrome131 ~11/2026 (laundromat-broker.com curl 92)."""
         if HAS_CURL_CFFI:
