@@ -1107,14 +1107,29 @@ def _scraper_displayed(name: str, broker_meta: dict, listings: list[dict]) -> di
 
 def cleanup_stale_wesell_rows() -> int:
     """
-    Remove stale We Sell Restaurants rows that predate the dedicated scraper.
+    Retire stale We Sell Restaurants rows that predate the dedicated scraper.
 
     The old generic scrape left index-page rows under
     broker_domain='wesellrestaurants.com' (e.g. the account-2900 row stuck
     at a single '/restaurant-for-sale-near-me/...' URL since 2026-03-27).
     The new scraper writes per-listing detail URLs with 'spec:'-prefixed ids,
-    so those legacy rows don't get superseded by the upsert. Delete any
-    wesellrestaurants.com row whose URL is NOT a per-listing detail page.
+    so those legacy rows don't get superseded by the upsert. Mark any
+    wesellrestaurants.com row whose URL is NOT a per-listing detail page as
+    status='superseded' ("never a real listing row", the same status the
+    not-a-listing SQL uses). Nothing is deleted (CLAUDE.md principle 6;
+    DELETE on history tables is blocked after 2026-12-04).
+
+    Idempotent: only rows not already 'superseded' (and not 'quarantined*',
+    which are held for review) are fetched and patched, and the PATCH repeats
+    the status filter. trg_listings_direct_lock_superseded pins writes to
+    superseded rows, so those are never touched again; active -> superseded
+    is allowed, and trg_listings_direct_keep_filled only coalesces
+    price/city/date columns, never status. Every response is read
+    (principle 17): the PATCH uses Prefer: return=representation and the
+    count returned, not the status code, is what is reported. Each changed
+    row is also written to quarantine_log (id, prior_status, new_status,
+    reason, title, url, at), as the other status retirements do.
+    Returns the number of rows actually changed.
     """
     if not SUPABASE_SERVICE_KEY:
         return 0
@@ -1123,6 +1138,11 @@ def cleanup_stale_wesell_rows() -> int:
         "Authorization": f"Bearer {SUPABASE_SERVICE_KEY}",
         "Content-Type": "application/json",
     }
+    NEW_STATUS = "superseded"
+    # not already in the target status, and not held as quarantined*
+    status_filter = {"and": "(status.neq.superseded,status.not.like.quarantined*)"}
+    reason = "wesell cleanup: legacy index-page row, not a per-listing detail URL"
+
     # A valid per-listing detail URL looks like
     # /restaurant-for-sale/<slug>/<id>. Anything else (index pages, the
     # legacy /restaurant-for-sale-near-me/... row) is stale. Paginate the
@@ -1133,7 +1153,7 @@ def cleanup_stale_wesell_rows() -> int:
             return False
         return bool(re.search(r"/restaurant-for-sale/[^/]+/\d+$", u))
 
-    stale_ids = []
+    stale = {}   # id -> row
     offset, page_size = 0, 1000
     while True:
         try:
@@ -1141,7 +1161,8 @@ def cleanup_stale_wesell_rows() -> int:
                 f"{SUPABASE_URL}/rest/v1/listings_direct",
                 headers={**headers, "Range-Unit": "items",
                          "Range": f"{offset}-{offset + page_size - 1}"},
-                params={"broker_domain": "eq.wesellrestaurants.com", "select": "id,url"},
+                params={"broker_domain": "eq.wesellrestaurants.com",
+                        "select": "id,url,status,title", **status_filter},
                 timeout=30,
             )
             r.raise_for_status()
@@ -1151,31 +1172,70 @@ def cleanup_stale_wesell_rows() -> int:
             break
         if not rows:
             break
-        stale_ids.extend(row["id"] for row in rows if not _is_detail_url(row.get("url", "")))
+        for row in rows:
+            if not _is_detail_url(row.get("url", "")):
+                stale[row["id"]] = row
         if len(rows) < page_size:
             break
         offset += page_size
 
-    if not stale_ids:
-        log.info("[wesell cleanup] no stale index-page rows found")
+    if not stale:
+        log.info("[wesell cleanup] no stale index-page rows left to retire")
         return 0
 
-    deleted = 0
-    for i in range(0, len(stale_ids), 100):
-        chunk = stale_ids[i:i + 100]
+    changed, errors = 0, 0
+    ids = list(stale)
+    for i in range(0, len(ids), 100):
+        chunk = ids[i:i + 100]
         id_list = ",".join(f'"{sid}"' for sid in chunk)
-        dr = http_requests.delete(
-            f"{SUPABASE_URL}/rest/v1/listings_direct",
-            headers=headers,
-            params={"id": f"in.({id_list})"},
-            timeout=30,
-        )
-        if dr.status_code in (200, 204):
-            deleted += len(chunk)
-        else:
-            log.error(f"[wesell cleanup] delete error {dr.status_code}: {dr.text[:200]}")
-    log.info(f"[wesell cleanup] removed {deleted} stale index-page row(s)")
-    return deleted
+        try:
+            pr = http_requests.patch(
+                f"{SUPABASE_URL}/rest/v1/listings_direct",
+                headers={**headers, "Prefer": "return=representation"},
+                params={"id": f"in.({id_list})", **status_filter},
+                json={"status": NEW_STATUS,
+                      "updated_at": datetime.now(timezone.utc).isoformat()},
+                timeout=30,
+            )
+        except Exception as e:
+            errors += len(chunk)
+            log.error(f"[wesell cleanup] patch raised: {e}")
+            continue
+        if pr.status_code not in (200, 204):
+            errors += len(chunk)
+            log.error(f"[wesell cleanup] patch error {pr.status_code}: {pr.text[:200]}")
+            continue
+        try:
+            done = [d for d in (pr.json() or []) if d.get("status") == NEW_STATUS]
+        except Exception as e:
+            errors += len(chunk)
+            log.error(f"[wesell cleanup] patch response unreadable: {e}")
+            continue
+        changed += len(done)
+        if len(done) != len(chunk):
+            # e.g. a trigger pinned the write, or the row changed since the fetch
+            errors += len(chunk) - len(done)
+            log.warning(f"[wesell cleanup] patch took effect on {len(done)} of "
+                        f"{len(chunk)} rows in this chunk")
+        if done:
+            audit = [{"id": d["id"], "prior_status": stale.get(d["id"], {}).get("status"),
+                      "new_status": NEW_STATUS, "reason": reason,
+                      "title": stale.get(d["id"], {}).get("title"),
+                      "url": stale.get(d["id"], {}).get("url"),
+                      "at": datetime.now(timezone.utc).isoformat()} for d in done]
+            try:
+                qr = http_requests.post(
+                    f"{SUPABASE_URL}/rest/v1/quarantine_log",
+                    headers={**headers, "Prefer": "return=minimal"},
+                    json=audit, timeout=30)
+                if qr.status_code not in (200, 201, 204):
+                    log.error(f"[wesell cleanup] quarantine_log insert error "
+                              f"{qr.status_code}: {qr.text[:200]}")
+            except Exception as e:
+                log.error(f"[wesell cleanup] quarantine_log insert raised: {e}")
+    log.info(f"[wesell cleanup] retired {changed} stale index-page row(s) to "
+             f"status='{NEW_STATUS}' ({errors} not changed/errored)")
+    return changed
 
 
 EMPTY_RETRY_WAIT = int(os.environ.get("EMPTY_RETRY_WAIT", "90"))
