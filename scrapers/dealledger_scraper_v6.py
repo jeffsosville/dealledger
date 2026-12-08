@@ -1927,6 +1927,9 @@ ID_KEY_RULES = {
     # /listing/?listing=<number>-<title>; a retitle made a new url and a new id.
     "number1businessbroker.com": (re.compile(r"[?&]listing=(\d+)"),
                                   "https://number1businessbroker.com/listing/?listing={}"),
+    # stillwell-urls: same BBCRM backend; /listing/?listing=<number>-<title>.
+    "stillwellrx.com": (re.compile(r"[?&]listing=(\d+)"),
+                        "https://stillwellrx.com/listing/?listing={}"),
     # smithpro-id: agentimage IDX widget links /listings/<slug>/<n>/<token>:
     # <n> is the card's position on the grid and <token> is a per-page-load
     # string (avhL, 0XKv, ...), so all 12 listings got 12 new ids every crawl
@@ -2478,6 +2481,27 @@ def labelled_asking_price(text, skip_qualified=False, allow_purchase=False):
 # Sold Routes - and its pager (?listpage=N&instance=3) pages the SOLD list only.
 # "status" is read from the record's own status field (SOLD -> sold).
 CARD_LAYOUT_DOMAINS = {
+    # bostonrestaurantgroup.com (2026-12-07): Avada post-cards grid, one
+    # li.post-card per restaurant (19 on 2026-12-07). Each card prints labelled
+    # rows - License / Size / Seats / Rent / Sales / Price - and its only link
+    # ("Find Out More") is a buyer-registration form (?rest=<name>), not a
+    # listing page: no_link -> identity from name + location. The generic
+    # detector split every card into rows and read RENT ("Currently $16,665 All
+    # in") and weekly/annual SALES as the asking price. Price = the "Price:" row
+    # only; revenue = the "Sales:" row (annual or historic, as printed); a
+    # "Weekly sales of $25,000" row is NOT annualized (revenue left null); Rent
+    # is never read. million_words: the broker writes "$2.6 Million".
+    "bostonrestaurantgroup.com": {
+        "card": "li.post-card",
+        "title": "h4",
+        "no_link": True,
+        "million_words": True,
+        "lease_gate": "h4",
+        "no_location": True,
+        "fields": {"asking_price": "p:-soup-contains('Price:')",
+                   "revenue": "p:-soup-contains('Sales:'):not(:-soup-contains('Weekly'))"},
+        "count_from_cards": True,
+    },
     "therouteexchange.com": {
         "card": "section[id^='record-']",
         "fields": {"asking_price": ".pdb-field-asking_price .pdb-field-data",
@@ -2731,6 +2755,22 @@ CARD_LAYOUT_DOMAINS = {
         "title": "h3",
         "fields": {"asking_price": ".pbg-price"},
     },
+    # wabusinessbrokers.com (2026-12-07): the index is <article class="lrow"> per
+    # listing (2 on 12-07: #3252, #2000). V6 learned the FAQ answers (div.qa__a)
+    # as listings (4 rows, 2 of them FAQ text); pinning the card here means a
+    # cached or re-detected pattern is never consulted. The price line is
+    # "Accepting offers" (withheld) or "Asking $1,475,000"; the facts <dl> carries
+    # Revenue / Cash flow / Listing ID.
+    "wabusinessbrokers.com": {
+        "card": "article.lrow",
+        "title": "h3.lrow__title a",
+        "link": "h3.lrow__title a",
+        "fields": {"asking_price": "p.lrow__price",
+                   "revenue": ".lrow__fact:has(dt:-soup-contains('Revenue')) dd",
+                   "cash_flow": ".lrow__fact:has(dt:-soup-contains('Cash flow')) dd"},
+        "price_text": "p.lrow__price",
+        "count_from_cards": True,
+    },
     # riverbrokers.com (2026-11-23): each card prints its price in
     # span.rem-price-amount. The largest-$ rule read the title/blurb instead
     # ("$104K Sales Last Month" stored as the price of a $20,000 listing; 10 of
@@ -2771,14 +2811,18 @@ def card_selector_override(domain):
 _BARE_NUMBER = re.compile(r"^\s*(\d{1,3}(?:,\d{3})+|\d{4,})(?:\.\d{1,2})?\s*$")
 
 
-def card_fields_from_layout(element, fields, bare_numbers=False):
+def card_fields_from_layout(element, fields, bare_numbers=False, million_words=False):
     """{field: value} read from each field's own element; None when absent.
     bare_numbers (per-layout opt-in): a cell that is only a number ("79,000",
-    no "$") counts too. Only a whole-cell number: never digits inside prose."""
+    no "$") counts too. Only a whole-cell number: never digits inside prose.
+    million_words (per-layout opt-in): "$2.6 Million" reads as 2.6M (the shared
+    parser only knows "M"/"MM" and returned 2.6, dropped as < $1,000)."""
     out = {}
     for f, sel in fields.items():
         el = element.select_one(sel)
         txt = el.get_text(" ", strip=True) if el else ""
+        if million_words and txt:
+            txt = re.sub(r"(?<=\d)\s+million\b", "M", txt, flags=re.I)
         vals = [v for v in parse_all_prices(txt) if v >= 1_000] if el else []
         if not vals and bare_numbers and el:
             m = _BARE_NUMBER.match(txt)
@@ -4220,6 +4264,14 @@ class ListingExtractor:
                 and re.search(r"\bfor\s+sale\b", text, re.I)
                 and not re.search(r"rent\s+per|per\s+month|\bnnn\b|/\s*sf\b", text, re.I)):
             _gate_text = re.sub(r"\bfor\s+lease\b", " ", text, flags=re.I)
+        # CARD_LAYOUT_DOMAINS "lease_gate": a selector; the CRE/lease gate reads
+        # only that element (the title), not the blurb. bostonrestaurantgroup's
+        # blurb said "office space/ storage room available for lease" and the
+        # gate dropped a restaurant for sale (broker shows 19, we emitted 18).
+        _lg_sel = (card_layout(domain) or {}).get("lease_gate")
+        if _lg_sel:
+            _lg_el = element.select_one(_lg_sel)
+            _gate_text = _lg_el.get_text(" ", strip=True) if _lg_el else text
         if looks_like_cre_or_lease(_gate_text):
             return None
 
@@ -4346,7 +4398,8 @@ class ListingExtractor:
         fields = (card_layout(domain) or {}).get("fields")
         if fields:
             got = card_fields_from_layout(
-                element, fields, bare_numbers=bool((card_layout(domain) or {}).get("bare_numbers")))
+                element, fields, bare_numbers=bool((card_layout(domain) or {}).get("bare_numbers")),
+                million_words=bool((card_layout(domain) or {}).get("million_words")))
             asking_price = positive_or_none(got.get("asking_price"))
             cash_flow    = positive_or_none(got.get("cash_flow"))
             revenue      = positive_or_none(got.get("revenue"))
@@ -4389,7 +4442,11 @@ class ListingExtractor:
                 price_text_words = _pt
         asking_price, cash_flow, revenue = _sane_financials(
             asking_price, cash_flow, revenue)
-        location     = LocationExtractor.extract(text)
+        # CARD_LAYOUT_DOMAINS "no_location": the card prints no location field (the
+        # name carries it); parsing prose read "in a densely..." as state IN and put
+        # the state into the card's id/URL slug (principle 4).
+        location     = (None if (card_layout(domain) or {}).get("no_location")
+                        else LocationExtractor.extract(text))
         vertical     = cls.classify_vertical(text, title)
 
         _url = detail_url or base_url

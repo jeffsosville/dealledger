@@ -45,7 +45,7 @@ except Exception:                       # pragma: no cover
     state_code = lambda n: None             # noqa: E731
 
 DOMAINS = frozenset({"routeadvisors.com", "bizbrokeragehub.com",
-                     "number1businessbroker.com"})
+                     "number1businessbroker.com", "stillwellrx.com"})
 
 MAX_PAGES = 12                          # hard stop; every domain here has <= 4
 
@@ -539,10 +539,144 @@ def read_number1(url, html, name, fetcher, ctx):
 
 
 # --------------------------------------------------------------------------
+# stillwellrx.com  (Business Brokers CRM, same API as number1businessbroker.com)
+# --------------------------------------------------------------------------
+# The index page is an empty <bbcrm> tag; the cards come from the CRM's own
+# POST. Without this reader V6 saw no cards and saved every row under the index
+# URL (13 active rows on /listing/businesses-for-sale and ?p=2, broker has 4).
+# Card links are /listing/?listing=<n>-<title>; the number is the identity
+# (ID_KEY_RULES). Price is read from the detail page's labelled "Asking Price"
+# block, the card's price paragraph only as a fallback when the detail fails.
+SW_HOST = "https://stillwellrx.com"
+SW_API = "https://api3.verticacrm.com/api/bbcrmapi/"
+SW_PER_PAGE = 10
+_SW_COUNT = re.compile(r"([\d,]+)\s+Listings?\s+Selected", re.I)
+_SW_LEADING = re.compile(r"[?&]listing=(\d+)")
+_SW_PRESETS = re.compile(r"""presets=["']([^"']+)["']""", re.I)
+
+
+def sw_cards(frag):
+    """Cards from the CRM result fragment. The site's own template
+    (listview.html) renders the same div.main blocks as number1businessbroker.com,
+    so n1_cards reads them: link, title, labelled price."""
+    out, seen = [], set()
+    for c in n1_cards(frag, SW_HOST + "/listing/businesses-for-sale"):
+        href = c["href"].strip()
+        if href in seen:
+            continue
+        seen.add(href)
+        out.append({"title": c["title"], "href": href, "badge": c["badge"],
+                    "card_price": c["blocks"].get("price"), "location": c["location"],
+                    "description": c["description"]})
+    return out
+
+
+def sw_detail(html):
+    """Labelled infoblocks of a CRM detail fragment -> {label.lower(): value}.
+    Commented-out legacy blocks are comment nodes and never read."""
+    soup = BeautifulSoup(html or "", "html.parser")
+    out = {}
+    for blk in soup.select("div.infoblockS, div.infoblockSf"):
+        lab, val = blk.select_one(".text"), blk.select_one(".info")
+        if lab and val:
+            out.setdefault(_clean(lab.get_text(" ")).lower(), _clean(val.get_text(" ")))
+    return out
+
+
+def _sw_post(fetcher, path, data, referer):
+    r = fetcher.session.post(
+        SW_API + path, data=data,
+        headers={"Origin": SW_HOST, "Referer": referer}, timeout=30)
+    if r.status_code != 200:
+        raise RuntimeError(f"HTTP {r.status_code}")
+    return (json.loads(r.text).get("body") or {}).get("html") or ""
+
+
+def sw_row(card, detail, url, name, ctx):
+    m = _SW_LEADING.search(card["href"])
+    if not m:
+        return None, f"{card['title']} (no listing number in link)"
+    d = detail or {}
+    status, label = _badge_status([d.get("listing status", "")], "stillwellrx.com")
+    if status == DROP:
+        return None, f"{card['title']} ({label})"
+    price_txt = d.get("asking price") or card["card_price"] or ""
+    price = money(price_txt)
+    href = card["href"]
+    detail_url = urljoin(SW_HOST, href)
+    row = ctx.make_row(url, name, title=card["title"], detail_url=detail_url,
+                       asking_price=price, revenue=money(d.get("gross revenue")),
+                       cash_flow=money(d.get("cash flow (sde)")),
+                       state=_state_from_place(ctx, d.get("location", "")),
+                       description=(card["description"] or card["title"])[:1000])
+    row["source_listing_id"] = m.group(1)
+    row["status"] = status
+    if label:
+        row["broker_status_text"] = label
+    if not price:
+        # withheld ("Please call for details.") -> kept verbatim, else the standard phrase
+        row["broker_price_text"] = (price_txt if price_txt and "$" not in price_txt
+                                    else "Price not disclosed")
+    return row, None
+
+
+def read_stillwell(url, html, name, fetcher, ctx):
+    from urllib.parse import quote
+    pm = _SW_PRESETS.search(html or "")
+    cards, total, seen = [], None, set()
+    for page in range(1, MAX_PAGES + 1):
+        data = {"search": f"pagenumber={page}&resultsperpage={SW_PER_PAGE}&sort=createDate%3Adesc",
+                "sort": "createDate:desc", "lazyload": "1", "template": "listview.html"}
+        if pm:
+            data["presets"] = pm.group(1)
+        try:
+            frag = _sw_post(fetcher, "submitsearchtoolnew", data, SW_HOST + "/listing/businesses-for-sale")
+        except Exception as exc:
+            print(f"   rv_cards_b: stillwell page {page} failed ({type(exc).__name__}: {str(exc)[:80]})")
+            if page == 1:
+                return None
+            break
+        if total is None:
+            m = _SW_COUNT.search(BeautifulSoup(frag, "html.parser").get_text(" "))
+            total = int(m.group(1).replace(",", "")) if m else None
+        got = [c for c in sw_cards(frag) if c["href"] not in seen]
+        if not got:
+            break
+        seen.update(c["href"] for c in got)
+        cards.extend(got)
+        if total and len(cards) >= total:
+            break
+    rows, ids = [], set()
+    for c in cards:
+        detail = None
+        try:
+            dh = SW_HOST + "/listing/?listing=" + quote(c["href"].split("listing=", 1)[1])
+            detail = sw_detail(_sw_post(fetcher, "listing", {"url": dh, "template": "main.html"}, dh))
+        except Exception as exc:
+            print(f"   rv_cards_b: stillwell detail failed for {c['href'][-40:]} ({type(exc).__name__}: {str(exc)[:60]}) - card price used")
+        row, why = sw_row(c, detail, url, name, ctx)
+        if row is None:
+            print(f"   rv_cards_b: not emitted: {why}")
+            continue
+        if row["source_listing_id"] in ids:
+            continue
+        ids.add(row["source_listing_id"])
+        rows.append(row)
+    if total:
+        note_displayed("stillwellrx.com", total, f"{total} Listings Selected",
+                       "CRM result count; 10 cards a page")
+        if len(rows) != total:
+            print(f"   rv_cards_b: stillwell site says {total}, read {len(rows)}")
+    print(f"   rv_cards_b stillwell: {len(cards)} cards -> {len(rows)} listings (site: {total})")
+    return rows or None
+
+
+# --------------------------------------------------------------------------
 _READERS = {
     "routeadvisors.com": read_routeadvisors,
     "bizbrokeragehub.com": read_bizbrokeragehub,
     "number1businessbroker.com": read_number1,
+    "stillwellrx.com": read_stillwell,
 }
 
 

@@ -23,7 +23,7 @@ import csv
 import io
 import re
 import time
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -136,7 +136,8 @@ def handler_usapool(url, html, broker_name, fetcher):
 
 
 # ---------------------------------------------------------------------------
-# landscapedepotinvestments.com (custom PHP). One results page (no pager; V6's
+# landscapedepotinvestments.com (custom PHP). One results page PER STATE (locid from the
+# site's own location <select>; 7 Dec: FL 12, GA 2, SC 1, five states empty). No pager (V6's
 # guessed ?page=N returned the same 12 rows, 41+ "pages", then TITLE_REPETITION).
 # Row = <a href="business-summary.php?id=N"> wrapping .search-result-list-row-wrap:
 # Listing ID | County/State | Type | Price | Net Profit | Assets | Gross Sales, with
@@ -159,36 +160,86 @@ def parse_ldi(html: str):
         tz = wrap.select_one(".search-result-business-info-bottom")
         out.append({"href": a["href"], "listing_id": txt("id"), "county_state": txt("county"),
                     "type": txt("type"), "price": txt("price"), "profit": txt("profit"),
-                    "sales": txt("sales"), "title": h3.get_text(" ", strip=True) if h3 else "",
+                    "assets": txt("assets"), "sales": txt("sales"),
+                    "title": h3.get_text(" ", strip=True) if h3 else "",
                     "teaser": tz.get_text(" ", strip=True) if tz else ""})
     return out
 
 
+_LDI_RESULTS = "search/business-search-results-desktop.php?locid={}&order_by=price&order=desc&cat=all"
+
+
+def ldi_locations(search_html: str):
+    """[(locid, state name)] from the search form's own location <select>."""
+    sel = BeautifulSoup(search_html or "", "html.parser").select_one("select[name=location]")
+    if not sel:
+        return []
+    return [(o.get("value", "").strip(), o.get_text(strip=True))
+            for o in sel.find_all("option") if (o.get("value") or "").strip().isdigit()]
+
+
+def _ldi_locid(url: str):
+    q = parse_qs(urlparse(url).query).get("locid")
+    return q[0] if q else None
+
+
 def handler_ldi(url, html, broker_name, fetcher):
+    """One results page per state. The registry URL names one locid (1 = Florida);
+    the other states are read from the site's own location selector on
+    search/business-for-sale.php (never guessed). A state page that does not load
+    is logged and the run says so; an empty state ('No results found.') is a real 0."""
     domain = _w3._bare(urlparse(url).netloc)
     if domain != LDI:
         return None
-    cards = parse_ldi(html)
-    if not cards:
-        return None
-    out, seen = [], set()
-    for c in cards:
-        full = urljoin(url, c["href"])
-        if full in seen or not c["title"]:
+    own = _ldi_locid(url)
+    pages = {own or "?": html}
+    locs = []
+    form = _w3._get(fetcher, f"https://{urlparse(url).netloc}/search/business-for-sale.php", domain)
+    if form:
+        locs = ldi_locations(form)
+    if not locs:
+        _w3.SCOPE_LOG.setdefault(domain, []).append(("locations", "selector not found: only the registry page was read"))
+        print("   landscapedepot: location selector not found - reading the registry page only")
+    failed = []
+    for locid, _name in locs:
+        if locid == own:
             continue
-        seen.add(full)
-        parts = [x.strip() for x in c["county_state"].split(",")]
-        row = _w3._mk(url, broker_name, title=c["title"], detail_url=full,
-                      asking_price=_w3.money(c["price"]), cash_flow=_w3.money(c["profit"]),
-                      revenue=_w3.money(c["sales"]),
-                      state=_w3.state_code(parts[-1]) if parts else None,
-                      city=parts[0] if len(parts) > 1 else None,
-                      description=c["teaser"] or c["title"])
-        row["source_listing_id"] = c["listing_id"] or None
-        row["status"] = "active"
-        out.append(row)
-    _w3.note_displayed(domain, len(out), f"{len(out)} rows on the single results page", "results page rows")
-    print(f"   landscapedepot: {len(out)} rows (single page, no pager)")
+        h = _w3._get(fetcher, urljoin(url, "/" + _LDI_RESULTS.format(locid)), domain)
+        if h is None:
+            failed.append(locid)
+        else:
+            pages[locid] = h
+    if failed:
+        _w3.SCOPE_LOG.setdefault(domain, []).append(("locations", f"failed: {failed}"))
+        print(f"   landscapedepot: location page(s) {failed} did not load - not emitting a partial list")
+        return None
+    names = dict(locs)
+    out, seen, per = [], set(), {}
+    for locid, page in pages.items():
+        for c in parse_ldi(page):
+            m = re.search(r"id=(\d+)", c["href"])
+            key = m.group(1) if m else urljoin(url, c["href"])
+            if key in seen or not c["title"]:
+                continue
+            seen.add(key)
+            per[names.get(locid, locid)] = per.get(names.get(locid, locid), 0) + 1
+            parts = [x.strip() for x in c["county_state"].split(",")]
+            desc = " | ".join(x for x in (
+                f"Category: {c['type']}" if c["type"] else "",
+                f"FF&E: {c['assets']}" if c["assets"] else "",
+                f"Broker ID: {c['listing_id']}" if c["listing_id"] else "",
+                c["teaser"]) if x) or c["title"]
+            row = _w3._mk(url, broker_name, title=c["title"], detail_url=urljoin(url, c["href"]),
+                          asking_price=_w3.money(c["price"]), cash_flow=_w3.money(c["profit"]),
+                          revenue=_w3.money(c["sales"]),
+                          state=_w3.state_code(parts[-1]) if parts else None,
+                          city=None, description=desc)
+            row["source_listing_id"] = key if m else (c["listing_id"] or None)
+            row["status"] = "active"
+            out.append(row)
+    _w3.note_displayed(domain, len(out), f"{len(out)} rows over {len(pages)} location page(s): {per}",
+                       "results pages per state")
+    print(f"   landscapedepot: {len(out)} rows over {len(pages)} location page(s) {per}")
     return out or None
 
 

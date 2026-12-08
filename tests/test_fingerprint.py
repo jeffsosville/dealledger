@@ -1,4 +1,4 @@
-"""Default fetch fingerprint (chrome145), DL_IMPERSONATE override, h2-reset
+"""Default fetch fingerprint (chrome150), DL_IMPERSONATE override, h2-reset
 fallback to the NEXT family, per-domain pins, Playwright UAs (2026-11-12,
 decision 10). 19 test items (15 functions, one parametrized x5). Destined for tests/test_fingerprint.py. Mocks only; the one
 subprocess test imports V6 with an env var and makes no network call.
@@ -47,8 +47,8 @@ def _imps(session):
 
 # ── default + env override ─────────────────────────────────────────────────
 
-def test_default_is_chrome145():
-    assert v6.DEFAULT_IMPERSONATE == "chrome145"
+def test_default_is_chrome150():
+    assert v6.DEFAULT_IMPERSONATE == "chrome150"
 
 
 @pytest.mark.skipif(not v6.HAS_CURL_CFFI, reason="curl_cffi not installed")
@@ -59,7 +59,7 @@ def test_default_and_fallback_are_known_to_installed_curl_cffi():
 
 
 def test_resolve_without_env_uses_default():
-    assert v6._resolve_impersonate("") == ("chrome145", "default")
+    assert v6._resolve_impersonate("") == ("chrome150", "default")
 
 
 def test_resolve_valid_env_wins(monkeypatch):
@@ -70,7 +70,7 @@ def test_resolve_valid_env_wins(monkeypatch):
 def test_resolve_invalid_env_is_loud_and_uses_default(monkeypatch, capsys):
     monkeypatch.setattr(v6, "_known_impersonate", lambda n: False)
     imp, src = v6._resolve_impersonate("chrome999")
-    assert imp == "chrome145" and "invalid" in src
+    assert imp == "chrome150" and "invalid" in src
     assert "DL_IMPERSONATE='chrome999'" in capsys.readouterr().out
 
 
@@ -100,7 +100,7 @@ def test_env_override_applies_at_import():
 
 @pytest.mark.parametrize("primary,fallback", [
     ("chrome145", "safari2601"), ("chrome131", "safari2601"), ("edge101", "safari2601"),
-    ("safari2601", "chrome145"), ("firefox147", "chrome145"),
+    ("safari2601", "chrome150"), ("firefox147", "chrome150"),
 ])
 def test_fallback_is_a_different_family(primary, fallback):
     assert v6._reset_fallback_for(primary) == fallback
@@ -133,7 +133,7 @@ def test_pinned_domain_reset_falls_back_from_the_pin(fetcher, monkeypatch):
     fetcher.session.get.side_effect = [FakeCurlError(H2_RESET, 92), Resp(200, "OK"), Resp(200, "P2")]
     assert fetcher._fetch_http("https://pinned.example/l") == "OK"
     assert fetcher._fetch_http("https://pinned.example/l?p=2") == "P2"
-    assert _imps(fetcher.session) == ["safari2601", "chrome145", "chrome145"]
+    assert _imps(fetcher.session) == ["safari2601", "chrome150", "chrome150"]
 
 
 # ── visibility + Playwright UAs ───────────────────────────────────────────
