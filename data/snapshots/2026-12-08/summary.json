@@ -1,0 +1,143 @@
+{
+  "started": "2026-12-08T10:25:38.322867+00:00",
+  "brokers_attempted": 724,
+  "brokers_success": 633,
+  "brokers_failed": 79,
+  "total_listings": 14759,
+  "listings_with_price": 13273,
+  "listings_with_cashflow": 5891,
+  "listings_with_state": 12946,
+  "detail_pages_fetched": 684,
+  "patterns_cached": 593,
+  "patterns_learned": 476,
+  "verticals": {
+    "technology": 1694,
+    "restaurant": 3269,
+    "electrical": 176,
+    "retail": 1556,
+    "other": 3412,
+    "construction": 443,
+    "healthcare": 1211,
+    "manufacturing": 388,
+    "landscaping": 186,
+    "hvac": 330,
+    "amusement": 10,
+    "automotive": 1070,
+    "pest_control": 21,
+    "plumbing": 168,
+    "vending": 125,
+    "cleaning": 209,
+    "roofing": 67,
+    "dry_cleaner": 57,
+    "laundromat": 130,
+    "delivery_route": 133,
+    "pool_service": 45,
+    "atm": 47,
+    "pressure_washing": 7,
+    "junk_removal": 5
+  },
+  "failure_types": {
+    "EMBED_BBS": 12,
+    "FETCH_ERROR": 10,
+    "NO_PATTERN": 58,
+    "SITE_PAGE_GATE_REJECT": 4,
+    "TIMEOUT": 4,
+    "HTTP_403": 1
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "michael mitchell",
+      "domain": "brgbrokers.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    }
+  ],
+  "site_pages_dropped": 33,
+  "slowest_brokers": [
+    [
+      901,
+      "www.gatewayma.com",
+      0
+    ],
+    [
+      900,
+      "pacificrb.com",
+      0
+    ],
+    [
+      900,
+      "konablueplantations.com",
+      0
+    ],
+    [
+      900,
+      "birminghambusinessbroker.com",
+      0
+    ],
+    [
+      645,
+      "pacificrestaurantbrokers.com",
+      11
+    ],
+    [
+      519,
+      "thatbusinessbroker.com",
+      3
+    ],
+    [
+      493,
+      "sellbusinesssaltlakecity.com",
+      399
+    ],
+    [
+      468,
+      "legacyadvisors.info",
+      3
+    ],
+    [
+      460,
+      "americanbizbrokers.com",
+      2
+    ],
+    [
+      456,
+      "elitesalonsales.com",
+      13
+    ],
+    [
+      360,
+      "soflabusinesssales.com",
+      18
+    ],
+    [
+      316,
+      "businessforsaleinsandiego.com",
+      160
+    ],
+    [
+      297,
+      "therockbridge.group",
+      8
+    ],
+    [
+      295,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      293,
+      "3cre.com",
+      2
+    ]
+  ],
+  "seconds_total": 35142,
+  "completed": "2026-12-08T13:19:28.088061+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
