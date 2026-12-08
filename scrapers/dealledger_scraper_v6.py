@@ -101,6 +101,7 @@ except Exception:
 # Per-broker crawl_run logging. Imported after load_dotenv() above; the module
 # reads SUPABASE_* at call time rather than import time, so ordering here is
 # not load-bearing either way.
+import output_anomaly as _oa
 from crawl_run_log import (start_run, finish_run, record_domain_runs,
                            domain_counts_excluding)
 # Broker's own displayed count per crawl (2026-11-11). Pure module, no I/O.
@@ -5083,6 +5084,8 @@ import rv_apdc2 as _rv_apdc2   # apd-c2 (2026-12-06): usapoolroutesales Google-S
 _rv_apdc2.install(API_HANDLERS)
 import rv_apdc3 as _rv_apdc3   # apd-c3 (2026-12-06): cabizopps, chiroequity, graphicartsadvisors, cpasales, businessacquisition
 _rv_apdc3.install(API_HANDLERS)
+import rv_ecfa as _rv_ecfa   # ecfa (2026-12-08): eCashflow Acquisitions Google Sheet (gid=0 CSV)
+_rv_ecfa.install(API_HANDLERS)
 # rv_nodetail (2026-11-24): nerestaurantbrokers.com, newbizbrokers.com, marigoldresources.com
 try:
     import rv_nodetail as _rv_nodetail
@@ -6911,10 +6914,26 @@ class DealLedgerScraper:
                   + (f"\n      [{self._displayed.guard_note}]"
                      if getattr(self._displayed, "guard_note", None) else ""))
 
+        # Output-anomaly guard (2026-12-08): output nothing like the broker's
+        # history (p1businessbrokers.com hijack, livmo.com nav pages) is not
+        # coverage. Rows are still written, but needs_review; the run closes
+        # 'anomaly' (or 'failed' + ANOMALY: until the constraint allows it).
+        anomaly = None
+        if listings and len(self.failures) == failures_before:
+            anomaly = _oa.check(broker.get("domain") or "", listings)
+            print("   " + _oa.log_line(broker.get("domain") or "", anomaly))
+            if anomaly["tripped"]:
+                for l in listings:
+                    l["needs_review"] = True
+
         final_status = None
         if len(self.failures) > failures_before:
             ftype = self.failures[-1].get("type", "UNKNOWN")
             finish_run(run_id, "failed", error=ftype, **dc_kw)
+        elif anomaly and anomaly["tripped"]:
+            final_status = finish_run(run_id, "anomaly", len(listings), len(listings),
+                                      error=_oa.summarize(anomaly), compared_count=n_cmp,
+                                      **dc_kw)
         elif listings:
             final_status = finish_run(run_id, "ok", len(listings), len(listings),
                                       compared_count=n_cmp, **dc_kw)

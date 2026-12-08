@@ -183,7 +183,17 @@ def _get_plain(fetcher, url):
 # DealRelations widget (sunbeltofflorida.com, mainstreetmain.com)
 # --------------------------------------------------------------------------
 
-DR_DOMAINS = frozenset({"sunbeltofflorida.com", "mainstreetmain.com"})
+DR_DOMAINS = frozenset({"sunbeltofflorida.com", "mainstreetmain.com", "cbiteam.com"})
+# drwp (2026-12-08): own-site widget whose card links carry json_url=<feed host>/listings/<slug>.json.
+# For these the listing's JSON gives price/revenue/profit/status/office; the card stays the fallback.
+# Office codes are the broker's own ("Office Location"); state is read off the code (cbiteam:
+# TULSA=OK, MEM=Memphis TN, NWA=Northwest AR, CAR=Central AR - the titles say "Central AR").
+DR_JSON_DOMAINS = {
+    "cbiteam.com": {"TULSA": ("Tulsa", "OK"), "MEM": ("Memphis", "TN"),
+                    "NWA": (None, "AR"), "CAR": (None, "AR")},
+}
+_DR_JSON_URL_RE = re.compile(
+    r"json_url=(https://[a-z0-9-]+\.dealrelations\.com/listings/[^&\"#\s]+?\.json(?:\?[^&\"#\s]*)?)", re.I)
 # Jeff, 22 Nov: real estate only, not businesses for sale.
 DR_SCOPE_EXCLUDE = {
     "mainstreetmain.com": {
@@ -253,6 +263,30 @@ def dr_identity_url(href: str, page_url: str, feed_host: str | None):
     return None, None
 
 
+def dr_json_url(href: str) -> str | None:
+    """The json_url= link of a widget card, only if it is a
+    https://<account>.dealrelations.com/listings/<slug>.json URL (no other host)."""
+    m = _DR_JSON_URL_RE.search(_html.unescape(href or ""))
+    return m.group(1) if m else None
+
+
+def dr_json_fields(js_text: str, offices: dict) -> dict | None:
+    """Fields of one DealRelations listing JSON, or None if unparsable.
+    price/revenue/profit are None when the feed has no positive number."""
+    try:
+        d = json.loads(js_text)
+    except Exception:
+        return None
+    if not isinstance(d, dict) or not (d.get("link_title") or d.get("price") is not None):
+        return None
+    code = str(d.get("Office Location") or "").strip().upper()
+    city, state = offices.get(code, (None, None))
+    return {"price": money(d.get("price")), "revenue": money(d.get("sales")),
+            "profit": money(d.get("profits")), "status_text": str(d.get("view_status") or "").strip(),
+            "city": city, "state": state, "office": code or None,
+            "description": BeautifulSoup(d.get("description") or "", "html.parser").get_text(" ", strip=True)}
+
+
 def _dr_collect(fetcher, domain, first_html, first_url, page_url_fn, feed_host):
     """Walk every page of one widget. Returns (cards[(card, id_url, slug)], total, pages)."""
     total = dr_total(first_html)
@@ -308,18 +342,34 @@ def handler_dealrelations(url, html, broker_name, fetcher):
         return None
     cards, total, pages = _dr_collect(fetcher, domain, first_html, first_url, page_fn, feed_host)
     excl = DR_SCOPE_EXCLUDE.get(domain, {})
+    offices = DR_JSON_DOMAINS.get(domain)
+    json_ok = json_miss = 0
     out = []
     for c, idu, slug in cards:
         if slug in excl:
             SCOPE_LOG.setdefault(domain, []).append((c["title"], excl[slug]))
             continue
-        st, label = _status(c["status_text"], domain)
+        price, rev, cf = money(c["price_text"]), c["revenue"], c["profit"]
+        status_text, city, state, desc = c["status_text"], None, None, c["teaser"] or c["title"]
+        ju = dr_json_url(c["href"]) if offices is not None else None
+        if ju:                      # drwp: the listing's own JSON beats the rendered card
+            jf = dr_json_fields(_get_plain(fetcher, ju), offices)
+            time.sleep(0.4)
+            if jf:
+                json_ok += 1
+                price, rev, cf = jf["price"] or price, jf["revenue"] or rev, jf["profit"] or cf
+                status_text = jf["status_text"] or status_text
+                city, state = jf["city"], jf["state"]
+                desc = jf["description"][:1000] or desc
+            else:
+                json_miss += 1
+        st, label = _status(status_text, domain)
         if st == "DROP" or not c["title"]:
-            SCOPE_LOG.setdefault(domain, []).append((c["title"] or slug, f"status {c['status_text']!r}"))
+            SCOPE_LOG.setdefault(domain, []).append((c["title"] or slug, f"status {status_text!r}"))
             continue
         row = _mk(url, broker_name, title=c["title"], detail_url=idu,
-                  asking_price=money(c["price_text"]), cash_flow=c["profit"],
-                  revenue=c["revenue"], description=c["teaser"] or c["title"])
+                  asking_price=price, cash_flow=cf, revenue=rev, city=city, state=state,
+                  description=desc)
         row["source_listing_id"] = slug
         if re.search(r"real estate for sale|\bspace\b", c["title"], re.I):
             SCOPE_LOG.setdefault(domain, []).append(
@@ -332,7 +382,8 @@ def handler_dealrelations(url, html, broker_name, fetcher):
                    f"{pages} page(s) read; {len(cards)} cards, {len(out)} emitted"
                    + (f"; {len(cards) - len(out)} left out of scope" if len(cards) != len(out) else ""))
     print(f"   DealRelations widget: {len(cards)} cards over {pages} page(s), "
-          f"broker total {total}, {len(out)} emitted")
+          f"broker total {total}, {len(out)} emitted"
+          + (f"; listing JSON read {json_ok}, unavailable {json_miss}" if offices is not None else ""))
     return out or None
 
 

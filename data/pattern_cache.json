@@ -1787,11 +1787,10 @@
     "last_used": "2026-02-24T02:40:12.479122"
   },
   "resolutionep.com": {
-    "pattern": "div|children:div|has_link|text:long",
-    "success_count": 1,
-    "total_listings": 1,
-    "first_seen": "2026-02-24T02:40:28.235239",
-    "last_used": "2026-02-24T02:40:28.235249"
+    "container_selector": "div.summary-content.sqs-gallery-meta-container",
+    "count": 21,
+    "score": 16,
+    "sample_text": "Retail Hardware & Supplies Store This retail hardware and supplies store provides small town service in an area projected to more than double its population over the next decade. Originally founded in"
   },
   "sellmydeliveryroutes.com": {
     "container_selector": "div.tbp_advanced_archive_wrap",
@@ -3380,5 +3379,17 @@
     "count": 10,
     "score": 25,
     "sample_text": "Nail Salon & Spa Industry Beauty/Personal Care Cash Flow $407,130 Location AZ Listing Id 14027 Price $975,000 Don't miss this incredible opportunity to own a thriving, turnkey nail salon and spa in a "
+  },
+  "livmo.com": {
+    "container_selector": "div[class*=\"elementor\"]",
+    "count": 18,
+    "score": 27,
+    "sample_text": "Business Listings Our Latest Listings We regularly publish new businesses for sale on our website. Top-Rated Children\u2019s Gym in Frisco \u2014 Turn-Key & Ready to Grow Read More February 9, 2026 Top-Rated Ch"
+  },
+  "p1businessbrokers.com": {
+    "container_selector": "div[class*=\"elementor\"]",
+    "count": 18,
+    "score": 27,
+    "sample_text": "Business Listings Our Latest Listings We regularly publish new businesses for sale on our website. Top-Rated Children\u2019s Gym in Frisco \u2014 Turn-Key & Ready to Grow Read More February 9, 2026 Top-Rated Ch"
   }
 }

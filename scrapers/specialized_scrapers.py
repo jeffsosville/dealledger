@@ -3275,6 +3275,10 @@ OFF_MARKET_POLICY = "inactive"   # Jeff, 2026-11-27: Off Market is not for sale;
 WP_DETAIL_STRIP_DOMAINS = {"paradigmbb.com", "appbusinessbrokers.com"}
 
 
+_WP_TITLE_ACCEPTED_OFFER = re.compile(
+    r"(?:^|[\s:(\-\u2013\u2014|])((?:has\s+)?accepted\s+offer|offer\s+accepted)\s*[!.)]*\s*$", re.I)
+
+
 class WPRestScraper:
     """
     Generic WordPress REST scraper. Pulls a custom post type from
@@ -3413,6 +3417,13 @@ class WPRestScraper:
             v = ("active" if re.search(r"contract|pending", text, re.I)
                  and not re.search(r"\bsold\b", text, re.I) else "sold")
             found.append((v, "title", text))
+        # "... Has Accepted Offer" suffix (synergybb.com, 30 posts): the
+        # broker's own pending label. Still listed (decision 6): active, label
+        # kept verbatim in broker_status_text. Same phrase set as
+        # listing_status.UNDER_CONTRACT_PHRASES; trailing position only.
+        m = _WP_TITLE_ACCEPTED_OFFER.search(html_unescape(title or ""))
+        if m:
+            found.append(("active", "title", re.sub(r"\s+", " ", m.group(1)).strip()))
         for h in self.status_handlers:
             try:
                 r = h(item, title, fields)

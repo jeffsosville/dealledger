@@ -51,6 +51,14 @@ def _key() -> str:
 # Must match crawl_run_status_check.
 _VALID_STATUS = {"running", "ok", "failed", "partial", "backfill"}
 
+# Output-anomaly guard (2026-12-08). 'anomaly' is NOT in the live constraint
+# until sql in claude/staging/2026-12-08/guard-PROPOSED.sql is applied. Until
+# then finish_run() closes the row 'failed' with error 'ANOMALY: ...' (a
+# rejected PATCH would leave it 'running' forever, principle 17). After the SQL
+# is applied, flip this to True in a one-line commit.
+ANOMALY_STATUS_ALLOWED = False
+ANOMALY_STATUS = "anomaly"
+
 
 def _headers(key: str) -> dict:
     return {
@@ -132,7 +140,16 @@ def finish_run(
     compared = int(listings_seen or 0) if compared_count is None else int(compared_count)
     status, error, count_complete = _count_check(
         status, error, compared, displayed_count, displayed_source)
-    if status not in _VALID_STATUS:
+    if status == ANOMALY_STATUS:
+        if not ANOMALY_STATUS_ALLOWED:
+            log.warning("crawl_run: 'anomaly' not yet allowed by the constraint, "
+                        "closing as 'failed' (error keeps the ANOMALY: prefix)")
+            status = "failed"
+        error = error or "ANOMALY"
+        if not str(error).startswith("ANOMALY"):
+            error = f"ANOMALY: {error}"
+    if status not in _VALID_STATUS and not (
+            status == ANOMALY_STATUS and ANOMALY_STATUS_ALLOWED):
         # crawl_run_status_check rejects anything else, and a rejected PATCH
         # leaves the row 'running' forever (96 zombie rows by 2026-09-24,
         # all from status='empty'). Coerce rather than lose the close.

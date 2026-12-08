@@ -1,0 +1,622 @@
+[
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $768,076 SDE $585,374 Asking $1,000,000",
+"asking_price": 1000000.0,
+"cash_flow": 585374.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $176,000 SDE - Asking $220,000",
+"asking_price": 220000.0,
+"cash_flow": null,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-11-16T10:45:49.462152+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Virtual \u2013 San Diego #VIR126",
+"asking_price": 730000.0,
+"cash_flow": null,
+"revenue": 585786.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.921159+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Folsom #FOL226",
+"asking_price": 165000.0,
+"cash_flow": null,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.922969+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $156,888 SDE $118,778 Asking $202,500",
+"asking_price": 202500.0,
+"cash_flow": 118778.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "superseded",
+"first_seen": "2026-11-13T11:10:17.970178+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Davis #DAV126",
+"asking_price": 248000.0,
+"cash_flow": 132828.0,
+"revenue": 198000.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.918479+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Big Bear Lake #BGB126",
+"asking_price": 250000.0,
+"cash_flow": 121868.0,
+"revenue": 243450.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.919366+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $202,350 SDE - Asking $255,000",
+"asking_price": 255000.0,
+"cash_flow": null,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-11-18T12:19:11.201938+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $436,488 SDE $255,318 Asking $550,000",
+"asking_price": 550000.0,
+"cash_flow": 255318.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "superseded",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $770,000 SDE $505,283 Asking $1,000,000",
+"asking_price": 1000000.0,
+"cash_flow": 505283.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "inactive",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $110,200 SDE $110,200 Asking $137,500",
+"asking_price": 137500.0,
+"cash_flow": 110200.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "superseded",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $243,450 SDE $121,868 Asking $250,000",
+"asking_price": 250000.0,
+"cash_flow": 121868.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $465,000 SDE $222,624 Asking $525,000",
+"asking_price": 525000.0,
+"cash_flow": 222624.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $846,279 SDE $596,838 Asking $1,100,000",
+"asking_price": 1100000.0,
+"cash_flow": 596838.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-11-24T12:28:05.66399+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $1,000,000 SDE $583,563 Asking $1,300,000",
+"asking_price": 1300000.0,
+"cash_flow": 583563.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Los Angeles #LOS426",
+"asking_price": 550000.0,
+"cash_flow": 166306.0,
+"revenue": 451000.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.911316+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Yorba Linda #YBL126",
+"asking_price": 255000.0,
+"cash_flow": null,
+"revenue": 193450.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.906772+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $510,864 SDE $448,819 Asking $715,000",
+"asking_price": 715000.0,
+"cash_flow": 448819.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $111,340 SDE $111,340 Asking $139,000",
+"asking_price": 139000.0,
+"cash_flow": 111340.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-11-04T11:41:35.122732+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $961,746 SDE $466,822 Asking $1,150,000",
+"asking_price": 1150000.0,
+"cash_flow": 466822.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Burlingame #BLG126",
+"asking_price": 139000.0,
+"cash_flow": null,
+"revenue": 111340.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.910447+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Pleasant Hill #PLH126",
+"asking_price": 202500.0,
+"cash_flow": 119221.0,
+"revenue": 156888.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.909571+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "San Diego #SAN226",
+"asking_price": 1000000.0,
+"cash_flow": 585374.0,
+"revenue": 768076.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.913031+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Tustin #TUS126",
+"asking_price": 325000.0,
+"cash_flow": 165843.0,
+"revenue": 259000.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.912167+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $102,290 SDE - Asking $133,000",
+"asking_price": 133000.0,
+"cash_flow": null,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "inactive",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $265,000 SDE $154,497 Asking $290,000",
+"asking_price": 290000.0,
+"cash_flow": 154497.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $198,000 SDE $132,828 Asking $248,000",
+"asking_price": 248000.0,
+"cash_flow": 132828.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $663,423 SDE $378,836 Asking $775,000",
+"asking_price": 775000.0,
+"cash_flow": 378836.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "inactive",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $361,486 SDE $181,306 Asking $415,000",
+"asking_price": 415000.0,
+"cash_flow": 181306.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "inactive",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $275,357 SDE $208,971 Asking $345,000",
+"asking_price": 345000.0,
+"cash_flow": 208971.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $165,000 SDE - Asking $165,000",
+"asking_price": 165000.0,
+"cash_flow": null,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $405,263 SDE $264,965 Asking $525,000",
+"asking_price": 525000.0,
+"cash_flow": 264965.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "inactive",
+"first_seen": "2026-09-02T13:29:29.844982+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Los Angeles #LOS126",
+"asking_price": 715000.0,
+"cash_flow": 448819.0,
+"revenue": 510864.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.925705+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $184,594 SDE $122,165 Asking $210,000",
+"asking_price": 210000.0,
+"cash_flow": 122165.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $451,000 SDE $166,306 Asking $550,000",
+"asking_price": 550000.0,
+"cash_flow": 166306.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-10-16T11:34:20.100329+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $881,345 SDE $571,604 Asking $1,050,000",
+"asking_price": 1050000.0,
+"cash_flow": 571604.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "superseded",
+"first_seen": "2026-11-16T10:45:49.462882+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Los Angeles #LOS226 \u2013 Wilshire",
+"asking_price": 2895000.0,
+"cash_flow": 1041658.0,
+"revenue": 2603940.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.924796+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $156,888 SDE $119,221 Asking $202,500",
+"asking_price": 202500.0,
+"cash_flow": 119221.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-11-18T12:19:11.204874+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Los Angeles #LOS326",
+"asking_price": 345000.0,
+"cash_flow": 208971.0,
+"revenue": 275357.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.923859+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $717,375 SDE - Asking $950,000",
+"asking_price": 950000.0,
+"cash_flow": null,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-11-24T12:28:05.661218+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $259,000 SDE $165,843 Asking $325,000",
+"asking_price": 325000.0,
+"cash_flow": 165843.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Los Angeles #LOS526",
+"asking_price": 220000.0,
+"cash_flow": null,
+"revenue": 178260.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.90776+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $268,496 SDE $187,645 Asking $330,000",
+"asking_price": 330000.0,
+"cash_flow": 187645.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "inactive",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Westlake Village #WLV126",
+"asking_price": 1100000.0,
+"cash_flow": 596838.0,
+"revenue": 846279.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.908675+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $125,349 SDE - Asking $155,000",
+"asking_price": 155000.0,
+"cash_flow": null,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "inactive",
+"first_seen": "2026-09-02T13:29:29.843691+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Galt #GLT126",
+"asking_price": 290000.0,
+"cash_flow": 154497.0,
+"revenue": 265000.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.913892+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $178,260 SDE - Asking $220,000",
+"asking_price": 220000.0,
+"cash_flow": null,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-11-20T14:05:48.357423+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $2,603,940 SDE $1,041,658 Asking $2,895,000",
+"asking_price": 2895000.0,
+"cash_flow": 1041658.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $585,786 SDE TBD Asking $730,000",
+"asking_price": 730000.0,
+"cash_flow": null,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $108,750 SDE $108,750 Asking $135,000",
+"asking_price": 135000.0,
+"cash_flow": 108750.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "inactive",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Encino #ENO426",
+"asking_price": 550000.0,
+"cash_flow": 255381.0,
+"revenue": 436488.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.914773+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $436,488 SDE $255,381 Asking $550,000",
+"asking_price": 550000.0,
+"cash_flow": 255381.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Tarzana #TAR126",
+"asking_price": 725000.0,
+"cash_flow": 271718.0,
+"revenue": 572057.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.922066+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev TBD SDE TBD Asking $550,000",
+"asking_price": 550000.0,
+"cash_flow": null,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "superseded",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $810,000 SDE $571,604 Asking $1,050,000",
+"asking_price": 1050000.0,
+"cash_flow": 571604.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-11-18T12:19:11.203919+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Torrance #TOR126",
+"asking_price": 2800000.0,
+"cash_flow": 962221.0,
+"revenue": 2500000.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.920248+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Walnut Creek #WNC126",
+"asking_price": 1150000.0,
+"cash_flow": 466822.0,
+"revenue": 961746.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.916726+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $2,500,000 SDE $962,221 Asking $2,800,000",
+"asking_price": 2800000.0,
+"cash_flow": 962221.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $572,057 SDE $271,718 Asking $725,000",
+"asking_price": 725000.0,
+"cash_flow": 271718.0,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-09-02T13:29:29.841078+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Rev $193,450 SDE - Asking $255,000",
+"asking_price": 255000.0,
+"cash_flow": null,
+"revenue": null,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-11-20T14:05:48.356422+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "Pasadena #PAS126",
+"asking_price": 1300000.0,
+"cash_flow": 583563.0,
+"revenue": 1000000.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.915637+00:00"
+},
+{
+"url": "https://atbcal.com/listings",
+"title": "La Mesa #LAM126",
+"asking_price": 525000.0,
+"cash_flow": 222624.0,
+"revenue": 465000.0,
+"price_not_disclosed": false,
+"status": "active",
+"first_seen": "2026-12-05T11:12:57.917632+00:00"
+}
+]
