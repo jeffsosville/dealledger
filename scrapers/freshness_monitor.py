@@ -125,7 +125,7 @@ def fetch_all_direct_rows() -> list[dict]:
     page_size = 1000
     offset = 0
     base_params = {
-        "select": "broker_name,broker_domain,status,last_seen",
+        "select": "broker_name,broker_domain,status,last_seen,needs_review",
         "order": "id.asc",
     }
     while True:
@@ -143,6 +143,18 @@ def fetch_all_direct_rows() -> list[dict]:
             break
         offset += page_size
     return rows
+
+
+def fetch_blocked_domains() -> set[str]:
+    """Domains on broker_block. Their rows are off the site, so they don't count as stale."""
+    r = requests.get(
+        f"{SUPABASE_URL}/rest/v1/broker_block",
+        headers=_headers(),
+        params={"select": "broker_domain"},
+        timeout=60,
+    )
+    r.raise_for_status()
+    return {(x.get("broker_domain") or "").strip().lower() for x in r.json()}
 
 
 # ── Analysis ────────────────────────────────────────────────────────────────────
@@ -179,7 +191,7 @@ def _match_franchise(broker_name: str, broker_domain: str) -> str | None:
     return None
 
 
-def analyze(rows: list[dict], now: datetime) -> dict:
+def analyze(rows: list[dict], now: datetime, blocked: set[str] | None = None) -> dict:
     """
     Roll up per-broker stats:
       - listing count (active only)
@@ -189,38 +201,46 @@ def analyze(rows: list[dict], now: datetime) -> dict:
     week_cutoff = now - timedelta(days=WEEK_DAYS)
     franchise_cutoff = now - timedelta(days=FRANCHISE_STALE_DAYS)
 
+    # Only rows the public site shows: active, not held for review, domain not blocked.
+    # Grouped by domain (broker_name is an agent or office name on many sites).
+    blocked = blocked or set()
     brokers: dict[str, dict] = {}
+    stale_rows = 0
     for row in rows:
         if not _is_active(row.get("status")):
             continue
+        if row.get("needs_review"):
+            continue
         name = (row.get("broker_name") or "Unknown").strip() or "Unknown"
         domain = (row.get("broker_domain") or "").strip()
-        key = name.lower() + "|" + domain.lower()
+        if domain.lower() in blocked:
+            continue
+        key = domain.lower() or name.lower()
         last_seen = _parse_dt(row.get("last_seen"))
+        is_stale = last_seen is None or last_seen < week_cutoff
+        stale_rows += is_stale
 
         b = brokers.get(key)
         if b is None:
             b = {
-                "broker_name": name,
+                "broker_name": domain or name,
                 "broker_domain": domain,
                 "count": 0,
+                "stale_count": 0,
                 "max_last_seen": None,
                 "franchise": _match_franchise(name, domain),
             }
             brokers[key] = b
         b["count"] += 1
+        b["stale_count"] += is_stale
         if last_seen is not None:
             if b["max_last_seen"] is None or last_seen > b["max_last_seen"]:
                 b["max_last_seen"] = last_seen
 
-    # (b) High-value brokers (>=20 listings) that are stale over a week.
-    stale_hv = []
-    for b in brokers.values():
-        if b["count"] >= HIGH_VALUE_MIN_LISTINGS:
-            mls = b["max_last_seen"]
-            if mls is None or mls < week_cutoff:
-                stale_hv.append(b)
-    stale_hv.sort(key=lambda x: x["count"], reverse=True)
+    # (b) Brokers with >= HIGH_VALUE_MIN_LISTINGS on-site rows unseen for a week.
+    # Catches a whole broker going stale AND part of a fresh broker's book going stale.
+    stale_hv = [b for b in brokers.values() if b["stale_count"] >= HIGH_VALUE_MIN_LISTINGS]
+    stale_hv.sort(key=lambda x: x["stale_count"], reverse=True)
 
     # (c) Franchise brokers stale over 2 days.
     stale_franchise = []
@@ -236,6 +256,7 @@ def analyze(rows: list[dict], now: datetime) -> dict:
         "brokers": brokers,
         "stale_hv": stale_hv,
         "stale_franchise": stale_franchise,
+        "stale_rows": stale_rows,
     }
 
 
@@ -254,17 +275,17 @@ def build_summary(stale_over_week: int, analysis: dict, now: datetime, tripped: 
     lines.append(f"Run: {now.isoformat()}")
     lines.append("=" * 66)
     lines.append("")
-    lines.append(f"(a) Active listings stale > {WEEK_DAYS}d : {stale_over_week:,}"
+    lines.append(f"(a) On-site listings stale > {WEEK_DAYS}d : {stale_over_week:,}"
                  f"   (alert threshold {STALE_WEEK_THRESHOLD:,})")
     lines.append("")
 
     stale_hv = analysis["stale_hv"]
-    lines.append(f"(b) High-value brokers (>={HIGH_VALUE_MIN_LISTINGS} listings) stale > {WEEK_DAYS}d: {len(stale_hv)}")
+    lines.append(f"(b) Brokers with >={HIGH_VALUE_MIN_LISTINGS} on-site listings unseen > {WEEK_DAYS}d: {len(stale_hv)}")
     if stale_hv:
-        lines.append(f"    {'BROKER':<42}{'#':>6}  LAST SEEN")
-        lines.append(f"    {'-'*42}{'-'*6}  {'-'*12}")
+        lines.append(f"    {'DOMAIN':<42}{'STALE/ON SITE':>14}  NEWEST SEEN")
+        lines.append(f"    {'-'*42}{'-'*14}  {'-'*12}")
         for b in stale_hv[:50]:
-            lines.append(f"    {b['broker_name'][:40]:<42}{b['count']:>6}  {_fmt_age(b['max_last_seen'], now)}")
+            lines.append(f"    {b['broker_name'][:40]:<42}{str(b['stale_count'])+'/'+str(b['count']):>14}  {_fmt_age(b['max_last_seen'], now)}")
         if len(stale_hv) > 50:
             lines.append(f"    ... and {len(stale_hv) - 50} more")
     else:
@@ -301,7 +322,7 @@ def build_email_html(stale_over_week: int, analysis: dict, now: datetime) -> str
         for b in stale_hv[:50]:
             out.append(
                 f"<tr><td>{_esc(b['broker_name'])}</td>"
-                f"<td style='text-align:right'>{b['count']}</td>"
+                f"<td style='text-align:right'>{b['stale_count']}/{b['count']}</td>"
                 f"<td>{_fmt_age(b['max_last_seen'], now)}</td></tr>"
             )
         return "".join(out)
@@ -323,12 +344,12 @@ def build_email_html(stale_over_week: int, analysis: dict, now: datetime) -> str
 <div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#111">
   <h2>DealLedger Freshness Alert</h2>
   <p>Run: {now.isoformat()}</p>
-  <p><strong>Active listings stale &gt; {WEEK_DAYS} days:</strong>
+  <p><strong>On-site listings stale &gt; {WEEK_DAYS} days:</strong>
      {stale_over_week:,} (threshold {STALE_WEEK_THRESHOLD:,})</p>
 
-  <h3>High-value brokers (&ge;{HIGH_VALUE_MIN_LISTINGS} listings) stale &gt; {WEEK_DAYS}d — {len(stale_hv)}</h3>
+  <h3>Brokers with &ge;{HIGH_VALUE_MIN_LISTINGS} on-site listings unseen &gt; {WEEK_DAYS}d — {len(stale_hv)}</h3>
   <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse">
-    <tr><th>Broker</th><th>Listings</th><th>Last seen</th></tr>
+    <tr><th>Domain</th><th>Stale / on site</th><th>Newest seen</th></tr>
     {rows_hv()}
   </table>
 
@@ -401,12 +422,10 @@ def main():
 
     now = datetime.now(timezone.utc)
 
-    # (a) fast count via HEAD/count=exact
-    stale_over_week = count_stale_over_week(now)
-
-    # (b) + (c) need per-broker rollups
+    # (b) + (c) need per-broker rollups; (a) is counted from the same on-site rows
     rows = fetch_all_direct_rows()
-    analysis = analyze(rows, now)
+    analysis = analyze(rows, now, fetch_blocked_domains())
+    stale_over_week = analysis["stale_rows"]
 
     # Alert logic
     tripped = (stale_over_week > STALE_WEEK_THRESHOLD) or bool(analysis["stale_franchise"])
