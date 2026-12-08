@@ -324,9 +324,22 @@ async function universe(): Promise<URow[]> {
   }
 }
 
+// A machine-placement business (ATM route, vending route, kiosks) names the venues its
+// machines sit in: "Michigan Hotel ATM Route Portfolio" is an ATM route, not a hotel.
+// When the title names such a business, venue niches don't apply; the business type wins.
+const PLACEMENT_BUSINESS = r(
+  '\\b(atms?|vending|kiosks?|jukebox(es)?|claw machines?|amusement (machines?|devices?))\\b\\s*(machines?\\s*)?' +
+  '(routes?|portfolio|business|company|operator|network|locations?)\\b|\\b\\d+\\s*atms?\\b|\\bbitcoin atm'
+);
+const VENUE_NICHES = new Set([
+  'hotels-and-motels', 'travel-and-hospitality', 'campgrounds-and-rv-parks', 'bars-and-taverns',
+  'convenience-stores', 'truck-stops', 'grocery-stores', 'event-venues',
+]);
+
 export const inNiche = (n: Niche, row: { title: string | null; vertical: string }) => {
   const t = row.title || '';
   if (!n.re.test(t)) return false;
+  if (VENUE_NICHES.has(n.slug) && PLACEMENT_BUSINESS.test(t)) return false;
   if (n.not && n.not.test(t)) return false;
   if (n.parents && !n.parents.includes(row.vertical)) return false;
   return true;
