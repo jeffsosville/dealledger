@@ -65,3 +65,4 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   return res.status(failed.length ? 207 : 200).json({ requested: list.length, ok, failed });
 }
+// redeploy 2026-12-09
