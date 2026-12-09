@@ -8,6 +8,8 @@ import { nicheFromSlug, nichePath } from './niches';
 
 export const SITE = 'https://dealledger.org';
 export const FROM_EMAIL = 'DealLedger <pulse@dealledger.org>';
+// Replies to any alert email reach Jeff (same inbox as the Pulse).
+export const REPLY_TO = 'info@dealledger.org';
 
 export const serviceDb = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -35,7 +37,7 @@ export async function sendEmail(to: string, subject: string, html: string, heade
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: FROM_EMAIL, to: [to], subject, html, ...(headers ? { headers } : {}) }),
+    body: JSON.stringify({ from: FROM_EMAIL, reply_to: REPLY_TO, to: [to], subject, html, ...(headers ? { headers } : {}) }),
   });
   if (!r.ok) throw new Error(`Resend ${r.status}: ${await r.text()}`);
 }

@@ -29,7 +29,19 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 type Sub = { id: string; email: string; state_code: string | null; vertical: string | null; token: string; last_sent_at: string };
 
-function render(sub: Sub, label: string, path: string, rows: Awaited<ReturnType<typeof alertMatches>>) {
+// Someone following many searches (e.g. a deal-sourcing agent on 77 state x
+// category alerts, Dec 2026) gets a personal note asking what they're after.
+const MANY_ALERTS = 5;
+
+const askNote = (alertCount: number) => alertCount >= MANY_ALERTS
+  ? `<p style="margin-top:28px;padding:14px 16px;background:#f5f5f4;border-left:3px solid #0c4a6e;">
+Hi! I noticed you're following ${alertCount} DealLedger searches, which is great. I'd love to know what you're
+looking for, so I can make these more useful. If one combined email, a spreadsheet, or our free API would work
+better for you, just hit reply and tell me.<br><br>Thanks for using DealLedger,<br>Jeff Sosville, founder</p>`
+  : `<p style="margin-top:28px;font-size:14px;color:#57534e;">Questions, or looking for something we don't cover yet?
+Just hit reply. I read every one. &mdash; Jeff, DealLedger</p>`;
+
+function render(sub: Sub, label: string, path: string, rows: Awaited<ReturnType<typeof alertMatches>>, alertCount = 1) {
   const more = rows.length > MAX_ROWS;
   const shown = rows.slice(0, MAX_ROWS);
   const unsub = `${SITE}/api/alerts/unsubscribe?t=${sub.token}`;
@@ -46,6 +58,7 @@ function render(sub: Sub, label: string, path: string, rows: Awaited<ReturnType<
 <p><strong>${n} new</strong> for <a href="${SITE}${path}" style="color:#0c4a6e;">${esc(label)}</a> since your last email, read directly from broker websites.</p>
 <table style="width:100%;border-collapse:collapse;">${items}</table>
 <p><a href="${SITE}${path}" style="color:#0c4a6e;">See all on DealLedger</a></p>
+${askNote(alertCount)}
 <p style="margin-top:32px;padding-top:16px;border-top:1px solid #d4cfc4;font-size:12px;color:#78716c;">
 You asked for this alert on dealledger.org. <a href="${unsub}" style="color:#78716c;">Unsubscribe</a><br>
 DealLedger · 10&#8203; Academy St, Skaneateles,&#8203; NY 13152</p></div></body></html>`;
@@ -61,6 +74,9 @@ async function main() {
     .is('unsubscribed_at', null);
   if (error) throw error;
 
+  const perEmail = new Map<string, number>();
+  for (const s of (subs || []) as Sub[]) perEmail.set(s.email.toLowerCase(), (perEmail.get(s.email.toLowerCase()) || 0) + 1);
+
   let sent = 0, quiet = 0, failed = 0;
   const list = ((subs || []) as Sub[]).filter((s) => !onlyTo || s.email.toLowerCase() === onlyTo);
   if (onlyTo && !list.length) console.log(`no confirmed alerts for ${onlyTo}`);
@@ -72,7 +88,7 @@ async function main() {
       .sort((a, b) => (b.estimated_listed_date || '').localeCompare(a.estimated_listed_date || ''));
     if (!rows.length) { quiet++; continue; }
     const label = scopeLabel(sub.state_code, sub.vertical);
-    const r = render(sub, label, scopePath(sub.state_code, sub.vertical), rows);
+    const r = render(sub, label, scopePath(sub.state_code, sub.vertical), rows, perEmail.get(sub.email.toLowerCase()) || 1);
     const { html, unsub } = r;
     const subject = testRun ? `[Test] ${r.subject}` : r.subject;
     if (dry) { console.log(`--- ${sub.email}: ${subject}`); continue; }
