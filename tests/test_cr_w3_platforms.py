@@ -126,15 +126,18 @@ def test_index_guard_drops_index_rows_only():
 
 
 # ── DealRelations widget ─────────────────────────────────────────────────────
-def test_dr_sunbelt_cards_strip_query_and_keep_status():
+def test_dr_sunbelt_cards_keep_only_json_url_and_keep_status():
     html = fx("dr_sunbelt_page1.html")
     cards = c.dr_cards(html)
     assert len(cards) == 4
     assert c.dr_total(html) == 30
     for card in cards:
         url, slug = c.dr_identity_url(card["href"], "https://sunbeltofflorida.com/exclusive-listings/", None)
-        assert url == f"https://sunbeltofflorida.com/deal-listing/{slug}/"
-        assert "?" not in url and "json_url" not in url
+        # drwp-link (2026-12-09): the page 500s without json_url, so the link keeps it (only it)
+        ju = c.dr_json_url(card["href"])
+        bare = f"https://sunbeltofflorida.com/deal-listing/{slug}/"
+        assert url == (f"{bare}?json_url={ju}" if ju else bare)
+        assert "back=" not in url and "dl_page" not in url and "css_source" not in url
 
 
 def test_dr_same_listing_on_two_pages_has_one_identity():

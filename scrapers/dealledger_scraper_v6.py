@@ -1924,6 +1924,9 @@ ID_KEY_RULES = {
     # DealRelations widget links carry ?back=..dl_page=N..json_url=..: the path is the identity
     "sunbeltofflorida.com": (re.compile(r"/deal-listing/([^/?#]+)"),
                              "https://sunbeltofflorida.com/deal-listing/{}/"),
+    # drwp-link (2026-12-09): stored link now keeps ?json_url=; ids stay on the bare path
+    "cbiteam.com": (re.compile(r"/deal-listing/([^/?#]+)"),
+                    "https://cbiteam.com/deal-listing/{}/"),
     # rv-cards-b: same BBCRM backend as restaurantrealty.com. The link is
     # /listing/?listing=<number>-<title>; a retitle made a new url and a new id.
     "number1businessbroker.com": (re.compile(r"[?&]listing=(\d+)"),

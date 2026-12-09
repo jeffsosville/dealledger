@@ -243,9 +243,10 @@ def dr_total(html: str) -> int | None:
 def dr_identity_url(href: str, page_url: str, feed_host: str | None):
     """(identity_url, slug) for one card link.
 
-    Own-site widget (sunbeltofflorida.com): /deal-listing/<slug>/ with the
-    ?back=...&json_url=... query stripped - the query changes with the page a
-    card sits on and made duplicate rows.
+    Own-site widget (sunbeltofflorida.com, cbiteam.com, bizbrokeragehub.com):
+    /deal-listing/<slug>/?json_url=<feed json> - the other params (?back=..dl_page=N..)
+    change with the page a card sits on and are dropped; json_url is kept because
+    the page 500s without it. Identity is the bare path (V6 ID_KEY_RULES).
     Hosted feed (wesellmainstreet.dealrelations.com): the broker's own
     DealRelations account, /listings/<slug>."""
     if not href:
@@ -254,7 +255,13 @@ def dr_identity_url(href: str, page_url: str, feed_host: str | None):
     p = urlparse(full)
     m = re.search(r"/deal-listing/([^/?#]+)", p.path)
     if m:
-        return urlunparse((p.scheme, p.netloc, f"/deal-listing/{m.group(1)}/", "", "", "")), m.group(1)
+        # drwp-link (2026-12-09): the plugin renders the page from json_url; the bare
+        # /deal-listing/<slug>/ answers HTTP 500 "Sorry, listing not found". Keep json_url
+        # on the stored link (the only param it needs). Identity stays the bare path via
+        # V6 ID_KEY_RULES, so ids don't change.
+        bare = urlunparse((p.scheme, p.netloc, f"/deal-listing/{m.group(1)}/", "", "", ""))
+        ju = dr_json_url(full)
+        return (f"{bare}?json_url={ju}" if ju else bare), m.group(1)
     m = re.search(r"/listings/([^/?#]+)", p.path)
     if m:
         host = feed_host or p.netloc

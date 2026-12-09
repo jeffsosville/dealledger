@@ -93,7 +93,9 @@ def test_cbiteam_canonical_url_json_fields_and_total():
     js = {"a_one": _json(1300000.0), "b_two": _json(200000.0, office="MEM"),
           "c_three": _json(300000.0, status="Under Contract", office="NWA")}
     rows = _run(js)
-    assert [r["url"] for r in rows] == [f"https://cbiteam.com/deal-listing/{s}/" for s in ("a_one", "b_two", "c_three")]
+    assert [r["url"] for r in rows] == [
+        f"https://cbiteam.com/deal-listing/{s}/?json_url=https://cbiteam.dealrelations.com/listings/{s}.json?item_id=5282"
+        for s in ("a_one", "b_two", "c_three")]
     assert len({r["id"] for r in rows}) == 3
     a, b, k = rows
     assert a["asking_price"] == 1300000.0               # JSON beats the card's "$999"
@@ -118,7 +120,7 @@ def test_cbiteam_json_unreachable_falls_back_to_card():
 
 def test_cbiteam_json_status_drives_status_label():
     rows = _run({"a_one": _json(1.0, status="Sold"), "b_two": _json(2.0), "c_three": _json(3.0)})
-    by = {r["url"].split("/")[-2]: r for r in rows}
+    by = {r["url"].split("/deal-listing/")[1].split("/")[0]: r for r in rows}
     assert by["a_one"]["status"] == "sold" and by["b_two"]["status"] == "active"
 
 
@@ -130,3 +132,9 @@ def test_non_json_domain_widget_unchanged():
     f = _F({}, {"a_one": _json(1300000.0)})
     rows = c.handler_dealrelations("https://sunbeltofflorida.com/exclusive-listings/", p1, "x", f)
     assert rows[0]["asking_price"] == 999.0 and rows[0]["state"] is None
+
+
+def test_cbiteam_id_is_the_bare_path_not_the_json_url_link():
+    """drwp-link (2026-12-09): link carries json_url; id must equal the id the bare URL had."""
+    rows = _run({"a_one": _json(1.0), "b_two": _json(2.0), "c_three": _json(3.0)})
+    assert rows[0]["id"] == v6.stable_listing_id("t", "https://cbiteam.com/deal-listing/a_one/", IDX, "cbiteam.com")
