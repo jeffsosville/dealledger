@@ -1,0 +1,146 @@
+{
+  "started": "2026-12-09T10:26:16.366481+00:00",
+  "brokers_attempted": 666,
+  "brokers_success": 620,
+  "brokers_failed": 43,
+  "total_listings": 13927,
+  "listings_with_price": 12459,
+  "listings_with_cashflow": 5794,
+  "listings_with_state": 12017,
+  "detail_pages_fetched": 370,
+  "patterns_cached": 587,
+  "patterns_learned": 456,
+  "verticals": {
+    "restaurant": 3164,
+    "automotive": 1025,
+    "technology": 1575,
+    "other": 3108,
+    "manufacturing": 390,
+    "landscaping": 190,
+    "construction": 416,
+    "hvac": 310,
+    "healthcare": 1158,
+    "electrical": 154,
+    "plumbing": 160,
+    "retail": 1473,
+    "amusement": 7,
+    "pool_service": 41,
+    "vending": 121,
+    "pest_control": 19,
+    "cleaning": 184,
+    "roofing": 62,
+    "laundromat": 126,
+    "dry_cleaner": 54,
+    "delivery_route": 133,
+    "pressure_washing": 7,
+    "junk_removal": 5,
+    "atm": 45
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "NO_PATTERN": 35,
+    "TIMEOUT": 5,
+    "FETCH_ERROR": 2
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "brian naab",
+      "domain": "www.naabconsulting.com",
+      "event": "stale_cache",
+      "selector": "article[class*=\"fusion-portfolio-post\"]"
+    },
+    {
+      "broker": "Susan Juanette Tanko P.L.L.C, WCI Broker",
+      "domain": "wcibroker.com",
+      "event": "stale_cache",
+      "selector": "div.listing-item"
+    }
+  ],
+  "site_pages_dropped": 24,
+  "slowest_brokers": [
+    [
+      925,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      922,
+      "coinlaundrysales.com",
+      0
+    ],
+    [
+      900,
+      "winbusinessadvisors.com",
+      0
+    ],
+    [
+      900,
+      "springfieldstrategies.com",
+      0
+    ],
+    [
+      900,
+      "rockwaterme.com",
+      0
+    ],
+    [
+      899,
+      "www.gatewayma.com",
+      114
+    ],
+    [
+      697,
+      "bwbrokerage.com",
+      16
+    ],
+    [
+      464,
+      "elitesalonsales.com",
+      13
+    ],
+    [
+      460,
+      "vistapoolroutes.com",
+      4
+    ],
+    [
+      305,
+      "empiregbb.com",
+      3
+    ],
+    [
+      297,
+      "therockbridge.group",
+      8
+    ],
+    [
+      296,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      295,
+      "3cre.com",
+      2
+    ],
+    [
+      293,
+      "www.usbizsell.com",
+      3
+    ],
+    [
+      287,
+      "canzell.com",
+      7
+    ]
+  ],
+  "seconds_total": 32738,
+  "completed": "2026-12-09T13:00:19.073826+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
