@@ -18,7 +18,13 @@ checks that the page is the listing:
     redirect_away redirected off the listing (home page, index, other host)
     title_missing 2xx, no error text, but the title isn't on the page
                   (index page, wrong listing, JS-only page — look at these by hand)
+    js_redirect   404 page that forwards with script: works for people, not for us —
+                  not counted as broken, but the stored URL should be the final one
     fetch_error   timeout / connection / 403 / 429 — not counted against the broker
+
+Samples come from legacy `listings` (source='broker_direct', is_active): the exact URLs
+the public pages show. title_missing is a weak signal (JS-rendered pages, index/
+synthetic URLs); check those by hand before acting.
 
 Never writes the database. Output: per-broker summary (worst first) + CSV.
 
@@ -47,6 +53,9 @@ SOFT_404 = re.compile(
     r"this listing (?:has been|is) (?:removed|unavailable|expired)|nothing (?:was )?found|"
     r"404 error|error 404|\b404\b[^<]{0,40}not found|wordpress\s*›\s*error|"
     r"the page you (?:are|were) looking for)", re.I)
+# A 404 shell that sends the browser on with script (fcbb.com: "Loading Page..." then
+# location -> /listing-property/...). People reach the listing; plain HTTP clients don't.
+JS_REDIRECT = re.compile(r"(window\.)?location(\.href)?\s*=\s*['\"]|location\.replace\(|http-equiv=[\"']?refresh", re.I)
 TAG = re.compile(r"<script.*?</script>|<style.*?</style>|<[^>]+>", re.I | re.S)
 WORD = re.compile(r"[a-z0-9]{4,}")
 STOP = {"business", "sale", "with", "company", "established", "profitable", "opportunity",
@@ -58,22 +67,28 @@ def db():
 
 
 def load(client, domain, per_broker, seed):
-    """Active, not held, published rows — what the site links to. Sampled per broker."""
+    """The links the public site actually shows: legacy `listings` rows the bridge keeps
+    active (source='broker_direct'), one sample per broker host. Same rows the pages read."""
     rows, start = [], 0
     while True:
-        q = (client.table("listings_direct").select("id,url,title,broker_domain")
-             .eq("status", "active").eq("published", True).eq("needs_review", False))
-        if domain:
-            q = q.eq("broker_domain", domain)
-        page = q.order("id").range(start, start + 999).execute().data
+        q = (client.table("listings").select("listing_number,url,header")
+             .eq("source", "broker_direct").eq("is_active", True))
+        page = q.order("listing_number").range(start, start + 999).execute().data
         rows += page
         if len(page) < 1000:
             break
         start += 1000
     by = defaultdict(list)
     for r in rows:
-        if r.get("url"):
-            by[r["broker_domain"]].append(r)
+        url = r.get("url")
+        if not url:
+            continue
+        host = urlparse(url).netloc.lower()
+        host = host[4:] if host.startswith("www.") else host
+        if domain and host != domain.lower().removeprefix("www."):
+            continue
+        by[host].append({"id": r["listing_number"], "url": url, "title": r.get("header"),
+                         "broker_domain": host})
     rnd = random.Random(seed)
     out = []
     for d, rs in by.items():
@@ -112,6 +127,8 @@ def check(row):
     if r.status_code in (403, 407, 429):
         return row, "fetch_error", r.status_code
     if r.status_code >= 400:
+        if r.status_code == 404 and len(r.text or "") < 20000 and JS_REDIRECT.search(r.text or ""):
+            return row, "js_redirect", "404 page that forwards with script (works in a browser; store the final URL)"
         body = TAG.sub(" ", r.text or "")[:2000]
         m = SOFT_404.search(body)
         return row, "http_error", f"{r.status_code}" + (f" {m.group(0)!r}" if m else "")
