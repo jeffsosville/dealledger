@@ -1,0 +1,24 @@
+name: Revalidate public pages
+
+# 2026-12-09: rebuild the cached browse pages once the daily data refresh is done
+# (bridge 15:00, page views 15:25-15:50 UTC), so corrections reach the site the same
+# day instead of up to ~48h later. Read-only with respect to data.
+on:
+  schedule:
+    - cron: "17 16 * * *"   # 16:17 UTC, after refresh-seller-pages (15:50)
+  workflow_dispatch: {}
+
+jobs:
+  revalidate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revalidate browse pages
+        env:
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o out.json -w '%{http_code}' --max-time 320 -X POST https://dealledger.org/api/revalidate \
+            -H "x-revalidate-secret: ${REVALIDATE_SECRET}" -H 'content-type: application/json' \
+            -d '{"scope":"browse"}')
+          cat out.json; echo
+          if [ "$code" != "200" ]; then echo "revalidate returned $code"; exit 1; fi
