@@ -6,6 +6,7 @@ import type { GetStaticPaths, GetStaticProps, InferGetStaticPropsType } from 'ne
 import Head from 'next/head';
 import { getSupabase } from '../../lib/supabase';
 import { directHref, dlcListing, TRAP_HREF } from '../../lib/clickout';
+import { useListingView } from '../../lib/viewBeacon';
 
 import { displayName, isMarketplaceDomain } from '../../lib/brokerRegistry';
 import AlertSignup from '../../components/AlertSignup';
@@ -320,6 +321,7 @@ export default function ListingPage({
   alert,
   links,
 }: InferGetStaticPropsType<typeof getStaticProps>) {
+  useListingView(listing?.listing_number);
   if (!listing) return null;
 
   const currentPrice = listing.price;
