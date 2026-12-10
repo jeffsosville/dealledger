@@ -1,0 +1,157 @@
+{
+  "started": "2026-12-10T10:26:07.677847+00:00",
+  "brokers_attempted": 663,
+  "brokers_success": 615,
+  "brokers_failed": 45,
+  "total_listings": 13686,
+  "listings_with_price": 12245,
+  "listings_with_cashflow": 5670,
+  "listings_with_state": 11785,
+  "detail_pages_fetched": 399,
+  "patterns_cached": 588,
+  "patterns_learned": 458,
+  "verticals": {
+    "restaurant": 3124,
+    "automotive": 1017,
+    "technology": 1552,
+    "other": 3070,
+    "manufacturing": 384,
+    "landscaping": 177,
+    "construction": 408,
+    "hvac": 309,
+    "healthcare": 1101,
+    "electrical": 153,
+    "plumbing": 157,
+    "retail": 1442,
+    "cleaning": 178,
+    "laundromat": 125,
+    "vending": 121,
+    "roofing": 62,
+    "pressure_washing": 7,
+    "dry_cleaner": 54,
+    "delivery_route": 130,
+    "junk_removal": 5,
+    "pool_service": 41,
+    "amusement": 6,
+    "atm": 45,
+    "pest_control": 18
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "NO_PATTERN": 24,
+    "HTTP_403": 6,
+    "TIMEOUT": 9,
+    "TITLE_REPETITION_REJECT": 1,
+    "FETCH_ERROR": 2
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "luke sawyer",
+      "domain": "millenia-partners.com",
+      "event": "stale_cache",
+      "selector": "div.card",
+      "healed_to": "div.ctw\\:grid.ctw\\:flex-1.ctw\\:grid-cols-1"
+    },
+    {
+      "broker": "Titan Business Brokers",
+      "domain": "titanbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.eael-entry-wrapper",
+      "healed_to": "li[class*=\"elementskit-mobile-builder-content\"]"
+    },
+    {
+      "broker": "terry espy",
+      "domain": "momentumprojects.com",
+      "event": "stale_cache",
+      "selector": "div.row.fl-post-image-beside-wrap",
+      "healed_to": "div.fl-post-text"
+    }
+  ],
+  "site_pages_dropped": 13,
+  "slowest_brokers": [
+    [
+      917,
+      "ecbbrokers.com",
+      0
+    ],
+    [
+      912,
+      "greenandco.biz",
+      0
+    ],
+    [
+      901,
+      "baallc.biz",
+      0
+    ],
+    [
+      900,
+      "metrocbb.com",
+      0
+    ],
+    [
+      900,
+      "greenlifebusiness.com",
+      0
+    ],
+    [
+      900,
+      "gabusinessbrokers.com",
+      0
+    ],
+    [
+      900,
+      "dental360advisors.com",
+      0
+    ],
+    [
+      900,
+      "businesses-toronto.com",
+      0
+    ],
+    [
+      900,
+      "birminghambusinessbroker.com",
+      0
+    ],
+    [
+      896,
+      "www.gatewayma.com",
+      114
+    ],
+    [
+      702,
+      "strategicmedicalbrokers.com",
+      22
+    ],
+    [
+      463,
+      "vistapoolroutes.com",
+      2
+    ],
+    [
+      461,
+      "elitesalonsales.com",
+      13
+    ],
+    [
+      461,
+      "blackbookadvisers.com",
+      18
+    ],
+    [
+      370,
+      "empiregbb.com",
+      3
+    ]
+  ],
+  "seconds_total": 38615,
+  "completed": "2026-12-10T14:13:53.036459+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
