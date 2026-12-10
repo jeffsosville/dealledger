@@ -4,6 +4,9 @@ name: Public data export
 # and meta.json, then verifies them against the database
 # (scripts/verify_public_export.py). Files are committed only if every check
 # passes; a failed check leaves yesterday's files in place and fails the job.
+# A handful of bad rows (<= max(25, 1%)) are quarantined instead of blocking;
+# see verify_public_export.py. Any failure opens an "export-failed" issue
+# assigned to Jeff (GitHub emails it); the next good run closes it.
 #
 # Triggered daily by pg_cron job gh-export-public (15:55 UTC, after
 # refresh-homepage-v2 at 15:32 builds listing_age_v2), like the other gh-* jobs.
@@ -13,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: public-export
@@ -68,3 +72,30 @@ jobs:
           git commit -m "public export: $(date -u +%Y-%m-%d) (verified)"
           git pull --rebase -X theirs --autostash origin ${{ github.ref_name }}
           git push
+
+      - name: Alert on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create export-failed --color B60205 --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          body="Run #$GITHUB_RUN_NUMBER failed $(date -u '+%Y-%m-%d %H:%M UTC'): $url
+          Yesterday's public files are still published. Open the run, or download its verification artifact, to see which check failed."
+          n=$(gh issue list --repo "$GITHUB_REPOSITORY" --label export-failed --state open --json number -q '.[0].number')
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --label export-failed --assignee jeffsosville \
+              --title "Public data export failing" --body "$body"
+          fi
+
+      - name: Close failure alert
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --repo "$GITHUB_REPOSITORY" --label export-failed --state open --json number -q '.[].number'); do
+            gh issue close "$n" --repo "$GITHUB_REPOSITORY" \
+              --comment "Recovered: run #$GITHUB_RUN_NUMBER verified and committed."
+          done

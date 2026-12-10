@@ -145,6 +145,44 @@ def test_gate_catches_bad_exports():
         assert not checks[code]["passed"], code
 
 
+def run_q(rows, left, db):
+    with tempfile.TemporaryDirectory() as t:
+        write_export(Path(t), rows, left)
+        rep, _, q = vf.verify_with_quarantine(t, db, today=TODAY)
+        _, kept = vf.read_csv(Path(t) / "listings.csv")
+        meta = json.loads((Path(t) / "meta.json").read_text())
+        jrows = json.loads((Path(t) / "listings.json").read_text())
+        return rep.passed, q, kept, meta, jrows
+
+
+def test_a_few_bad_rows_are_quarantined_not_blocking():
+    # 2026-11-16: one row's age date before the record start froze the file for 24 days.
+    rows, left, direct, ages = scenario()
+    rows[0]["age_date"] = "2025-11-03"
+    n = int(rows[0]["listing_number"])
+    ages[n] = dict(ages[n], age_date="2025-11-03")
+    ok, q, kept, meta, jrows = run_q(rows, left, FakeDb(direct, ages, dict(ages), {"gone"}, site=16500))
+    assert ok
+    assert [x["id"] for x in q] == ["r0"] and q[0]["reasons"][0].startswith("A2")
+    assert len(kept) == len(rows) - 1 and "r0" not in {r["id"] for r in kept}
+    assert meta["rows"] == len(kept) == len(jrows) and meta["quarantined_rows"] == 1
+
+
+def test_many_bad_rows_still_block():
+    rows, left, direct, ages = scenario()
+    for i in range(400):                                       # > 1% of 16,000
+        direct[i]["status"] = "inactive"
+    ok, q, kept, _, _ = run_q(rows, left, FakeDb(direct, ages, dict(ages), {"gone"}, site=16500))
+    assert not ok and not q and len(kept) == len(rows)       # files untouched
+
+
+def test_file_level_failure_is_never_quarantined():
+    rows, left, direct, ages = scenario(n=100)               # S1: too few rows
+    direct[0]["status"] = "inactive"
+    ok, q, kept, _, _ = run_q(rows, left, FakeDb(direct, ages, dict(ages), {"gone"}, site=21000))
+    assert not ok and not q and len(kept) == len(rows)
+
+
 def test_gate_rejects_description_column_and_low_counts():
     assert vf.check_columns(ex.FIELDS + ["description"], ex.FIELDS)
     rows, left, direct, ages = scenario(n=100)
@@ -176,6 +214,35 @@ def test_gate_fails_when_suppression_did_not_run():
     rows = [src(str(i), asking_price=100000 + i, revenue=100000 + i) for i in range(vf.MAX_PRICE_EQ_REVENUE + 1)]
     assert vf.check_price_suppression(rows)
     assert not vf.check_price_suppression(rows[:vf.MAX_PRICE_EQ_REVENUE])
+
+
+# ── 2026-12-10: export health block for the Today issue ──
+import export_status as es  # noqa: E402
+from datetime import datetime, timezone  # noqa: E402
+
+NOW = datetime(2026, 12, 10, 16, 7, tzinfo=timezone.utc)
+
+
+def _run(n, concl, when):
+    return {"number": n, "status": "completed", "conclusion": concl, "createdAt": when, "url": f"u{n}"}
+
+
+def test_export_status_ok():
+    out = es.status_block([_run(63, "success", "2026-12-10T15:55:00Z")], {"rows": 21634}, NOW)
+    assert out.startswith("Public data export: OK") and "21,634" in out
+
+
+def test_export_status_flags_failure_streak_and_stale():
+    rs = [_run(62, "failure", "2026-12-09T15:55:00Z"), _run(61, "failure", "2026-12-08T15:55:00Z"),
+          _run(38, "success", "2026-11-16T15:55:00Z")]
+    out = es.status_block(rs, None, NOW)
+    assert "⚠️" in out and "2 failed in a row" in out and "days ago" in out
+
+
+def test_export_status_flags_quarantine():
+    v = {"rows": 100, "quarantined": [{"id": "x", "reasons": ["A2 age_date 2025-11-03 outside"]}]}
+    out = es.status_block([_run(63, "success", "2026-12-10T15:55:00Z")], v, NOW)
+    assert "1 row(s) quarantined" in out and "`x`" in out
 
 
 if __name__ == "__main__":
