@@ -30,6 +30,12 @@ database independently, and fails (exit 1, nothing gets committed) unless:
         (public_stats.listings_on_site)
     S2  meta.json agrees with the files
 
+Quarantine: when the only failures are row-level (each names a row in the files)
+and there are at most max(25, 1% of rows) bad rows, those rows are dropped from
+every file, meta.json is updated, and the checks run again. File-level failures
+(P1, F1, S1, S2) or more bad rows than that still block the commit. Dropped rows
+and their reasons are listed under "quarantined" in verification.json.
+
 Writes data/public/verification.json (committed with the files) either way.
 
 Env: SUPABASE_URL, SUPABASE_SERVICE_KEY
@@ -56,6 +62,11 @@ from export_public_listings import FIELDS, LEFT_FIELDS  # noqa: E402
 MIN_ROWS = 15000
 SITE_TOLERANCE = 0.25
 MAX_EXAMPLES = 5
+# A few bad rows are dropped (quarantined) instead of freezing the whole file:
+# on 2026-11-16 one row's age date froze the export for 24 days. More than this
+# many bad rows means something systemic broke, and the gate still blocks.
+MAX_QUARANTINE_SHARE = 0.01
+MAX_QUARANTINE_MIN = 25
 
 
 # ---------------------------------------------------------------- data access
@@ -94,8 +105,10 @@ class Db:
 class Report:
     def __init__(self):
         self.checks = []
+        self.failures = {}   # check code -> every failure line (examples keep only MAX_EXAMPLES)
 
     def add(self, code, name, failures, checked):
+        self.failures[code] = list(failures)
         self.checks.append({
             "check": code, "name": name, "checked": checked,
             "failures": len(failures), "passed": not failures,
@@ -304,6 +317,74 @@ def verify(folder, db, today=None):
                  "rows_on_site": len(on_site)}
 
 
+# ---------------------------------------------------------------- quarantine
+def row_failures(rep, known_ids):
+    """{row id: [reasons]} when every failure in every failed check names a row in the
+    files; None when any failure is file-level (schema, counts, meta, price suppression)."""
+    bad = {}
+    for c in rep.checks:
+        if c["passed"]:
+            continue
+        for f in rep.failures[c["check"]]:
+            rid, _, why = f.partition(": ")
+            if rid not in known_ids:
+                return None
+            bad.setdefault(rid, []).append(f"{c['check']} {why}")
+    return bad
+
+
+def quarantine(folder, bad_ids):
+    """Drop the bad rows from every public file and bring meta.json in line."""
+    folder = Path(folder)
+
+    def filter_csv(name):
+        with open(folder / name, newline="", encoding="utf-8") as f:
+            rd = csv.DictReader(f)
+            fields, kept = rd.fieldnames, [r for r in rd if r["id"] not in bad_ids]
+        with open(folder / name, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=fields)
+            w.writeheader()
+            w.writerows(kept)
+        return kept
+
+    rows = filter_csv("listings.csv")
+    left = filter_csv("listings_left_observation.csv")
+    with open(folder / "listings.json", encoding="utf-8") as f:
+        jrows = [r for r in json.load(f) if r["id"] not in bad_ids]
+    with open(folder / "listings.json", "w", encoding="utf-8") as f:
+        json.dump(jrows, f, ensure_ascii=False, separators=(",", ":"), default=str)
+
+    meta = json.loads((folder / "meta.json").read_text())
+    meta["rows"] = len(rows)
+    meta["left_observation_rows"] = len(left)
+    if "age_basis" in meta:
+        meta["age_basis"] = {b: sum(1 for r in rows if r.get("age_basis") == b) for b in AGE_BASES}
+    if "broker_domains" in meta:
+        meta["broker_domains"] = len({bare_domain(r["broker_domain"]) for r in rows if r.get("broker_domain")})
+    if "coverage_pct" in meta and rows:
+        meta["coverage_pct"] = {k: round(100 * sum(1 for r in rows if r.get(k)) / len(rows))
+                                for k in meta["coverage_pct"]}
+    meta["quarantined_rows"] = len(bad_ids)
+    (folder / "meta.json").write_text(json.dumps(meta, indent=2))
+
+
+def verify_with_quarantine(folder, db, today=None):
+    """Verify; if only a handful of rows fail row-level checks, drop them and verify again.
+    Returns (report, counts, quarantined) where quarantined is [{"id", "reasons"}]."""
+    rep, counts = verify(folder, db, today)
+    if rep.passed:
+        return rep, counts, []
+    _, rows = read_csv(Path(folder) / "listings.csv")
+    _, left = read_csv(Path(folder) / "listings_left_observation.csv")
+    bad = row_failures(rep, {r["id"] for r in rows} | {r["id"] for r in left})
+    cap = max(MAX_QUARANTINE_MIN, int(MAX_QUARANTINE_SHARE * len(rows)))
+    if not bad or len(bad) > cap:
+        return rep, counts, []
+    quarantine(folder, set(bad))
+    rep, counts = verify(folder, db, today)
+    return rep, counts, [{"id": k, "reasons": v} for k, v in sorted(bad.items())]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default="data/public")
@@ -312,10 +393,11 @@ def main():
     if not base or not key:
         sys.exit("Set SUPABASE_URL and SUPABASE_SERVICE_KEY.")
 
-    rep, counts = verify(args.dir, Db(base, key))
+    rep, counts, quarantined = verify_with_quarantine(args.dir, Db(base, key))
     out = {
         "verified_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "passed": rep.passed, **counts, "checks": rep.checks,
+        "quarantined": quarantined,
     }
     Path(args.dir, "verification.json").write_text(json.dumps(out, indent=2) + "\n")
     for c in rep.checks:
@@ -323,6 +405,8 @@ def main():
         print(f"{mark} {c['check']:4} {c['name']} ({c['failures']} of {c['checked']})")
         for e in c["examples"]:
             print(f"       {e}")
+    for q in quarantined:
+        print(f"::warning::Quarantined {q['id']}: {'; '.join(q['reasons'])}")
     if not rep.passed:
         print("::error::Public export failed verification; nothing will be committed.")
         sys.exit(1)
