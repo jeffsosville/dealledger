@@ -1,10 +1,10 @@
 {
-  "verified_at": "2026-11-16T20:26:44+00:00",
+  "verified_at": "2026-12-10T13:30:31+00:00",
   "passed": true,
-  "rows": 23813,
-  "left_observation_rows": 1667,
-  "site_listings": 20504,
-  "rows_on_site": 18815,
+  "rows": 21634,
+  "left_observation_rows": 3133,
+  "site_listings": 23157,
+  "rows_on_site": 19629,
   "checks": [
     {
       "check": "P1",
@@ -33,7 +33,7 @@
     {
       "check": "P2",
       "name": "every row is active, published, broker-direct in listings_direct now",
-      "checked": 23813,
+      "checked": 21634,
       "failures": 0,
       "passed": true,
       "examples": []
@@ -41,15 +41,23 @@
     {
       "check": "P3",
       "name": "only permitted sources (no marketplace/aggregator/digital/real-estate/MLS host, no blocked broker)",
-      "checked": 23813,
+      "checked": 21634,
       "failures": 0,
       "passed": true,
       "examples": []
     },
     {
       "check": "P4",
-      "name": "listing numbers unique and match the database formula",
-      "checked": 23813,
+      "name": "listing numbers unique and match listing_key_map",
+      "checked": 21634,
+      "failures": 0,
+      "passed": true,
+      "examples": []
+    },
+    {
+      "check": "F1",
+      "name": "asking price equal to revenue is suppressed (same rule as the site)",
+      "checked": 24767,
       "failures": 0,
       "passed": true,
       "examples": []
@@ -57,7 +65,7 @@
     {
       "check": "A1",
       "name": "age evidence equals listing_age_v2",
-      "checked": 23813,
+      "checked": 21634,
       "failures": 0,
       "passed": true,
       "examples": []
@@ -65,7 +73,7 @@
     {
       "check": "A2",
       "name": "age evidence internally consistent",
-      "checked": 23813,
+      "checked": 21634,
       "failures": 0,
       "passed": true,
       "examples": []
@@ -73,7 +81,7 @@
     {
       "check": "A3",
       "name": "age evidence equals what the website shows (mv_listings_page_v2)",
-      "checked": 18815,
+      "checked": 19629,
       "failures": 0,
       "passed": true,
       "examples": []
@@ -81,7 +89,7 @@
     {
       "check": "L1",
       "name": "left-observation rows carry three-crawl evidence and permitted sources",
-      "checked": 1667,
+      "checked": 3133,
       "failures": 0,
       "passed": true,
       "examples": []
