@@ -31,11 +31,15 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - run: pip install requests
+      - run: pip install requests google-auth
+      # The full per-row report (with team notes) stays on the runner: the repo is
+      # public, so it is not uploaded as an artifact. Counts and held domains are
+      # in the step summary.
       - name: Sync team sheet
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
           SHEET_GIDS: ${{ inputs.gids || '1410634222' }}
         run: |
           if [ "${{ inputs.write || '1' }}" = "1" ]; then
@@ -43,8 +47,3 @@ jobs:
           else
             python3 agents/sheet_sync.py
           fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: sheet-sync-report
-          path: sheet_sync_*.csv

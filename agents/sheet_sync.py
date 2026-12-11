@@ -2,7 +2,7 @@
 """
 sheet_sync.py - feed the team's broker review sheet into broker_sources.
 
-The team works a public Google Sheet (one row per broker, columns as exported by
+The team works a private Google Sheet (one row per broker, columns as exported by
 the broker-pages-to-find report). This reads each tab as CSV and applies ONLY the
 found_listings_url column (N), so the next broker_scrape run crawls the page:
 
@@ -24,9 +24,10 @@ listing_url already matches. Writes sheet_sync_<date>.csv with every decision.
   python3 agents/sheet_sync.py --write     # apply
 
 Env: SUPABASE_URL, SUPABASE_SERVICE_KEY
+     GOOGLE_SA_JSON (service-account key JSON, read-only Drive scope)
      SHEET_ID   (default: the broker-pages-to-find sheet)
      SHEET_GIDS (comma-separated tab gids, default 1410634222)
-The sheet must be shared "Anyone with the link can view".
+The sheet is Restricted and shared (Viewer) with the service account's email only.
 """
 import argparse
 import csv
@@ -80,12 +81,33 @@ def sb_headers():
             "Content-Type": "application/json"}
 
 
+_TOKEN = None
+
+
+def google_token():
+    """Read-only token for the service account in GOOGLE_SA_JSON (the sheet is Restricted)."""
+    global _TOKEN
+    if _TOKEN is None:
+        info = os.environ.get("GOOGLE_SA_JSON", "")
+        if not info:
+            sys.exit("GOOGLE_SA_JSON not set (service-account key JSON; share the sheet with its email)")
+        import json
+        from google.auth.transport.requests import Request
+        from google.oauth2 import service_account
+        creds = service_account.Credentials.from_service_account_info(
+            json.loads(info), scopes=["https://www.googleapis.com/auth/drive.readonly"])
+        creds.refresh(Request())
+        _TOKEN = creds.token
+    return _TOKEN
+
+
 def read_tab(gid):
     url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv&gid={gid}"
-    r = requests.get(url, timeout=60, allow_redirects=True)
+    r = requests.get(url, timeout=60, allow_redirects=True,
+                     headers={"Authorization": f"Bearer {google_token()}"})
     if r.status_code != 200 or "text/csv" not in r.headers.get("content-type", ""):
         sys.exit(f"Sheet tab {gid} not readable as CSV (HTTP {r.status_code}). "
-                 "Is it shared 'Anyone with the link can view'?")
+                 "Is it shared with the GOOGLE_SA_JSON service account's email?")
     return list(csv.DictReader(io.StringIO(r.content.decode("utf-8-sig"))))
 
 
