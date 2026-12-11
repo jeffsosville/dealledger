@@ -2076,6 +2076,10 @@ SYNTHETIC_URL_DOMAINS = frozenset({
     # T1 2026-11-20: 25 inline cards on one page, no detail links; the bridge
     # kept 2 of 30 published rows (one URL). Proposed, not yet decided.
     "mycarwashbroker.com",
+    # truncE2 2026-12-08: 2 of 28 cards (CHILDCARE CENTER IN WEST TEXAS, PRESCHOOL IN
+    # TARRANT COUNTY) carry no CONTACT/detail button; the mixed-page rule dropped them
+    # while their old rows (url = /listing index) sat stale. Linked cards are unchanged.
+    "preschoolexchange.com",
 })
 # Bucket (c): the broker-ref rule only. naz-business.com prints a 4-digit ref
 # on all 81 cards; 16 link out to BizBuySell (never stored - marketplace gate),
@@ -2774,6 +2778,25 @@ CARD_LAYOUT_DOMAINS = {
                    "cash_flow": ".lrow__fact:has(dt:-soup-contains('Cash flow')) dd"},
         "price_text": "p.lrow__price",
         "count_from_cards": True,
+    },
+    # sellmorerestaurants.com (sellmore, 2026-12-08): a React page, one
+    # <div id="listing-N"> per card, N = the broker's own listing number (#47
+    # is printed on the card; gaps where listings sold - numbers are never
+    # reused). The card's only links are a Coursini ad (every card the same
+    # URL) and /nda/N. "id_fragment": the card's own element id is its
+    # identity, index#listing-N - the form the ids on the site were minted
+    # from (2026-11-13), so no id moves. Title is the h3 (the page <h1> and
+    # <title> are site banner), price the <p> after it (the blurb quotes
+    # other figures), status the SOLD / Under Contract overlay.
+    "sellmorerestaurants.com": {
+        "card": "div[id^='listing-'], div.grid > div.rounded-xl.border",
+        "title": "h3",
+        "fields": {"asking_price": "h3 + p"},
+        "status": "span.font-display",
+        "id_fragment": True,
+        # Liquor cards carry no element id, only "#1008 Liquor Store": the
+        # /liquor-listing/<n> url the site used (04f9c611af6b2b86).
+        "ref_url": (r"^#(\d+)\s+Liquor Store", "https://sellmorerestaurants.com/liquor-listing/{}"),
     },
     # riverbrokers.com (2026-11-23): each card prints its price in
     # span.rem-price-amount. The largest-$ rule read the title/blurb instead
@@ -4313,6 +4336,18 @@ class ListingExtractor:
                 detail_url = urljoin(base_url, wrapped)
         detail_url = canonical_url(detail_url)
         detail_url = drop_volatile_params(detail_url)
+        # CARD_LAYOUT_DOMAINS "id_fragment": the card's own element id is its
+        # identity, base#<id> (sellmorerestaurants.com listing-47). Overrides
+        # the card's links, which are ads / NDA forms shared by every card.
+        if (card_layout(urlparse(base_url).netloc) or {}).get("id_fragment") and element.get("id"):
+            # path only: base_url is the PAGE url (?page=2 ...), and the site ignores
+            # the pager, so a query in the identity minted new ids on every page.
+            detail_url = base_url.split("#", 1)[0].split("?", 1)[0] + "#" + element["id"]
+        _ru = (card_layout(urlparse(base_url).netloc) or {}).get("ref_url")
+        if _ru and not element.get("id"):
+            _m = re.search(_ru[0], element.get_text(" ", strip=True))
+            if _m:
+                detail_url = _ru[1].format(_m.group(1))
 
         # Marketplace gate (2026-10-08): some brokers list a deal on their own
         # page but link the card out to its marketplace copy (bizbuysell.com,
@@ -4724,6 +4759,14 @@ def _state_from_location(loc):
             return part.upper()
     m = LocationExtractor.extract(str(loc))
     return m["state"] if m else None
+
+
+def _is_same_page_fragment(detail_url, index_url) -> bool:
+    """True when detail_url is index_url plus a #fragment (same document)."""
+    if not detail_url or "#" not in detail_url:
+        return False
+    strip = lambda u: u.split("#", 1)[0].rstrip("/").lower()
+    return strip(detail_url) == strip(index_url)
 
 
 def _tupelo_detail_url(index_url, listing_id):
@@ -7613,9 +7656,15 @@ class DealLedgerScraper:
                     f"{k} {n}" for k, n in sf_labels.most_common()))
 
             # ── Phase 2: fetch detail pages ───────────────────────────────
+            # A fragment-only link (index#listing-47) is the index page again:
+            # fetching it returns the page banner <h1>, which enrich_from_detail
+            # takes as the title when it is longer than the card's
+            # (sellmorerestaurants.com, 4 rows titled "Restaurants, Businesses,
+            # and Liquor Stores for SaleNear Me"). Not a detail page.
             with_detail = [
                 c for c in unique_cards
                 if c.get("_detail_url") and c["_detail_url"] != url
+                and not _is_same_page_fragment(c["_detail_url"], url)
             ]
 
             # Listings already enriched on an earlier run: carry the stored

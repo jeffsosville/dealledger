@@ -388,7 +388,11 @@ def handler_newbiz(url, html, broker_name, fetcher):
 _MG_LINK_RE = re.compile(
     r"^https?://(?:public\.[a-z0-9]+\.basecamp\.com/p/[A-Za-z0-9]+"
     r"|(?:www\.)?marigold\.mobi/[A-Za-z0-9_-]+"
-    r"|(?:www\.)?marigold\.com/therapy)/?$", re.I)
+    r"|(?:www\.)?marigold\.com/therapy"
+    # 2026-11-29: /for-sale/ items became Campaign Monitor tracking links
+    # (the "listings" fell 15 -> 1). They redirect to the Basecamp page when
+    # the broker's slug is right; handler_marigold keeps only those that do.
+    r"|marigoldresources\.createsend1\.com/t/[A-Za-z0-9_-]+)/?$", re.I)
 _BASECAMP_FINAL_RE = re.compile(r"^https?://public\.[a-z0-9]+\.basecamp\.com/p/[A-Za-z0-9]+$", re.I)
 _MG_STATUS_RE = re.compile(r"[-–—]\s*(In Closing|Under (?:dual signed )?(?:Letter of Intent|LOI|Contract)[^.]*)\s*$", re.I)
 
@@ -505,13 +509,16 @@ def handler_marigold(url, html, broker_name, fetcher):
     if _bare(urlparse(url).netloc) != MARIGOLD:
         return None
     links, unlinked = parse_marigold_index(html, url)
-    rows, dead = [], []
+    rows, dead, seen_final = [], [], set()
     for href, label in links:
         final, page = _final(fetcher, href)
         if not page or not final or not _BASECAMP_FINAL_RE.match(urldefrag(final)[0]):
             dead.append(href)
             _log(MARIGOLD, href, f"short link does not reach a Basecamp page (ended at {final}); no row")
             continue
+        if urldefrag(final)[0] in seen_final:           # two tracking links, one Basecamp page
+            continue
+        seen_final.add(urldefrag(final)[0])
         parsed = parse_basecamp(page)
         if not parsed:
             dead.append(href)
@@ -524,8 +531,10 @@ def handler_marigold(url, html, broker_name, fetcher):
         print(f"   ⚠️  marigold: {len(dead)} linked item(s) did not resolve: {', '.join(dead)}")
     if not rows:
         return None
-    note_displayed(MARIGOLD, len(links), "linked items on /for-sale/",
-                   f"{len(links)} linked items, {len(rows)} resolve to a page, {len(unlinked)} unlinked images")
+    # the image banner repeats a listed item, so count the text entries when they are tracking links
+    shown = sum(1 for h, _l in links if "createsend" in h.lower()) or len(links)
+    note_displayed(MARIGOLD, shown, "linked items on /for-sale/",
+                   f"{shown} linked items, {len(rows)} resolve to a page, {len(dead)} dead links, {len(unlinked)} unlinked images")
     return rows
 
 

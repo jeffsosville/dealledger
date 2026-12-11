@@ -3001,6 +3001,13 @@ WP_ACTIVE_VALUES = frozenset({
     "for-sale", "active", "current", "available", "new-listing", "new",
     "reduced", "price-reduced", "listing", "business-for-sale",
     "businesses-for-sale", "no-banner"})
+# truncE2 2026-12-08: bizbuyandsellga.com tags property_status "Leased" / "For Rent"
+# on BUSINESS sales whose premises lease can be assumed ("Business Only", "New Lease
+# Available", priced "for $35K"). Read as decision-5 For Lease, 13 of its 22 posts were
+# dropped (20 -> 8 listings on 2026-11-13). For these domains a leased / for-rent
+# class_list term is not a status; sold / under-contract / coming-soon terms still are.
+WP_PREMISES_LEASE_TAG_DOMAINS = frozenset({"bizbuyandsellga.com"})
+_WP_PREMISES_LEASE_VALUES = frozenset({"leased", "for-rent", "for-lease", "lease"})
 # Taxonomy prefixes that carry a listing status. The bare WP post-type class
 # (type-listing) and post status (status-publish) are deliberately not
 # matched as values: 'publish' is not in the vocabulary, and 'type-' alone is
@@ -3393,6 +3400,10 @@ class WPRestScraper:
         for c in item.get("class_list") or []:
             m = _WP_STATUS_TAX.match(c.strip())
             hit = wp_status(m.group(1)) if m else None
+            if (hit is not None and hit[0] == WP_DROP and m
+                    and self.domain.lower().removeprefix("www.") in WP_PREMISES_LEASE_TAG_DOMAINS
+                    and re.sub(r"[\s_]+", "-", m.group(1).strip().lower()) in _WP_PREMISES_LEASE_VALUES):
+                hit = None                    # premises-lease tag on a business sale
             if hit is None and c.strip().lower() == "sold":
                 hit = ("sold", True)
             if hit:

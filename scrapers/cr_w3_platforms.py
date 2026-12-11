@@ -762,7 +762,10 @@ def _nl_fetch_pages(fetcher, url, use_proxy):
 
 def handler_newleaf(url, html, broker_name, fetcher):
     domain = _bare(urlparse(url).netloc)
-    if domain != NL_DOMAIN or "<legacy-listings" not in (html or "").lower():
+    low = (html or "").lower()
+    # The <legacy-listings> element is injected client-side on this Wix page; a
+    # plain fetch only carries the host script, so accept either marker.
+    if domain != NL_DOMAIN or ("<legacy-listings" not in low and "legacy-embed-host.js" not in low):
         return None
     if _NL_PATH_BLOCK.search(urlparse(url).path):
         return None
@@ -908,6 +911,111 @@ def handler_7cint(url, html, broker_name, fetcher):
 
 
 # --------------------------------------------------------------------------
+# watsonbrownsales.com - Elementor "list-box" cards (dental practices, TX)
+# --------------------------------------------------------------------------
+
+WB_DOMAIN = "watsonbrownsales.com"
+
+
+def handler_watsonbrown(url, html, broker_name, fetcher):
+    """One card per <div class="list-box">: Listing #, <h3> title, own detail link,
+    optional Under Contract label. The generic card reader mapped five cards onto
+    the index link and deduped 7 listings to 2 (truncE1, 8 Dec). 'Collections' is
+    practice revenue, not an ask: stored as revenue, price not disclosed."""
+    domain = _bare(urlparse(url).netloc)
+    if domain != WB_DOMAIN or 'class="list-box"' not in (html or ""):
+        return None
+    parts = (html or "").split('<div class="list-box"')[1:]
+    out, seen = [], set()
+    for part in parts:
+        part = re.sub(r"<img[^>]*>", "", part[:12000])
+        m_h = re.search(r'<a href="(/buying-dental-practice/listings/[^"#?]+)"', part)
+        m_t = re.search(r"<h3>(.*?)</h3>", part, re.S)
+        if not m_h or not m_t:
+            continue
+        href = urljoin(url, m_h.group(1))
+        if href in seen:
+            continue
+        seen.add(href)
+        m_id = re.search(r"Listing\s*#\s*(\d+)", part)
+        m_lab = re.search(r'listing-label-span">([^<]*)<', part)
+        m_col = re.search(r"Collections:</span>\s*<strong>\s*\$?([\d,]+)", part)
+        label = (m_lab.group(1).strip() if m_lab else "") or None
+        st, lab = _status(label, domain) if label else ("active", None)
+        title = _clean_title(re.sub(r"<[^>]+>", "", m_t.group(1)))
+        if st == "DROP":
+            SCOPE_LOG.setdefault(domain, []).append((title, f"label {label!r}"))
+            continue
+        row = _mk(url, broker_name, title=title, detail_url=href,
+                  revenue=float(m_col.group(1).replace(",", "")) if m_col else None,
+                  state="TX" if "-texas-" in href else None,
+                  description=title)
+        if m_id:
+            row["source_listing_id"] = m_id.group(1)
+        row["status"] = st
+        if label:
+            row["broker_status_text"] = label
+        row["price_not_disclosed"] = True
+        out.append(row)
+    note_displayed(domain, len(out), "list-box cards on the page", "own page cards")
+    print(f"   watsonbrown list-box cards: {len(out)}")
+    return out or None
+
+
+# --------------------------------------------------------------------------
+# elitecollaborative.com - Shopify collection JSON (/collections/all-listings)
+# --------------------------------------------------------------------------
+
+EC_DOMAIN = "elitecollaborative.com"
+
+
+def handler_elite(url, html, broker_name, fetcher):
+    """The broker's own for-sale list is the all-listings collection (15 products,
+    each variant price is the ask). /pages/buying shows only 4 featured cards, so
+    the generic reader collapsed 51 -> 4 (truncE1, 8 Dec). Domain-gated."""
+    domain = _bare(urlparse(url).netloc)
+    if domain != EC_DOMAIN or "shopify" not in (html or "").lower():
+        return None
+    base = f"https://{EC_DOMAIN}"
+    items, page = [], 1
+    while page <= 10:
+        txt = _get_plain(fetcher, f"{base}/collections/all-listings/products.json?limit=250&page={page}")
+        try:
+            got = (json.loads(txt) or {}).get("products") if txt else None
+        except Exception:
+            got = None
+        if not got:
+            break
+        items.extend(got)
+        if len(got) < 250:
+            break
+        page += 1
+    if not items:
+        return None
+    out = []
+    for it in items:
+        title = _clean_title(it.get("title"))
+        st = "sold" if re.match(r"\*?\s*sold\b", title, re.I) else "active"
+        v = (it.get("variants") or [{}])[0]
+        try:
+            price = float(v.get("price") or 0) or None
+        except (TypeError, ValueError):
+            price = None
+        row = _mk(base + "/collections/all-listings", broker_name, title=title,
+                  detail_url=f"{base}/products/{it.get('handle')}", asking_price=price,
+                  description=re.sub(r"<[^>]+>", " ", it.get("body_html") or "")[:1000] or title)
+        row["source_listing_id"] = str(it.get("id"))
+        row["status"] = st
+        if st == "sold":
+            row["broker_status_text"] = "SOLD"
+        out.append(row)
+    note_displayed(domain, len(out), f"{len(items)} products in /collections/all-listings",
+                   "Shopify collection JSON")
+    print(f"   elitecollaborative collection JSON: {len(out)} products")
+    return out or None
+
+
+# --------------------------------------------------------------------------
 # registration (V6 hook)
 # --------------------------------------------------------------------------
 
@@ -917,7 +1025,10 @@ HANDLERS = [
     ('class="listingbox"', handler_bossgi),
     ("bllistings", handler_blbrokers),
     ("<legacy-listings", handler_newleaf),
+    ("legacy-embed-host.js", handler_newleaf),
     ("/buying/filter", handler_7cint),
+    ('class="list-box"', handler_watsonbrown),
+    ("cdn.shopify.com", handler_elite),
 ]
 
 
