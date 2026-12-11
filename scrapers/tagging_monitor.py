@@ -90,6 +90,35 @@ def _count(params: dict) -> int:
         return 0
 
 
+PAGE_SIZE = 1000   # PostgREST max-rows: a single GET never returns more than this
+
+
+def _fetch_all(params: dict, table: str = "listings_direct",
+               order: str = "id.asc") -> list:
+    """Every row matching params, paged. A plain GET with limit=50000 silently
+    stops at PAGE_SIZE rows (Dec 9: the index-page check saw 1,000 of 112,753)."""
+    out, offset = [], 0
+    while True:
+        r = requests.get(
+            f"{SUPABASE_URL}/rest/v1/{table}", headers=_headers(),
+            params={**params, "order": order,
+                    "limit": str(PAGE_SIZE), "offset": str(offset)},
+            timeout=120,
+        )
+        r.raise_for_status()
+        page = r.json()
+        out.extend(page)
+        if len(page) < PAGE_SIZE:
+            return out
+        offset += PAGE_SIZE
+
+
+def _blocked_domains() -> set:
+    rows = _fetch_all({"select": "broker_domain"}, table="broker_block",
+                     order="broker_domain.asc")
+    return {(x.get("broker_domain") or "").lower() for x in rows}
+
+
 # ── Check 1: tagging ────────────────────────────────────────────────────────────
 def check_tagging(now: datetime) -> dict:
     """
@@ -134,15 +163,10 @@ def check_vertical_freshness(now: datetime) -> dict:
     serving a frozen snapshot — even while the platform overall looks healthy.
     """
     cutoff = _iso(now - timedelta(days=VERTICAL_FREEZE_DAYS))
-    r = requests.get(
-        f"{SUPABASE_URL}/rest/v1/listings_direct",
-        headers=_headers(),
-        params={"select": "vertical,last_seen", "vertical": "not.is.null",
-                "order": "last_seen.desc", "limit": "20000"},
-        timeout=120,
-    )
-    r.raise_for_status()
-    rows = r.json()
+    # Active rows only, all of them (paged). A single GET stopped at 1,000 rows,
+    # so a vertical whose newest row fell outside them was never judged at all.
+    rows = _fetch_all({"select": "id,vertical,last_seen",
+                       "vertical": "not.is.null", "status": "eq.active"})
 
     newest: dict[str, str] = {}
     counts: dict[str, int] = {}
@@ -205,18 +229,19 @@ def check_index_pages() -> dict:
     VendingExits. The signature is the title-to-row ratio, so watch that rather
     than any particular URL shape.
     """
-    r = requests.get(
-        f"{SUPABASE_URL}/rest/v1/listings_direct",
-        headers=_headers(),
-        params={"select": "broker_domain,title,url_is_listing_specific",
-                "url_is_listing_specific": "is.true", "limit": "50000"},
-        timeout=120,
-    )
-    r.raise_for_status()
-    rows = r.json()
+    # Dec 9: judge what can reach the site - active rows on unblocked domains,
+    # all of them (paged). Retired rows (superseded id-churn twins, parse_error
+    # rows of a blocked broker) and a 1,000-row cap made this fail on brokers
+    # that were already fixed (thesmithpro) or blocked (pavilionservices).
+    rows = _fetch_all({"select": "id,broker_domain,title",
+                       "url_is_listing_specific": "is.true",
+                       "status": "eq.active"})
+    blocked = _blocked_domains()
 
     per_broker: dict[str, list] = {}
     for row in rows:
+        if (row.get("broker_domain") or "").lower() in blocked:
+            continue
         per_broker.setdefault(row.get("broker_domain") or "?", []).append(
             row.get("title") or "")
 

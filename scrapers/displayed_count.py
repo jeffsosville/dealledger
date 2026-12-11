@@ -544,6 +544,12 @@ class DisplayedCountTracker:
         self.card_active = 0         # active cards, from per-card statuses
         self.card_active_pages = 0
         self.sold_section = False    # page has its own "Sold ..." heading beside a for-sale one
+        # Set by the caller when its card layout skips card kinds (property,
+        # lease) and reads each card's status: a weak stated total (noun /
+        # label / found) then covers the skipped kinds too, and the active
+        # card count is the broker's for-sale count (rjcforbusiness.com
+        # "17 Opportunities" = 13 businesses + 3 property + 1 lease, 2026-12-09).
+        self.cards_over_weak_stated = False
 
     def add_page(self, page_html: str, count: bool = True, sold: int = 0,
                  active: int | None = None) -> None:
@@ -656,6 +662,12 @@ class DisplayedCountTracker:
                 self.stated = None
         if self.facet:
             return dict(self.facet)
+        if (self.stated and self.cards_over_weak_stated and self.card_active_pages
+                and not self.early_stop and self.stated.get("level") in _WEAK_LEVELS):
+            return {"count": self.card_active, "source": "counted", "text": None,
+                    "note": f"stated {self.stated['count']} ('{self.stated.get('text')}') "
+                            f"covers card kinds the layout skips (property / lease); "
+                            f"active cards by per-card status over {self.card_active_pages} page(s)"}
         if self.stated and self._overstated_single_page(seen):
             n = self.card_total
             return {"count": n, "source": "counted", "text": None,

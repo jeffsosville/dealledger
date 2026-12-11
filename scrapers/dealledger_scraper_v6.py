@@ -2744,6 +2744,30 @@ CARD_LAYOUT_DOMAINS = {
         "skip": ("span.listing-property-type", r"(?!Businesses\Z).*"),
         "count_from_cards": True,
     },
+    # rjcforbusiness.com (2026-12-09): mixed firm (business brokerage + Oregon
+    # commercial real estate). One grid of div.card per item under the heading
+    # "17 Opportunities in Oregon", which counts businesses, commercial property
+    # and spaces for lease together (tabs: Businesses for Sale / Commercial
+    # Property for Sale / Spaces for Lease). Each card prints its kind in chips
+    # (span.shrink-0): "Business", "For sale" (real estate only), "For lease
+    # Business", "For sale Business" (business + real estate), "Under contract
+    # Business". Only cards with a Business chip and no For lease chip are
+    # businesses for sale (mixed-firm rule, Dec 7; For Lease is not a listing):
+    # 13 on 2026-12-09 (Jeff). Property-only cards (Riverside Inn Property,
+    # 926 E Main St, 306 W Lawrence St) are skipped. count_from_cards + skip: the
+    # page total covers the skipped kinds, so the card count is the broker's
+    # count (displayed_count: cards_over_weak_stated).
+    "rjcforbusiness.com": {
+        "card": "div.card.card-hover",
+        "title": "a.card-title",
+        "link": "a.card-title",
+        "skip": (".card-body span.shrink-0", r"(?!.*\bBusiness\b).*|.*\bfor\s+lease\b.*"),
+        # "Under contract" chip -> active with the broker's label (decision 6)
+        "status": "span.chip-accent",
+        # the card's own "Eugene, OR" line (whole-card text gave "Cafe Eugene")
+        "location": ".card-body > p",
+        "count_from_cards": True,
+    },
     # mediaservicesgroup.com (apd-c3, 2026-12-06): WordPress "classified" post type
     # (?post_type=classified, 3 pages x 10, page 3 holds 6). Each post is an
     # <article class="type-classified"> with its title link in h2.entry-title; the generic
@@ -4484,8 +4508,14 @@ class ListingExtractor:
         # CARD_LAYOUT_DOMAINS "no_location": the card prints no location field (the
         # name carries it); parsing prose read "in a densely..." as state IN and put
         # the state into the card's id/URL slug (principle 4).
+        # CARD_LAYOUT_DOMAINS "location": the card's own location element. Reading
+        # the whole card let the title's last word join the city ("Pastry Shop &
+        # Cafe Eugene, OR" -> city "Cafe Eugene", rjcforbusiness.com 2026-12-09).
+        _loc_sel = (card_layout(domain) or {}).get("location")
+        _loc_el = element.select_one(_loc_sel) if _loc_sel else None
         location     = (None if (card_layout(domain) or {}).get("no_location")
-                        else LocationExtractor.extract(text))
+                        else LocationExtractor.extract(
+                            _loc_el.get_text(" ", strip=True) if _loc_el is not None else text))
         vertical     = cls.classify_vertical(text, title)
 
         _url = detail_url or base_url
@@ -6911,6 +6941,13 @@ class DealLedgerScraper:
         # Displayed count (2026-11-11): _scrape_broker_inner feeds every index
         # page it fetches into this tracker; see scrapers/displayed_count.py.
         self._displayed = DisplayedCountTracker()
+        # A layout that skips card kinds AND counts its own cards: the page's
+        # weak total ("17 Opportunities") also counts the skipped kinds
+        # (rjcforbusiness.com: businesses + property + lease), so the per-card
+        # for-sale count is the broker's count. Opt-in by layout only.
+        _lay = card_layout(urlparse(broker.get("url") or "").netloc) or {}
+        self._displayed.cards_over_weak_stated = bool(
+            _lay.get("count_from_cards") and (_lay.get("skip") or _lay.get("skip_title")))
         self._stop_reason = None
         try:
             listings = self._scrape_broker_inner(broker)
