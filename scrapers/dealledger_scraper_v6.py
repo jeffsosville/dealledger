@@ -3236,6 +3236,10 @@ SPECIALIZED_DOMAINS = {
     "vrtwincities.com",
     "vrvgpi.com",
     "vrwil.com",
+    # Dental practice brokers (D1, 2026-12-11): run_specialized keys hsdpt / ddsmatch / ads.
+    "dentalpracticetransitions.henryschein.com",  # DentalHsdptScraper
+    "ddsmatch.com",                  # DentalDdsmatchScraper (subdomains too: endswith match)
+    "adstransitions.com",            # DentalADSScraper
 }
 
 

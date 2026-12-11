@@ -47,6 +47,12 @@ BROKER_DEFAULT_VERTICAL = {
     "psbroker.com": "pet",                # PS Broker: "Veterinary Practices for Sale", veterinary only (Jeff, 2026-12-04)
     "atbcal.com": "accounting",           # Accounting & Tax Brokerage: CPA / tax practices only (2026-12-04)
     "staxre.com": "gas_station",          # "Gas Stations for Sale in Florida", 24 of 24 fuel / c-store
+    # Dental practice brokers (D1, 2026-12-11): practice sales only. The site has
+    # no 'dental' vertical (its Dental Practices niche matches titles, which say
+    # "... Dental Practice - ..."), so the site's own bucket: healthcare.
+    "dentalpracticetransitions.henryschein.com": "healthcare",
+    "adstransitions.com": "healthcare",
+    "ddsmatch.com": "healthcare",
 }
 
 # Ordered; first match wins. Mirrors public.dl_vertical_from_title() (2026-11-02)

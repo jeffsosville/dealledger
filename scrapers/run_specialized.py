@@ -49,6 +49,10 @@ from petroleumrealty_scraper import PetroleumRealtyScraper
 from gasstationsusa_scraper import GasStationsUSAScraper
 from buygasstations_scraper import BuyGasStationsScraper
 from broker_vertical import broker_default_vertical
+from financial_basis import financial_fields, policy_fields
+from dental_hsdpt_scraper import DentalHsdptScraper
+from dental_ddsmatch_scraper import DentalDdsmatchScraper
+from dental_ads_scraper import DentalADSScraper
 try:                                    # same id-reuse mechanism V6 uses (principle 15)
     import cr_w2_wp_status_identity as _crw2
 except ImportError:
@@ -73,6 +77,33 @@ log = logging.getLogger(__name__)
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://kqckuedsyyosmccushyd.supabase.co")
 SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")
+
+_PRICE_POLICY_CACHE: dict = {}
+
+
+def _price_policy(domain: str | None) -> str | None:
+    """broker_sources.price_policy for a domain ('listed' | 'not_published' |
+    None), read once per run. No key, no row or a failed read -> None, which
+    means no policy-based price_not_disclosed is written (financial_basis.py)."""
+    d = (domain or "").lower().removeprefix("www.")
+    if not d or not SUPABASE_SERVICE_KEY:
+        return None
+    if d not in _PRICE_POLICY_CACHE:
+        val = None
+        try:
+            h = {"apikey": SUPABASE_SERVICE_KEY, "Authorization": f"Bearer {SUPABASE_SERVICE_KEY}"}
+            r = http_requests.get(f"{SUPABASE_URL}/rest/v1/broker_sources", headers=h,
+                                  params={"domain": f"in.({d},www.{d})", "select": "price_policy"},
+                                  timeout=20)
+            if r.ok:
+                vals = {x.get("price_policy") for x in r.json()} - {None}
+                val = vals.pop() if len(vals) == 1 else None
+            else:
+                log.warning(f"price_policy lookup {d}: HTTP {r.status_code}")
+        except Exception as e:
+            log.warning(f"price_policy lookup {d} failed: {e}")
+        _PRICE_POLICY_CACHE[d] = val
+    return _PRICE_POLICY_CACHE[d]
 
 def _domain_urls(domain: str) -> tuple[set, set]:
     """(all known URLs, URLs that already have revenue) for one domain.
@@ -452,6 +483,35 @@ BROKERS = {
 # its route-type tables (any status) on each run.
 BROKERS["routesforsale"]["displayed"] = lambda: RoutesForSaleScraper.last_displayed
 
+# Dental practice brokers (D1, 2026-12-11). No asking price is published on
+# these sites: collections go to revenue (+ revenue_label), never to price;
+# price_not_disclosed is written only once broker_sources.price_policy is
+# 'not_published' (financial_basis.py). Sold cards only update rows we hold.
+BROKERS["hsdpt"] = {
+    "domain": "dentalpracticetransitions.henryschein.com",
+    "account": "hsdpt",
+    "display_name": "Henry Schein Dental Practice Transitions",
+    "fn": lambda: DentalHsdptScraper().scrape("hsdpt"),
+    "displayed": lambda: DentalHsdptScraper.last_displayed,
+    "sold_updates_only": True,
+}
+BROKERS["ads"] = {
+    "domain": "adstransitions.com",
+    "account": "ads",
+    "display_name": "ADS Transitions",
+    "fn": lambda: DentalADSScraper().scrape("ads"),
+    "displayed": lambda: DentalADSScraper.last_displayed,
+    "sold_updates_only": True,
+}
+BROKERS["ddsmatch"] = {
+    "domain": "ddsmatch.com",
+    "account": "ddsmatch",
+    "display_name": "DDSmatch",
+    "fn": lambda: DentalDdsmatchScraper().scrape("ddsmatch"),
+    "displayed": lambda: DentalDdsmatchScraper.last_displayed,
+    "sold_updates_only": True,
+}
+
 
 def _register_wp_rest_brokers():
     """Register the WordPress-REST brokers from data/wp_rest_brokers.csv —
@@ -734,7 +794,8 @@ def status_breakdown(listings: list[dict]) -> tuple[dict, dict]:
 
 
 def upsert_listings(listings: list[dict], display_name: str | None = None,
-                    domain_counts: dict | None = None) -> int:
+                    domain_counts: dict | None = None,
+                    sold_updates_only: bool = False) -> int:
     """
     Upsert specialized-scraper results to listings_direct.
 
@@ -743,6 +804,10 @@ def upsert_listings(listings: list[dict], display_name: str | None = None,
                   fallback when account-ID resolution fails.
     domain_counts: optional dict, filled with {broker_domain: rows written}
                   for rows the server ACCEPTED (crawl_run per-domain rows).
+    sold_updates_only: a 'sold' row only updates a listing we already hold
+                  (broker label on a URL we observed); a sold card we never saw
+                  for sale is not written as a new row (D1 dental, 2026-12-11:
+                  Henry Schein's index carries 183 sold cards).
     """
     if not listings:
         return 0
@@ -798,6 +863,13 @@ def upsert_listings(listings: list[dict], display_name: str | None = None,
         label = status_label_fields(l, now)
 
         broker_domain = derive_broker_domain(url)
+        # Financial-basis columns (2026-12-11): revenue label / range and the
+        # verbatim facts, sent only when the scraper read them; and
+        # price_not_disclosed by broker policy, only for a broker whose
+        # broker_sources.price_policy is 'not_published' and only when the
+        # broker's own phrase didn't already decide it.
+        fin = financial_fields(l)
+        policy = None if disclosure else policy_fields(l, _price_policy(broker_domain))
         key = listing_key(url, broker_domain)
         uid = f"spec:{hashlib.md5(key.encode()).hexdigest()[:16]}"
         # A per-row listing broker (BizMLS: one feed, many brokers) wins over the
@@ -855,6 +927,8 @@ def upsert_listings(listings: list[dict], display_name: str | None = None,
             "created_at":    now,
             "updated_at":    now,
             **(disclosure or {}),
+            **(policy or {}),
+            **(fin or {}),
             **(label or {}),
             # Single-vertical broker default (scrapers/broker_vertical.py, the
             # same rule V6 writes with). Sent only when it applies; otherwise
@@ -943,6 +1017,11 @@ def upsert_listings(listings: list[dict], display_name: str | None = None,
 
     new_rows = [r for r in rows if r["id"] not in existing]
     upd_rows = [r for r in rows if r["id"] in existing]
+    if sold_updates_only:
+        n_before = len(new_rows)
+        new_rows = [r for r in new_rows if r.get("status") != "sold"]
+        if n_before != len(new_rows):
+            log.info(f"{n_before - len(new_rows)} sold card(s) never held as listings - not written (sold_updates_only)")
     for r in new_rows:
         r.pop("_status_explicit", None)
 
@@ -1384,7 +1463,9 @@ def run(broker_filter: list[str] | None, dry_run: bool):
 
             written_by_domain = {}
             upserted = upsert_listings(listings, display_name=broker_meta["display_name"],
-                                       domain_counts=written_by_domain)
+                                       domain_counts=written_by_domain,
+                                       **({"sold_updates_only": True}
+                                          if broker_meta.get("sold_updates_only") else {}))
             log.info(f"[{name}] Upserted {upserted} rows")
             grand_total += upserted
 
