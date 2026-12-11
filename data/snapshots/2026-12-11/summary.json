@@ -1,0 +1,150 @@
+{
+  "started": "2026-12-11T10:26:06.114418+00:00",
+  "brokers_attempted": 669,
+  "brokers_success": 626,
+  "brokers_failed": 40,
+  "total_listings": 13990,
+  "listings_with_price": 12497,
+  "listings_with_cashflow": 5787,
+  "listings_with_state": 12076,
+  "detail_pages_fetched": 450,
+  "patterns_cached": 591,
+  "patterns_learned": 457,
+  "verticals": {
+    "restaurant": 3184,
+    "automotive": 1042,
+    "technology": 1615,
+    "other": 3100,
+    "manufacturing": 391,
+    "landscaping": 186,
+    "construction": 412,
+    "hvac": 314,
+    "healthcare": 1131,
+    "electrical": 153,
+    "plumbing": 162,
+    "retail": 1503,
+    "cleaning": 181,
+    "pest_control": 19,
+    "pool_service": 41,
+    "laundromat": 126,
+    "amusement": 7,
+    "roofing": 62,
+    "dry_cleaner": 55,
+    "vending": 113,
+    "junk_removal": 5,
+    "pressure_washing": 8,
+    "delivery_route": 135,
+    "atm": 45
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "NO_PATTERN": 29,
+    "HTTP_403": 7,
+    "FETCH_ERROR": 2,
+    "TITLE_REPETITION_REJECT": 1,
+    "TIMEOUT": 1
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "michael mcgrath",
+      "domain": "homecarebuysell.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    },
+    {
+      "broker": "Titan Business Brokers",
+      "domain": "titanbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.eael-entry-wrapper",
+      "healed_to": "li[class*=\"elementskit-mobile-builder-content\"]"
+    }
+  ],
+  "site_pages_dropped": 30,
+  "slowest_brokers": [
+    [
+      900,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      891,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      463,
+      "elitesalonsales.com",
+      13
+    ],
+    [
+      461,
+      "konablueplantations.com",
+      5
+    ],
+    [
+      426,
+      "acerealty.biz",
+      5
+    ],
+    [
+      415,
+      "bwbrokerage.com",
+      16
+    ],
+    [
+      376,
+      "empiregbb.com",
+      3
+    ],
+    [
+      314,
+      "simmonsinc.com",
+      5
+    ],
+    [
+      304,
+      "promed-financial.com",
+      4
+    ],
+    [
+      297,
+      "therockbridge.group",
+      8
+    ],
+    [
+      294,
+      "millenia-partners.com",
+      3
+    ],
+    [
+      294,
+      "3cre.com",
+      2
+    ],
+    [
+      293,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      292,
+      "www.usbizsell.com",
+      3
+    ],
+    [
+      286,
+      "houlihanbusinessbrokers.net",
+      1
+    ]
+  ],
+  "seconds_total": 30159,
+  "completed": "2026-12-11T12:41:24.814052+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
