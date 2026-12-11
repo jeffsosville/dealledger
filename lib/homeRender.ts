@@ -167,6 +167,14 @@ export type HomeData = {
 };
 
 const fmt = (n: number) => n.toLocaleString('en-US');
+// Headline counts round down to the hundred and carry a "+": the record grows daily.
+const floor100 = (n: number) => fmt(Math.floor(n / 100) * 100) + '+';
+
+// Individual brokers at the producing broker sites, counted by matching broker
+// directory profiles to tracked domains. A floor: firms missing from the
+// directory count as zero. Refresh every couple of weeks; query in
+// claude/sql/2026-12-11_broker_people_count.md (2,717 on 2026-12-11).
+const BROKERS_FLOOR = 2700;
 
 function ogDescription(d: HomeData | null): string {
   const base = "An open, daily record of US businesses listed for sale on brokers' own websites. Free, CC0.";
@@ -202,6 +210,7 @@ export function renderHome(d: HomeData | null): string {
     return html
       .split('<!--DL:OGDESC-->').join(og)
       .replace('<!--DL:TOTAL-->', '—')
+      .replace('<!--DL:BROKERS-->', fmt(BROKERS_FLOOR))
       .replace('<!--DL:PRODUCING-->', '—')
       .replace('<!--DL:PRICECHANGES-->', '—')
       .replace('<!--DL:UPDATED-->', '')
@@ -213,8 +222,9 @@ export function renderHome(d: HomeData | null): string {
   const pages = Math.max(1, Math.ceil(d.shown / PER_PAGE));
   return html
     .split('<!--DL:OGDESC-->').join(og)
-    .replace('<!--DL:TOTAL-->', fmt(d.total))
-    .replace('<!--DL:PRODUCING-->', d.producing === null ? '—' : fmt(d.producing))
+    .replace('<!--DL:TOTAL-->', floor100(d.total))
+    .replace('<!--DL:BROKERS-->', fmt(BROKERS_FLOOR))
+    .replace('<!--DL:PRODUCING-->', d.producing === null ? '—' : floor100(d.producing))
     .replace('<!--DL:PRICECHANGES-->', d.priceChanges === null ? '—' : fmt(d.priceChanges))
     .replace('<!--DL:UPDATED-->', updatedText(d.updated))
     .replace('<!--DL:SHOWN-->', fmt(d.shown))

@@ -144,8 +144,14 @@ nav a:hover{color:var(--text)}
 .eyebrow{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--text-muted);margin-bottom:14px}
 h1{font-size:clamp(26px,6.5vw,34px);line-height:1.15;font-weight:600;letter-spacing:-.6px;max-width:24ch;text-wrap:balance}
 .lede{font-size:16px;color:var(--text-muted);margin-top:10px;max-width:56ch}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border);margin-top:26px}
-.stat{background:#fff;padding:14px 16px}
+.lede+.lede{margin-top:10px}
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:26px;padding:22px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.feat-k{font-family:var(--mono);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.7px}
+.feat p{font-size:14px;color:var(--text-muted);margin-top:6px}
+.record{margin-top:26px;border:1px solid var(--border);background:#fff;padding:18px 20px}
+.record-k{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--text-muted);margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.stat{background:#fff}
 .stat-n{font-family:var(--mono);font-size:24px;font-weight:600;line-height:1.1;letter-spacing:-.5px}
 .stat-l{font-size:13px;color:var(--text-muted);margin-top:4px}
 .stat-sub{display:block;font-size:12px;margin-top:2px}
@@ -291,7 +297,7 @@ footer{border-top:1px solid var(--border);background:var(--bg-alt);padding:26px 
   .finder-go{width:100%}
   .fsel{font-size:16px}
   .sortby{width:100%;justify-content:space-between}
-  .stats{grid-template-columns:1fr}
+  .stats,.feats{grid-template-columns:1fr}
   .stat{display:flex;align-items:baseline;gap:10px}
   .stat-l{margin-top:0}
   .ctl-check{grid-column:1/-1}
@@ -345,9 +351,10 @@ footer{border-top:1px solid var(--border);background:var(--bg-alt);padding:26px 
 
 <div class="container">
   <section class="hero">
-    <div class="eyebrow">The public record · Open data · Updated daily · No logins, no lead forms</div>
+    <div class="eyebrow">Broker-direct · No paid placement · No franchise ads · No lead forms</div>
     <h1>The market has no memory.<br> We give it one.</h1>
-    <p class="lede">Business listings appear, change, disappear and come back, and nobody keeps the record. We read every broker website we can find, every day, and write down what we see: when a listing appeared, what changed, when it came down.</p>
+    <p class="lede">Most business-for-sale marketplaces sell visibility. That means franchise pitches, paid placements and lead-generation clutter.</p>
+    <p class="lede">We go directly to business brokers' websites and preserve the record: when listings appear, how prices change, how long they stay listed and when they disappear.</p>
     <section class="finder" aria-labelledby="sTitle">
       <label class="finder-k" id="sTitle" for="lkInput">Search businesses or check a listing’s history</label>
       <form class="lookup" id="lkForm" role="search">
@@ -369,12 +376,21 @@ footer{border-top:1px solid var(--border);background:var(--bg-alt);padding:26px 
       </form>
     </section>
 
-    <div class="stats">
-      <div class="stat"><div class="stat-n" id="nHero"><!--DL:TOTAL--></div><div class="stat-l">listings on the record</div></div>
-      <div class="stat"><div class="stat-n"><!--DL:PRODUCING--></div><div class="stat-l">broker websites tracked<span class="stat-sub">covering 2,500+ brokers</span></div></div>
-      <a class="stat stat-link" href="/price-changes"><div class="stat-n"><!--DL:PRICECHANGES--></div><div class="stat-l">price changes recorded →</div></a>
+    <div class="feats">
+      <div class="feat"><div class="feat-k">Listing age</div><p>See how long we've observed a listing, not just its latest advertised date.</p></div>
+      <div class="feat"><div class="feat-k">Price history</div><p>Documented price changes, with dates.</p></div>
+      <div class="feat"><div class="feat-k">Broker-direct</div><p>Sourced from brokers' own websites. Nobody pays to be listed.</p></div>
     </div>
-    <p class="proof">Counted from <a href="/brokers">brokers' own websites</a>. A listing we stop seeing is recorded as gone, not sold. Data is CC0, the code is public.<!--DL:UPDATED--> <a href="/methodology.html">How it works →</a></p>
+
+    <div class="record">
+      <div class="record-k">The public record</div>
+      <div class="stats">
+        <div class="stat"><div class="stat-n" id="nHero"><!--DL:TOTAL--></div><div class="stat-l">Active business listings</div></div>
+        <a class="stat stat-link" href="/brokers"><div class="stat-n"><!--DL:BROKERS-->+</div><div class="stat-l">Brokers (at <!--DL:PRODUCING--> brokerages), read daily</div></a>
+        <a class="stat stat-link" href="/price-changes"><div class="stat-n"><!--DL:PRICECHANGES--></div><div class="stat-l">Documented price changes</div></a>
+      </div>
+      <p class="proof">Independently collected. Publicly accessible. Updated daily.<!--DL:UPDATED--> A listing we stop seeing is recorded as gone, not sold. Data is CC0, the code is public. <a href="/methodology.html">How it works →</a></p>
+    </div>
 
 
     <div class="rule">or browse the ledger</div>
@@ -898,7 +914,7 @@ if (INITIAL && Array.isArray(INITIAL.rows)) {
     .then(r => r.json())
     .then(d => {
       const n = d && d[0] && d[0].listings_on_site;
-      if (typeof n === 'number') $('nHero').textContent = n.toLocaleString();
+      if (typeof n === 'number') $('nHero').textContent = (Math.floor(n / 100) * 100).toLocaleString() + '+';
     }).catch(() => {});
 }
 </script>
