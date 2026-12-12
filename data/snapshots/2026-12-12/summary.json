@@ -1,0 +1,150 @@
+{
+  "started": "2026-12-12T10:25:24.745248+00:00",
+  "brokers_attempted": 724,
+  "brokers_success": 673,
+  "brokers_failed": 48,
+  "total_listings": 15337,
+  "listings_with_price": 13629,
+  "listings_with_cashflow": 6428,
+  "listings_with_state": 12515,
+  "detail_pages_fetched": 1424,
+  "patterns_cached": 601,
+  "patterns_learned": 505,
+  "verticals": {
+    "restaurant": 3193,
+    "automotive": 1086,
+    "technology": 2047,
+    "other": 3492,
+    "manufacturing": 444,
+    "landscaping": 190,
+    "construction": 458,
+    "hvac": 348,
+    "healthcare": 1330,
+    "electrical": 177,
+    "plumbing": 212,
+    "retail": 1552,
+    "cleaning": 182,
+    "pest_control": 20,
+    "roofing": 68,
+    "delivery_route": 135,
+    "laundromat": 124,
+    "vending": 114,
+    "pool_service": 41,
+    "atm": 45,
+    "dry_cleaner": 57,
+    "pressure_washing": 8,
+    "amusement": 8,
+    "junk_removal": 6
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "NO_PATTERN": 35,
+    "HTTP_403": 3,
+    "TIMEOUT": 7,
+    "FETCH_ERROR": 1,
+    "TITLE_REPETITION_REJECT": 1
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "terry espy",
+      "domain": "momentumprojects.com",
+      "event": "stale_cache",
+      "selector": "div.row.fl-post-image-beside-wrap",
+      "healed_to": "div.fl-post-text"
+    },
+    {
+      "broker": "michael mitchell",
+      "domain": "brgbrokers.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    }
+  ],
+  "site_pages_dropped": 18,
+  "slowest_brokers": [
+    [
+      911,
+      "metrocbb.com",
+      0
+    ],
+    [
+      909,
+      "commercialindustrialconsultants.com",
+      0
+    ],
+    [
+      901,
+      "www.gatewayma.com",
+      0
+    ],
+    [
+      900,
+      "rockwaterme.com",
+      0
+    ],
+    [
+      900,
+      "pacificrestaurantbrokers.com",
+      0
+    ],
+    [
+      900,
+      "konablueplantations.com",
+      0
+    ],
+    [
+      900,
+      "birminghambusinessbroker.com",
+      0
+    ],
+    [
+      423,
+      "coinlaundrysales.com",
+      3
+    ],
+    [
+      373,
+      "empiregbb.com",
+      3
+    ],
+    [
+      304,
+      "promed-financial.com",
+      4
+    ],
+    [
+      295,
+      "therockbridge.group",
+      8
+    ],
+    [
+      295,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      294,
+      "www.usbizsell.com",
+      3
+    ],
+    [
+      288,
+      "cchealthcareintermediary.com",
+      3
+    ],
+    [
+      287,
+      "houlihanbusinessbrokers.net",
+      1
+    ]
+  ],
+  "seconds_total": 34012,
+  "completed": "2026-12-12T13:06:17.921894+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}

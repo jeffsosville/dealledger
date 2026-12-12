@@ -1,0 +1,344 @@
+[
+  {
+    "broker": "Jonathan DeLine",
+    "url": "https://scout-advisors.ai/businesses-for-sale",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 22978
+  },
+  {
+    "broker": "dan replogle",
+    "url": "https://midwest-brokers.com/businesses-sale-listings",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 13001
+  },
+  {
+    "broker": "Freeman Lundt",
+    "url": "https://freemanlundt.com/businesses-for-sale/",
+    "error": "ML prediction rejected; detected pattern rejected: 2 distinct listing(s) on page 1",
+    "type": "NO_PATTERN",
+    "html_size": 167325
+  },
+  {
+    "broker": "trevor thielke",
+    "url": "https://meritus.group/businesses-for-sale",
+    "error": "HTTP 403 after 3 proxy retries",
+    "type": "HTTP_403"
+  },
+  {
+    "broker": "Paragon Ventures",
+    "url": "https://www.paragonventures.com/buy/",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 230691
+  },
+  {
+    "broker": "john f hogan",
+    "url": "https://konablueplantations.com/businesses-for-sale",
+    "error": "broker exceeded 900s hard timeout",
+    "type": "TIMEOUT",
+    "traceback": ""
+  },
+  {
+    "broker": "clifford bramble",
+    "url": "https://sellmorerestaurants.com/restaurants-for-sale.html",
+    "error": "Pattern matched, extraction failed",
+    "type": "NO_PATTERN",
+    "pattern": "div[id^='listing-'], div.grid > div.rounded-xl.border"
+  },
+  {
+    "broker": "Acquisitions.com",
+    "url": "https://acquisitions.com/buy",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 91380
+  },
+  {
+    "broker": "Homecare United",
+    "url": "https://www.homecareunited.com/business-listings",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 132143
+  },
+  {
+    "broker": "Near Sail",
+    "url": "https://www.nearsail.com/locations/us/co/grand-junction/for-sale/",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 15891
+  },
+  {
+    "broker": "Northbridge Acquisitions & Consultants",
+    "url": "https://northbridgeacquisitions.com/listings",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 8813
+  },
+  {
+    "broker": "Hello Exit",
+    "url": "https://helloexit.com/listings",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 23798
+  },
+  {
+    "broker": "daniel p. haggerty",
+    "url": "https://pmjmergers.com/category/business-listings",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 87397
+  },
+  {
+    "broker": "erten musa",
+    "url": "https://prolevelbusiness.com/business-for-sale",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 52
+  },
+  {
+    "broker": "scot cockroft",
+    "url": "https://sigmamergers.com/businesses-for-sale",
+    "error": "ML prediction rejected; detected pattern rejected: only 2 detail URL(s) and 1 priced card(s)",
+    "type": "NO_PATTERN",
+    "html_size": 142974
+  },
+  {
+    "broker": "imran maqbool",
+    "url": "https://naz-business.com/listings",
+    "error": "Pattern matched, extraction failed",
+    "type": "NO_PATTERN",
+    "pattern": "div:has(> div > h4):has(strong)"
+  },
+  {
+    "broker": "gerard iii cbi, m&ami, cmap, bca mba/jd",
+    "url": "https://sharkteamflorida.com/businesses-for-sale",
+    "error": "ML prediction rejected; detected pattern rejected: 2 distinct listing(s) on page 1",
+    "type": "NO_PATTERN",
+    "html_size": 139540
+  },
+  {
+    "broker": "EBIT Associates",
+    "url": "https://ebitassociates.com/buy-a-business-with-limited-collateral/",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 272559
+  },
+  {
+    "broker": "FL West Coast Brokers",
+    "url": "https://flwestcoastbrokers.com/florida-business-brokerage-services/confidential-business-listings/",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 338922
+  },
+  {
+    "broker": "Caswell Advisory Group",
+    "url": "https://caswelladvisorygroup.com/acquisition-opportunities/",
+    "error": "HTTP 403 after 3 proxy retries",
+    "type": "HTTP_403"
+  },
+  {
+    "broker": "fletcher brown",
+    "url": "https://birminghambusinessbroker.com/businesses-for-sale",
+    "error": "broker exceeded 900s hard timeout",
+    "type": "TIMEOUT",
+    "traceback": ""
+  },
+  {
+    "broker": "lisa tyler devecchis 860.966.9217",
+    "url": "https://bhhsneproperties.com/listings/bhhsexclusivelistings/dsort-p",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 5807
+  },
+  {
+    "broker": "Kingdom Broker",
+    "url": "https://kingdombroker.com/grow-through-acquisition",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 49763
+  },
+  {
+    "broker": "aaron kirchner",
+    "url": "https://equity1advisorycorp.com",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 150679
+  },
+  {
+    "broker": "fred beck",
+    "url": "https://fredjbeck.com/business.html",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 150
+  },
+  {
+    "broker": "richard jackim",
+    "url": "https://jackimwoods.com/active-engagements",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 65126
+  },
+  {
+    "broker": "javid owji",
+    "url": "https://doctorsbroker.com/podiatry-practices",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 18030
+  },
+  {
+    "broker": "Pharmacy Brokers",
+    "url": "https://pharmacybrokers.com/listings",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 9463
+  },
+  {
+    "broker": "international business & franchise advisors",
+    "url": "https://ibfadvisors.com/business-listings/",
+    "error": "HTTP 403 after 3 proxy retries",
+    "type": "HTTP_403"
+  },
+  {
+    "broker": "Brampton Capital",
+    "url": "https://bramptoncapital.com/managed-services-companies-for-sale/",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 91529
+  },
+  {
+    "broker": "terry doyle",
+    "url": "https://metrocbb.com/listings",
+    "error": "broker exceeded 900s hard timeout",
+    "type": "TIMEOUT",
+    "traceback": ""
+  },
+  {
+    "broker": "david costello",
+    "url": "https://rockwaterme.com",
+    "error": "broker exceeded 900s hard timeout",
+    "type": "TIMEOUT",
+    "traceback": ""
+  },
+  {
+    "broker": "fred grimm",
+    "url": "https://commercialindustrialconsultants.com/business-listings",
+    "error": "broker exceeded 900s hard timeout",
+    "type": "TIMEOUT",
+    "traceback": ""
+  },
+  {
+    "broker": "County South Business Brokers",
+    "url": "https://countysouth.biz/buy-a-business.php",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 22640
+  },
+  {
+    "broker": "Chicagoland Business Broker",
+    "url": "https://chicagolandbusinessbroker.com/broker/south-loop-chicago-c-store-business-for-sale/",
+    "error": "ML prediction rejected; detected pattern rejected: 2 distinct listing(s) on page 1",
+    "type": "NO_PATTERN",
+    "html_size": 159290
+  },
+  {
+    "broker": "jim young",
+    "url": "https://firstsourcebb.com",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 406522
+  },
+  {
+    "broker": "jeffrey bradshaw",
+    "url": "https://signaturenevada.com/listings",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 139
+  },
+  {
+    "broker": "luke sawyer",
+    "url": "https://millenia-partners.com/listings",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "stale_cache": "div.card",
+    "html_size": 65291
+  },
+  {
+    "broker": "scott sogard",
+    "url": "https://sogardproperties.com/restaurants.html",
+    "error": "Failed to perform, curl: (60) SSL: no alternative certificate subject name matches target hostname 'sogardproperties.com'. See https://curl.se/libcurl/c/libcurl-errors.html first for more details.",
+    "type": "FETCH_ERROR",
+    "traceback": "equest\n    return self._request_once(\n           ^^^^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/curl_cffi/requests/session.py\", line 834, in _request_once\n    raise error(str(e), e.code, rsp) from e\ncurl_cffi.requests.exceptions.CertificateVerifyError: Failed to perform, curl: (60) SSL: no alternative certificate subject name matches target hostname 'sogardproperties.com'. See https://curl.se/libcurl/c/libcurl-errors.html first for more details.\n"
+  },
+  {
+    "broker": "doug miller",
+    "url": "https://goexio.com/marketplace/private-sellers",
+    "error": "ML prediction rejected; detected pattern rejected: only 2 detail URL(s) and 0 priced card(s)",
+    "type": "NO_PATTERN",
+    "html_size": 344377
+  },
+  {
+    "broker": "seniorcarerealty.com",
+    "url": "https://www.seniorcarerealty.com/properties",
+    "error": "ML prediction rejected; detected pattern rejected: 2 distinct listing(s) on page 1",
+    "type": "NO_PATTERN",
+    "html_size": 226448
+  },
+  {
+    "broker": "Stony Hill Advisors, Inc.",
+    "url": "https://www.stonyhilladvisors.com/businesses-for-sale-in-pennsylvania-new-jersey-and-delaware/service-and-graphic-solutions-provider-is-for-sale",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 26112
+  },
+  {
+    "broker": "Golden Shield Business Broker",
+    "url": "https://www.goldenshieldbiz.com/current-engagements",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 721662
+  },
+  {
+    "broker": "Buy Sell Vending",
+    "url": "https://buysellvending.com/buy-location",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 24499
+  },
+  {
+    "broker": "gateway mergers & acquisitions",
+    "url": "https://www.gatewayma.com/available-listings",
+    "error": "broker exceeded 900s hard timeout",
+    "type": "TIMEOUT",
+    "traceback": ""
+  },
+  {
+    "broker": "admin pacficrb",
+    "url": "https://pacificrestaurantbrokers.com/listings",
+    "error": "broker exceeded 900s hard timeout",
+    "type": "TIMEOUT",
+    "traceback": ""
+  },
+  {
+    "broker": "ESA Mergers",
+    "url": "https://www.esamergers.com/deals/active-listings",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 40304
+  },
+  {
+    "broker": "prominent business brokers llc",
+    "url": "https://www.bbb.org/scamtracker/lookupscam",
+    "error": "yield gate: 2251 rows / 46 titles = 48.9 rows/title (> 15): 2251 cards in, 0 kept",
+    "type": "TITLE_REPETITION_REJECT",
+    "stage": null,
+    "domain": "www.bbb.org"
+  },
+  {
+    "broker": "michael chapman",
+    "url": "https://buythrivesell.com/bt_op.html",
+    "error": "No listing pattern detected",
+    "type": "NO_PATTERN",
+    "html_size": 5856
+  }
+]
