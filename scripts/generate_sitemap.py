@@ -251,6 +251,29 @@ def main():
             os.remove(stale)
             print(f"[-] removed orphaned {os.path.basename(stale)}")
 
+    # Experiment 1 (2026-12-12): a frozen list of active listings left out of the
+    # main sitemap only for missing cash flow. Separate file so Search Console
+    # reports it on its own; data/sitemap-experiments/exp1-control.txt is the
+    # matched group that stays out of every sitemap. The list never grows: a
+    # listing that goes inactive drops out, and one that gains a cash flow is
+    # already in the main sitemap, so it is skipped here rather than listed twice.
+    exp_path = os.path.join(os.path.dirname(__file__), "..", "data",
+                            "sitemap-experiments", "exp1-treatment.txt")
+    if os.path.exists(exp_path):
+        exp_ids = {int(x) for x in open(exp_path) if x.strip() and not x.startswith("#")}
+        in_main = {l["listing_number"] for l in listings}
+        active = {r["listing_number"]: r for r in rows if r.get("listing_number")}
+        exp = [active[n] for n in sorted(exp_ids) if n in active and n not in in_main]
+        print(f"[+] experiment-1: {len(exp):,} of {len(exp_ids):,} still active and outside "
+              f"the main sitemap ({sum(1 for n in exp_ids if n in in_main):,} moved to main, "
+              f"{sum(1 for n in exp_ids if n not in active):,} inactive)")
+        if exp:
+            write_urlset(os.path.join(OUT_DIR, "sitemap-experiment-1.xml"), [
+                url_entry(f"{BASE}/listing/{l['listing_number']}",
+                          l.get("estimated_listed_date"), "weekly", "0.6")
+                for l in exp])
+            written.append("sitemap-experiment-1.xml")
+
     # sitemap-browse.xml is served live by pages/api/sitemap-browse.ts (the
     # /businesses-for-sale pages); it is not a file here, but the index lists it.
     # Browse pages first: they are the pages that rank (state, type, combo).
