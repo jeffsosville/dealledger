@@ -136,6 +136,13 @@ cover only the generic crawler and include rows that never get published.
 **REST (read-only)** — see [METHODOLOGY.md](docs/METHODOLOGY.md#data-access).
 
 ---
+## Built on DealLedger
+
+Independent projects using DealLedger's public data:
+
+- **[ListingLedge](https://listingledge.com/restaurant-market-snapshot)**: a hospitality marketplace that publishes a daily restaurant market snapshot, with national and state-level asking prices, built on DealLedger's broker-direct listings.
+
+Using DealLedger data in something public? Email info@dealledger.org and we'll add you here.
 
 ## License
 
