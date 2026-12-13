@@ -3906,6 +3906,9 @@ SPECIALIZED_DOMAINS = {
     "corbettbusinessgroup.com", "practiceop.com", "libertyexchange.com", "sellmyroutes.com",
     "macorassociates.com", "ajvconsultinggroup.com", "exitconsultinggroup.com", "alexandercovington.com",
     "acuityma.com", "mwbusinessadvisors.com", "orlovcompany.com", "mibusinessadvisors.com",
+    # J8 pass 3 part A (scrapers/j8ac2_scrapers.py; run_specialized key = domain stem)
+    "bizbrothers.net", "kubyco.com", "optometrypracticesales.com", "oakcapitaladvisors.net", "fortunebta.com",
+    "serafinre.com",
 }
 
 

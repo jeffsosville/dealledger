@@ -66,6 +66,7 @@ from therestaurantbrokers_scraper import TheRestaurantBrokersScraper
 from thrive_scraper import ThriveScraper
 from textblock_scraper import UnitedMedcareScraper, DakinScraper
 import j8b_scrapers as _j8b
+import j8ac2_scrapers as _j8c
 from dental_ads_scraper import DentalADSScraper
 from dental_choice_scraper import DentalChoiceScraper
 try:                                    # same id-reuse mechanism V6 uses (principle 15)
@@ -719,6 +720,23 @@ for _key, _dom, _name, _cls, _sold in [
     ("mwbusinessadvisors", "mwbusinessadvisors.com", "Midwest Business Advisors", _j8b.MwScraper, True),
     ("orlovcompany", "orlovcompany.com", "Orlov & Company", _j8b.OrlovScraper, True),
     ("mibusinessadvisors", "mibusinessadvisors.com", "Michigan Business Advisors", _j8b.MibaScraper, False),
+]:
+    BROKERS[_key] = {
+        "domain": _dom, "account": _key, "display_name": _name,
+        "fn": (lambda _c=_cls, _k=_key: _c().scrape(_k)),
+        "displayed": (lambda _c=_cls: _c.last_displayed),
+    }
+    if _sold:
+        BROKERS[_key]["sold_updates_only"] = True
+
+# J8 pass 3 part A (j8ac2) 2026-12-12: held firms with text-block / category / custom-post pages.
+# bizbrothers.net (BizBrothersScraper) is NOT registered: its site served a "Checking your browser" challenge (flagged for Jeff).
+for _key, _dom, _name, _cls, _sold in [
+    ("kubyco", "kubyco.com", "The Kuby Company", _j8c.KubycoScraper, False),
+    ("optometrypracticesales", "optometrypracticesales.com", "Optometry Practice Sales (OPTCO)", _j8c.OptometryScraper, True),
+    ("oakcapitaladvisors", "oakcapitaladvisors.net", "Oak Capital Advisors", _j8c.OakScraper, False),
+    ("fortunebta", "fortunebta.com", "American Fortune M&A", _j8c.FortuneBtaScraper, True),
+    ("serafinre", "serafinre.com", "Serafin Real Estate (business listings only)", _j8c.SerafinScraper, False),
 ]:
     BROKERS[_key] = {
         "domain": _dom, "account": _key, "display_name": _name,
