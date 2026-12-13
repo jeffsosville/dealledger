@@ -2585,6 +2585,43 @@ def labelled_asking_price(text, skip_qualified=False, allow_purchase=False):
 # Sold Routes - and its pager (?listpage=N&instance=3) pages the SOLD list only.
 # "status" is read from the record's own status field (SOLD -> sold).
 CARD_LAYOUT_DOMAINS = {
+    # mscommercialgroup.com (2026-12-12, J11b): Duda table widgets, one
+    # div.grid-component--table per record ("Listing # GS261 | Asking Price: $2.2 Million
+    # + INV Location: Ardmore, OK | Inside Sale ... | Comments ..."), 15 on /listings/.
+    # Detection took the comment block as the title and "Inside Sale: $130,000" as the
+    # price. No per-listing link, no name: title = type from the code letters + place +
+    # code. Price = the "Asking Price" line only ("+ INV" = plus inventory). SC1xx
+    # cards (shopping centers: NOI / cap rate / vacant spaces) are standalone investment
+    # real estate, out of scope; GS/GST/LS/CS/H are operating businesses sold with their
+    # land (in scope, decided Nov 11).
+    "mscommercialgroup.com": {
+        "card": "div.grid-component--table",
+        "no_link": True,
+        "fields": {"asking_price": "div.slate:-soup-contains('Asking Price')"},
+        "million_words": True,
+        "location": "div.slate:-soup-contains('Asking Price')",
+        "title_from_text": {
+            "re": r"Listing\s*\|?\s*#\s*(?P<code>[A-Z]+\d+).*?Asking\s*Price:.*?Location:\s*(?P<loc>[^\n|]*?)(?=\s*(?:Inside|Outside|Monthly|Annual|Building|Other|Year|Rent|Comments|\n|\|)|\s*$)",
+            "types": {"GS": "Gas station", "GST": "Truck stop", "LS": "Liquor store",
+                      "CS": "Convenience store", "H": "Hotel", "SC": "Shopping center"},
+        },
+        "skip_title": [r"^Shopping center\b"],
+        "count_from_cards": True,
+    },
+    # laundrybroker.com (2026-12-12, J11b): Shopify /collections/all, 19 product cards
+    # (div.thumbnail), the modal beside each carries the broker's own description
+    # ("ASKING $575,000"). Status + promo banners are typed into the title ("SOLD!",
+    # "CONTRACT PENDING!", "UNDER CONTRACT!", "NEW LISTING!", "Price Reduced!", "NOW
+    # AVAILABLE!", "NEW LOW PRICE $98K!"); the card's For Sale banner is on every card
+    # (sold too) and the product pages are login stubs whose <title> is stale (Archer &
+    # Central page <title> "NEW LISTING!" while card, og:title and modal say SOLD).
+    # Card title wins; no detail fetch; banners stripped from the stored title.
+    "laundrybroker.com": {
+        "no_detail": True,
+        "strip_status_label": True,
+        "title_strip": r"^\s*(?:new\s+listing|new\s+low\s+price\s*\$?[\d,.]+k?|price\s+reduced|now\s+available|just\s+listed|contract\s+pending|under\s+contract|sold)\s*[!:\-]*\s*",
+        "count_from_cards": True,
+    },
     # ctrestaurantbrokers.com (2026-12-12, J2): Elementor, one div.card per
     # restaurant (5 on 2026-12-11), facts as <div class="fact"><span>Asking
     # </span><strong>$450,000</strong>. No per-listing link ("Contact broker"
@@ -4775,6 +4812,19 @@ class ListingExtractor:
                 title = (t_txt if not is_junk_listing(t_txt, detail_url or base_url)
                          else (title_from_slug(detail_url) or t_txt))
 
+        # CARD_LAYOUT_DOMAINS "title_from_text": a card that prints no name, only a
+        # listing code and a place (mscommercialgroup.com "Listing # GS261 ... Location:
+        # Ardmore, OK"): "<type> <place> (<code>)" with the type read from the code's
+        # letters. Identity then comes from title + place (the broker reuses a code once).
+        _tft = (card_layout(domain) or {}).get("title_from_text")
+        if _tft:
+            _m = re.search(_tft["re"], text, re.I | re.S)
+            if _m:
+                _code = _m.group("code").upper()
+                _kind = _tft["types"].get(re.sub(r"\d+.*$", "", _code), "Business")
+                _place = re.sub(r"\s+", " ", _m.group("loc") or "").strip(" ,")
+                title = f"{_kind}, {_place} ({_code})" if _place else f"{_kind} ({_code})"
+
         # A layout card that labels itself out of scope (CARD_LAYOUT_DOMAINS
         # "skip": (selector, full-text regex)), e.g. riverbrokers' "Property-only".
         skip = (card_layout(domain) or {}).get("skip")
@@ -4953,6 +5003,17 @@ class ListingExtractor:
         # broker_status_text, not in the stored title.
         if status_marker and (card_layout(domain) or {}).get("strip_status_label"):
             title = strip_status_label_from_title(title, status_marker)
+        # CARD_LAYOUT_DOMAINS "title_strip": leading promo / status banners in the title
+        # ("NEW LISTING!", "Price Reduced!", "CONTRACT PENDING!") are not part of the name.
+        _ts = (card_layout(domain) or {}).get("title_strip")
+        if _ts:
+            _t2 = title
+            for _ in range(3):
+                _t3 = re.sub(_ts, "", _t2, count=1, flags=re.I).strip()
+                if _t3 == _t2:
+                    break
+                _t2 = _t3
+            title = _t2 or title
 
         # "Price: Market Price" / "Asking Price: Call for price" on the card:
         # the broker's verbatim phrase, judged by the shared rule. Labelled
@@ -8283,6 +8344,12 @@ class DealLedgerScraper:
                           f"{len(detail_candidates) - enriched} detail pages skipped")
                     break
                 detail_url = listing.pop("_detail_url")
+                # CARD_LAYOUT_DOMAINS "no_detail": the product page is a login stub
+                # (laundrybroker.com: "Please Login to View Listings"); keep the
+                # card's own fields and never let the stub overwrite them.
+                if (card_layout(urlparse(url).netloc) or {}).get("no_detail"):
+                    listing["url"] = detail_url
+                    continue
                 try:
                     time.sleep(random.uniform(*DETAIL_DELAY))
                     if plain_details:
