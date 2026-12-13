@@ -3592,6 +3592,7 @@ SPECIALIZED_DOMAINS = {
     "dakinbusinessgroup.com",        # DakinScraper (run_specialized key dakin; J5 2026-12-12)
     "restaurantsbarsforsale.com",    # alias of Sanborn & Company (brokers_clean row crawled its Sold/Leased search)
     "therestaurantbrokers.com",      # TheRestaurantBrokersScraper (run_specialized key therestaurantbrokers; J12 2026-12-12)
+    "northeastbusinessbrokers.com",  # NortheastBBScraper (run_specialized key northeastbusinessbrokers; J9 2026-12-12)
     "thefirmadv.com",                # TheFirmAdvScraper (run_specialized key thefirmadv): showAll POST, 61 cards
 }
 

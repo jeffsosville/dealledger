@@ -56,6 +56,7 @@ from dental_ddsmatch_scraper import DentalDdsmatchScraper
 from triumphant_scraper import TriumphantScraper
 from medicalpracticesusa_scraper import MedicalPracticesUsaScraper
 from naz_business_scraper import NazBusinessScraper
+from northeast_bb_scraper import NortheastBBScraper
 from inline_teaser_scraper import InlineTeaserScraper
 from svnmarinas_scraper import SvnMarinasScraper
 from thefirmadv_scraper import TheFirmAdvScraper
@@ -565,6 +566,17 @@ BROKERS["naz-business"] = {
     "display_name": "Naz Business Group",
     "fn": lambda: NazBusinessScraper().scrape("naz-business"),
     "displayed": lambda: NazBusinessScraper.last_displayed,
+}
+# J9 2026-12-12: one long WordPress homepage of ALL-CAPS price headings; strict operating-business
+# filter (land / lease / homes / asset-only / spaces out). Rows under northeastbusinessbrokers.com only;
+# hudsonvalleybusinessbrokers.com (same inventory) stays blocked.
+BROKERS["northeastbusinessbrokers"] = {
+    "domain": "northeastbusinessbrokers.com",
+    "account": "northeastbusinessbrokers",
+    "display_name": "Northeast Business Brokers (Zengen Real Estate)",
+    "fn": lambda: NortheastBBScraper().scrape("northeastbusinessbrokers"),
+    "displayed": lambda: NortheastBBScraper.last_displayed,
+    "sold_updates_only": True,
 }
 BROKERS["abileneacquisitions"] = {
     "domain": "abileneacquisitions.com",
