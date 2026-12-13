@@ -119,3 +119,11 @@ def test_anomaly_still_trips_on_real_offdomain_and_nofin():
     rows = [{"url": f"https://elsewhere.example/x{i}", "title": f"T {i}", "status": "active"} for i in range(12)]
     res = oa.evaluate(rows, None, "somebroker.com")
     assert res["tripped"] and res["signals"]["offdomain"] == 1.0 and res["signals"]["nofin"] == 1.0
+
+
+def test_liberty_contact_name():
+    assert J.liberty_agent("Tom Given 915 585-1900") == "Tom Given"
+    assert J.liberty_agent("tOM gIVEN, 915-585-1900") == "Tom Given"
+    assert J.liberty_agent("Jim Goldman, 832- 746-1002") == "Jim Goldman"
+    assert J.liberty_agent("Erin Bonner LREB 214-236-1099") == "Erin Bonner LREB"
+    assert J.liberty_agent(None) is None

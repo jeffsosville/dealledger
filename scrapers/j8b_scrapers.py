@@ -317,6 +317,16 @@ def parse_liberty_category(html: str) -> List[Dict]:
     return out
 
 
+def liberty_agent(v: Optional[str]) -> Optional[str]:
+    """Card's 'Business Listing Broker' -> agent name: phone dropped; inverted caps ('tOM gIVEN') fixed. Spelling kept as printed."""
+    if not v:
+        return None
+    name = re.split(r"[,\s]*\(?\d{3}\)?[\s.-]*\d", v, maxsplit=1)[0].strip(" ,")
+    if name and not name.isupper() and name[0].islower():
+        name = name.swapcase()
+    return name or None
+
+
 class LibertyScraper(_Base):
     account = "libertyexchange"
 
@@ -353,6 +363,7 @@ class LibertyScraper(_Base):
                                   description=c.get("desc")))
             rows[-1]["bbs_listing_id"] = None
             rows[-1]["broker_ref"] = c.get("CODE")
+            rows[-1]["contact_name"] = liberty_agent(c.get("Business Listing Broker"))
         return self._finish(rows, "distinct /listings/ cards across the category pages (the same card repeats "
                                   "under several categories; counted once)", out, categories=len(pages))
 
