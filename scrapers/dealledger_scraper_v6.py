@@ -2547,10 +2547,25 @@ _PRICE_QUALIFIERS = {"equipment", "inventory", "estate", "building", "property",
                      "land", "lease", "ff&e", "furniture", "stock", "purchase"}
 
 
-def labelled_asking_price(text, skip_qualified=False, allow_purchase=False):
+# 2026-12-12 (j8d2): greenlandadvisors prints "Asking Price: 3,500,000" with no "$" on
+# its under-contract card. Per-domain only: a shared "$"-less rule would read phone
+# numbers / ids after "Price:". Needs a comma-grouped figure of 1,000 or more.
+DOLLARLESS_PRICE_DOMAINS = {"greenlandadvisors.com"}
+_LABELLED_PRICE_NODOLLAR_RE = re.compile(
+    r"(?<![a-z])asking\s+price\s*:\s*(\d{1,3}(?:,\d{3})+)(?![\d,])", re.I)
+
+
+def labelled_asking_price(text, skip_qualified=False, allow_purchase=False, dollarless=False):
     text = text or ""
     qualifiers = _PRICE_QUALIFIERS - {"purchase"} if allow_purchase else _PRICE_QUALIFIERS
-    for m in _LABELLED_PRICE_RE.finditer(text):
+    matches = list(_LABELLED_PRICE_RE.finditer(text))
+    if dollarless and not matches:
+        m2 = _LABELLED_PRICE_NODOLLAR_RE.search(text)
+        if m2:
+            v = float(m2.group(1).replace(",", ""))
+            if 1_000 <= v <= 100_000_000:
+                return v
+    for m in matches:
         prev = text[max(0, m.start() - 20):m.start()].split()
         if skip_qualified and prev and prev[-1].lower().strip(":|-") in qualifiers:
             continue
@@ -2590,6 +2605,70 @@ def labelled_asking_price(text, skip_qualified=False, allow_purchase=False):
 # Sold Routes - and its pager (?listpage=N&instance=3) pages the SOLD list only.
 # "status" is read from the record's own status field (SOLD -> sold).
 CARD_LAYOUT_DOMAINS = {
+    # vantage-business-brokerage.com (2026-12-12, j8d2): WordPress theme cards on /listings/,
+    # div.apartment-two__single, 10 offers (title + category only; no price, no status
+    # on the card; the SOLD LISTINGS section is a separate blog list). Each /property/<slug>/
+    # page prints "Asking Price: $X" in its Investment Highlights; detection kept 4 of 10 and
+    # read other dollar figures (rent, sales) as price. The Lindenwold card is a liquor license
+    # with no business (out, Dec 6 license rule).
+    "vantage-business-brokerage.com": {
+        "card": "div.apartment-two__single",
+        "title": "h3",
+        "link": "h3 a",
+        "fields": {"asking_price": "span.dl-no-card-price"},
+        "detail_price": r"Asking\s+Price\s*:\s*\$\s*([\d,]+)",
+        "skip_title": [r"\bliquor\s+licen[cs]e\b"],
+        "count_from_cards": True,
+    },
+    # greenlandadvisors.com (2026-12-12, j8d2): Bricks cards, li.card-listings-1__wrapper
+    # (3 on /businesses-for-sale/; the broker's own query excludes Sold). Status chip
+    # (Available / Under Contract), h3 title, "Asking Price: <strong>3,500,000</strong>"
+    # (the under-contract card prints no "$"). Detection kept the card but dropped the
+    # chip, so "Under Contract" was never stored.
+    "greenlandadvisors.com": {
+        "card": "li.card-listings-1__wrapper",
+        "title": "h3",
+        "fields": {"asking_price": ".card-listings-1__price-value strong"},
+        "bare_numbers": True,
+        "location": ".card-listings-1__location-info",
+        "status": ".card-listings-1__taxonomy-info",
+        # detail: "Cash Flow (SDE): $318,968 EBITDA: ... Gross Revenue: $1,248,522"
+        "detail_labels": {"revenue": r"gross\s+revenue\s*:\s*\$\s*([\d,]+)",
+                          "cash_flow": r"cash\s+flow\s*\(sde\)\s*:\s*\$\s*([\d,]+)"},
+        "count_from_cards": True,
+    },
+    # tbbinc.com (2026-12-12, j8d2): wpDataTable on /listings-business-for-sale-in-iowa/,
+    # server-rendered, one <tr> per listing (9, all "For Sale"): wdt_ID | status | type |
+    # Total Price | location | DOWNLOAD PDF | 4-char listing number. The only link is the
+    # teaser PDF (several rows share "Business-Listing.pdf"; PDF-URL dollar figures were read as
+    # prices), so identity = title + location (no_link). Price = the Total Price cell.
+    "tbbinc.com": {
+        "card": "table.wpDataTable tbody tr",
+        "title": "td:nth-child(3)",
+        "no_link": True,
+        "fields": {"asking_price": "td:nth-child(4)"},
+        "bare_numbers": True,
+        "location": "td:nth-child(5)",
+        "status": "td:nth-child(2)",
+        "count_from_cards": True,
+    },
+    # practicesalesadvisors.com (2026-12-12, j8d2): Wix repeater, one [role=listitem] per
+    # practice (12 on /listings: 11 Available / For Sale + NC0002 "Under Contract!"):
+    # "Listing ID # SC0011 / <region> / <status h2> / Annual Gross: $1.6M" + a blurb, and a
+    # per-listing page /listings/sc0011. Every title was the template "Veterinary
+    # Practice(s) for Sale in <state>" (is_publishable fails identical titles) and
+    # "Under Contract!" was read as sold. Title = "Veterinary practice, <region> (<code>)";
+    # Annual Gross is revenue, the broker prints no asking price.
+    "practicesalesadvisors.com": {
+        "card": "[role='listitem']:has(h3)",
+        "status": "h2",
+        "fields": {"revenue": "p.font_9"},
+        "title_from_text": {
+            "re": r"Listing\s*ID\s*#\s*(?P<code>[A-Z]{2}\d+)\s+(?P<loc>.+?)\s+(?:Available|For Sale|Under Contract|Pending|Sold)\b",
+            "types": {}, "default": "Veterinary practice",
+        },
+        "count_from_cards": True,
+    },
     # legacy-eta.com (2026-12-12, j8d): HubSpot grid, one <article class="listing-card">
     # per deal (6 Active on 2026-12-12; sold deals live on a separate page): h5 title,
     # a status pill, labelled <span>Asking Price</span><strong>$ 5,600,000</strong> beside
@@ -3658,6 +3737,12 @@ SPECIALIZED_DOMAINS = {
     "abileneacquisitions.com",       # InlineTeaserScraper (J3 2026-12-12; run_specialized key abileneacquisitions)
     "isellrestaurantsandbars.com",   # InlineTeaserScraper (J3; key isellrestaurantsandbars)
     "nextstep-capital.com",          # InlineTeaserScraper (J3; key nextstep-capital)
+    "natbiz.com",                    # NatbizScraper (own_roster_scrapers, j8d2)
+    "rlcbizbrokers.com",             # RlcBizBrokersScraper (own_roster_scrapers, j8d2)
+    "searidgeadvisory.com",          # SearidgeScraper (own_roster_scrapers, j8d2)
+    "taitassociates.com",            # TaitScraper (own_roster_scrapers, j8d2)
+    "naigllc.com",                   # NaigScraper (own_roster_scrapers, j8d2)
+    "drebonline.com",                # DrebScraper (own_roster_scrapers, j8d2)
     "naz-business.com",              # NazBusinessScraper (run_specialized key naz-business)
     "svnmarinas.com",                # SvnMarinasScraper (Buildout inventory.json; run_specialized key svnmarinas)
     "sanbornandcompany.com",         # SanbornScraper (run_specialized key sanborn; J7 2026-12-11)
@@ -4861,7 +4946,7 @@ class ListingExtractor:
             _m = re.search(_tft["re"], text, re.I | re.S)
             if _m:
                 _code = _m.group("code").upper()
-                _kind = _tft["types"].get(re.sub(r"\d+.*$", "", _code), "Business")
+                _kind = _tft["types"].get(re.sub(r"\d+.*$", "", _code), _tft.get("default", "Business"))
                 _place = re.sub(r"\s+", " ", _m.group("loc") or "").strip(" ,")
                 title = f"{_kind}, {_place} ({_code})" if _place else f"{_kind} ({_code})"
 
@@ -4926,7 +5011,7 @@ class ListingExtractor:
             cash_flow    = positive_or_none(cls.extract_cash_flow(text))
             revenue      = positive_or_none(cls.extract_revenue(text))
         if not fields and _bare(domain) in LABELLED_PRICE_DOMAINS:
-            labelled = labelled_asking_price(text)
+            labelled = labelled_asking_price(text, dollarless=_bare(domain) in DOLLARLESS_PRICE_DOMAINS)
             if labelled:
                 asking_price = labelled
             else:
@@ -5136,6 +5221,9 @@ class ListingExtractor:
         # longer than "Mission Foods", so it won on length (2026-12-04).
         if (detail_title and not listing.get("_crebb_card")
                 and (card_layout(listing.get("broker_domain")) or {}).get("title") in (None, "slug")
+                # title_from_text: the card's built title (code + place) is the identity; the
+                # detail page's template heading would make every title identical (psa)
+                and not (card_layout(listing.get("broker_domain")) or {}).get("title_from_text")
                 and len(detail_title) > len(listing.get("title") or "")):
             listing["title"] = detail_title
 
@@ -5153,7 +5241,8 @@ class ListingExtractor:
                 listing["asking_price"] = positive_or_none(
                     labelled_asking_price(
                         full_text, skip_qualified=True,
-                        allow_purchase=_bare(listing.get("broker_domain")) in PURCHASE_PRICE_DOMAINS))
+                        allow_purchase=_bare(listing.get("broker_domain")) in PURCHASE_PRICE_DOMAINS,
+                        dollarless=_bare(listing.get("broker_domain")) in DOLLARLESS_PRICE_DOMAINS))
             else:
                 listing["asking_price"] = positive_or_none(cls.extract_price(full_text))
         if not labelled and not listing.get("cash_flow"):

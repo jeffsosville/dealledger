@@ -56,6 +56,7 @@ from dental_ddsmatch_scraper import DentalDdsmatchScraper
 from triumphant_scraper import TriumphantScraper
 from medicalpracticesusa_scraper import MedicalPracticesUsaScraper
 from naz_business_scraper import NazBusinessScraper
+from own_roster_scrapers import NatbizScraper, RlcBizBrokersScraper, SearidgeScraper, TaitScraper, NaigScraper, DrebScraper
 from northeast_bb_scraper import NortheastBBScraper
 from inline_teaser_scraper import InlineTeaserScraper
 from svnmarinas_scraper import SvnMarinasScraper
@@ -568,6 +569,49 @@ BROKERS["naz-business"] = {
     "display_name": "Naz Business Group",
     "fn": lambda: NazBusinessScraper().scrape("naz-business"),
     "displayed": lambda: NazBusinessScraper.last_displayed,
+}
+# J8d2 2026-12-12: broker-own rosters read from category pages (natbiz) / an embedded JS array (rlc)
+BROKERS["natbiz"] = {
+    "domain": "natbiz.com",
+    "account": "natbiz",
+    "display_name": "National Business Brokers (Colorado Springs)",
+    "fn": lambda: NatbizScraper().scrape("natbiz"),
+    "displayed": lambda: NatbizScraper.last_displayed,
+}
+BROKERS["rlcbizbrokers"] = {
+    "domain": "rlcbizbrokers.com",
+    "account": "rlcbizbrokers",
+    "display_name": "RLC Business Brokers",
+    "fn": lambda: RlcBizBrokersScraper().scrape("rlcbizbrokers"),
+    "displayed": lambda: RlcBizBrokersScraper.last_displayed,
+}
+BROKERS["searidgeadvisory"] = {
+    "domain": "searidgeadvisory.com",
+    "account": "searidgeadvisory",
+    "display_name": "SeaRidge Advisory",
+    "fn": lambda: SearidgeScraper().scrape("searidgeadvisory"),
+    "displayed": lambda: SearidgeScraper.last_displayed,
+}
+BROKERS["taitassociates"] = {
+    "domain": "taitassociates.com",
+    "account": "taitassociates",
+    "display_name": "Tait & Associates Business Brokers",
+    "fn": lambda: TaitScraper().scrape("taitassociates"),
+    "displayed": lambda: TaitScraper.last_displayed,
+}
+BROKERS["naigllc"] = {
+    "domain": "naigllc.com",
+    "account": "naigllc",
+    "display_name": "National Acquisitions and Investment Group",
+    "fn": lambda: NaigScraper().scrape("naigllc"),
+    "displayed": lambda: NaigScraper.last_displayed,
+}
+BROKERS["drebonline"] = {
+    "domain": "drebonline.com",
+    "account": "drebonline",
+    "display_name": "Denver Real Estate Brokers (DREB)",
+    "fn": lambda: DrebScraper().scrape("drebonline"),
+    "displayed": lambda: DrebScraper.last_displayed,
 }
 # J9 2026-12-12: one long WordPress homepage of ALL-CAPS price headings; strict operating-business
 # filter (land / lease / homes / asset-only / spaces out). Rows under northeastbusinessbrokers.com only;
