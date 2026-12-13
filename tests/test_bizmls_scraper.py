@@ -99,3 +99,38 @@ def test_office_8940_is_direct_transworld():
     from scrapers.bizmls_scraper import is_direct
     assert is_direct({}, set(), "8940")
     assert not is_direct({}, set(), "1287")
+
+
+def test_operating_businesses_under_real_estate_categories_are_kept():
+    def row(cat, detail, sales="0", desc="", price="100,000"):
+        s = {"list_number": "BBF-4186-00191", "detail": detail}
+        d = {"Category": cat, "Detail": detail, "Price": price, "Sales": sales, "County": "Orange",
+             "State/Prov.": "Florida", "Country": "USA", "description": desc}
+        return bm.to_row(s, d)
+    for detail in ("Property Management", "Home Inspection Service", "Inspection Service",
+                   "R/E Appraisal", "Surveyors", "Vacation/Short Term Rentals",
+                   "Commercial Property with Business", "Truck Stop/Property"):
+        cat = "Real Property Rltd" if "Property" in detail or "Truck" in detail else "Real Estate Related"
+        assert row(cat, detail, "250,000") is not None, detail
+    assert row("Real Property Rltd", "Commercial Property with Business", "0") is not None
+    # a running restaurant sold with its building stays; a vacated building does not
+    assert row("Real Property Rltd", "Restaurant Lease", "1,201,739") is not None
+    assert row("Real Property Rltd", "Restaurant Lease", "0") is None
+
+
+def test_land_buildings_leases_portfolios_stay_out():
+    for detail in ("Vacant Comml Land", "Vacant Farm Land", "Development", "Commercial Building",
+                   "Commercial Lease", "Comm Improved Property", "Industrial Building",
+                   "Office Building", "Retail/Warehouse", "Income Property", "Mobile Home Park",
+                   "Broker Real Estate"):
+        s = {"list_number": "BBF-416-1", "detail": detail}
+        d = {"Category": "Real Property Rltd", "Detail": detail, "Sales": "45,600",
+             "State/Prov.": "Florida", "Country": "USA"}
+        assert bm.to_row(s, d) is None, detail
+    s = {"list_number": "BBF-8908-19432", "detail": "Property Management"}
+    d = {"Category": "Real Estate Related", "Detail": "Property Management", "Sales": "455,000",
+         "State/Prov.": "Florida", "Country": "USA",
+         "description": "Investment properties 22 Single-family rental homes package for sale."}
+    assert bm.to_row(s, d) is None
+    assert bm.to_row({"list_number": "BBF-1-1", "detail": "Pizza"},
+                     {"Category": "Restaurants", "Detail": "Pizza", "State/Prov.": "Florida", "Country": "USA"}) is not None

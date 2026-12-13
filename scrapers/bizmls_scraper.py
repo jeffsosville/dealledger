@@ -99,6 +99,18 @@ DETAIL_URL = (BASE + "a-bus-d.asp?folder={folder}&disp=ah&LIST_NUMBER={ln}"
               "&gen_hp=&list=listings&coop=&osplist=go&returnpos=1&PageIndex=1")
 ACCOUNT = "40100"
 EXCLUDED_CATEGORIES = ("real property", "real estate related")
+# BizMLS files some OPERATING businesses under the real-estate categories
+# (property management, home inspection, appraisal, surveying, vacation-rental
+# management, a business sold with its building / land). Dec 12 (J6): the whole
+# category was dropped, 65 of 554 unlisted listings. A listing in those
+# categories is kept when its BizMLS sub-type (Detail) names an operating
+# business; land, buildings, leases, development sites, income-property and
+# mobile-home-park listings stay out ("qualify the deal", Nov 11 land rule).
+OPERATING_DETAIL = re.compile(
+    r"property management|inspection|appraisal|surveyor|vacation|short.?term rental"
+    r"|property with business|truck stop|restaurant lease", re.I)
+# Property-management sub-type used for a portfolio of owned rental homes.
+PORTFOLIO_TEXT = re.compile(r"investment propert|single[- ]family rental homes package", re.I)
 WORKERS = int(os.environ.get("BIZMLS_WORKERS", "3"))
 PAUSE = float(os.environ.get("BIZMLS_PAUSE", "1.0"))
 MAX_DETAILS = int(os.environ.get("BIZMLS_MAX_DETAILS", "5000"))
@@ -270,10 +282,27 @@ def is_direct(office: Dict, producing: Set[str], oid: Optional[str] = None) -> b
     return any(x in n for x in DIRECT_NAMES)
 
 
+def is_excluded_category(s: Dict, d: Dict) -> bool:
+    """True for land / buildings / leases / development / property portfolios.
+    Operating businesses BizMLS files under REAL PROPERTY / REAL ESTATE RELATED
+    stay in (see OPERATING_DETAIL)."""
+    cat = (d.get("Category") or "").lower()
+    if not any(x in cat for x in EXCLUDED_CATEGORIES):
+        return False
+    detail = d.get("Detail") or s.get("detail") or ""
+    if not OPERATING_DETAIL.search(detail):
+        return True
+    if "lease" in detail.lower():                  # vacated / empty building vs a running restaurant
+        if not ((_num(d.get("Sales")) or s.get("sales")) or (_num(d.get("Disc Earn")) or s.get("disc_earn"))):
+            return True
+    if PORTFOLIO_TEXT.search(d.get("description") or ""):
+        return True
+    return False
+
+
 def to_row(s: Dict, d: Dict, office: Optional[Dict] = None) -> Optional[Dict]:
     """One format_listing row, or None when out of scope."""
-    cat = (d.get("Category") or "").lower()
-    if any(x in cat for x in EXCLUDED_CATEGORIES):
+    if is_excluded_category(s, d):
         return None
     if (d.get("Country") or "USA").upper() not in ("USA", "US"):
         return None
