@@ -3,7 +3,7 @@
   "info": {
     "title": "DealLedger API",
     "version": "1.0",
-    "description": "Read-only, public-domain (CC0) data on US businesses for sale observed on broker websites. No key needed.",
+    "description": "Read-only, public-domain (CC0) data on US businesses for sale observed on broker websites. 50 calls a day per IP with no key; 10,000 a day with a free key (POST /api/v1/keys or https://dealledger.org/developers#keys). AI assistants can use the MCP server at https://dealledger.org/api/mcp, which needs no key.",
     "license": {
       "name": "CC0-1.0",
       "url": "https://creativecommons.org/publicdomain/zero/1.0/"
@@ -272,6 +272,106 @@
           }
         }
       }
+    },
+    "/api/v1/keys": {
+      "post": {
+        "operationId": "createApiKey",
+        "summary": "Get a free API key by email (shown once, also emailed)",
+        "security": [
+          {}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "use_case": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Key issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "prefix": {
+                      "type": "string"
+                    },
+                    "daily_limit": {
+                      "type": "integer"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid email"
+          },
+          "429": {
+            "description": "Too many keys for this email or IP"
+          }
+        }
+      }
     }
-  }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "Free key from POST /api/v1/keys. Optional: without one, 50 calls a day per IP."
+      },
+      "apiKeyQuery": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "key"
+      },
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "security": [
+    {},
+    {
+      "apiKeyHeader": []
+    },
+    {
+      "apiKeyQuery": []
+    },
+    {
+      "bearer": []
+    }
+  ]
 }

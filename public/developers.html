@@ -102,7 +102,30 @@ code { font-family: var(--mono); font-size: 13px; }
 <pre>curl "https://dealledger.org/api/v1/listings?state=TX&amp;type=laundromat&amp;limit=5"
 curl "https://dealledger.org/api/v1/listings/1157161293"
 curl "https://dealledger.org/api/v1/price-changes?state=FL&amp;min_pct=10"
-curl "https://dealledger.org/api/v1/listings?state=TX&amp;type=laundromat&amp;format=csv" &gt; tx-laundromats.csv</pre>
+curl "https://dealledger.org/api/v1/listings?state=TX&amp;type=laundromat&amp;format=csv" &gt; tx-laundromats.csv
+
+# With a free key (10,000 calls a day)
+curl -H "X-API-Key: dl_your_key" "https://dealledger.org/api/v1/listings?state=TX&amp;limit=5"</pre>
+
+<h2 id="keys">API keys &amp; limits</h2>
+<p>No sign-up is needed to try the API: <strong>50 calls a day</strong> per IP address with no key. A free key raises that to <strong>10,000 calls a day</strong>. The MCP server needs no key at all (<a href="#mcp">below</a>).</p>
+<form id="keyForm" style="background:var(--bg-alt);border:1px solid var(--border);padding:16px 20px;margin:0 0 16px;">
+  <label for="kEmail" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">Email (we send the key here)</label>
+  <input id="kEmail" type="email" required maxlength="254" autocomplete="email" style="width:100%;padding:8px 10px;border:1px solid var(--border);font:inherit;margin-bottom:10px;">
+  <label for="kUse" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">What will you use it for? <span style="font-weight:400;color:var(--text-muted);">(optional)</span></label>
+  <input id="kUse" type="text" maxlength="500" style="width:100%;padding:8px 10px;border:1px solid var(--border);font:inherit;margin-bottom:10px;">
+  <input id="kWebsite" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;">
+  <button type="submit" id="kBtn" style="font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:0.5px;padding:8px 16px;border:1px solid var(--text);background:var(--text);color:var(--bg);cursor:pointer;">Get a free key</button>
+  <p id="kOut" style="margin:12px 0 0;font-size:14px;" aria-live="polite"></p>
+</form>
+<p>The key is shown once and emailed to you; we store only a hash, so keep it somewhere safe. Up to 3 keys per email. Or request one from code: <code>POST /api/v1/keys</code> with JSON <code>{"email": "you@example.com", "use_case": "..."}</code>.</p>
+<p><strong>Sending the key.</strong> Any one of:</p>
+<ul>
+<li>Header <code>X-API-Key: dl_…</code> (preferred)</li>
+<li>Header <code>Authorization: Bearer dl_…</code></li>
+<li>Query parameter <code>?key=dl_…</code> (handy in a browser or spreadsheet; avoid in shared links)</li>
+</ul>
+<p><strong>Limits.</strong> Limits are a rolling 24 hours. Responses carry <code>X-RateLimit-Limit</code> and <code>X-RateLimit-Remaining</code>. Past the limit you get HTTP 429 with code <code>key_required</code> (no key) or <code>rate_limited</code> (key used up); an unknown or revoked key returns 401 <code>invalid_key</code>. Calls without a key may be served from a one-hour cache; calls with a key never are. Need more than 10,000 a day? <a href="mailto:info@dealledger.org?subject=DealLedger%20API%20limit">Email us</a>.</p>
 
 <h2>Endpoints</h2>
 <h3>GET /api/v1/listings</h3>
@@ -129,6 +152,12 @@ curl "https://dealledger.org/api/v1/listings?state=TX&amp;type=laundromat&amp;fo
 <h3>GET /api/v1/reference</h3>
 <p>Valid state codes and business types.</p>
 
+<h3>GET /api/v1</h3>
+<p>Machine-readable index of these endpoints and the rules for reading the data.</p>
+
+<h3>POST /api/v1/keys</h3>
+<p>Get a free API key by email. JSON body: <code>email</code> (required), <code>name</code>, <code>use_case</code>. See <a href="#keys">API keys &amp; limits</a>.</p>
+
 <h2>Responses</h2>
 <p>Search endpoints return the full match count and a paging cursor. Keep requesting with <code>offset=next_offset</code> until it is <code>null</code> to get every match — results are never silently cut off.</p>
 <pre>{
@@ -153,8 +182,21 @@ curl "https://dealledger.org/api/v1/listings?state=TX&amp;type=laundromat&amp;fo
 </ul>
 <p>Full detail on collection and evidence: <a href="/methodology.html">Methodology</a>.</p>
 
-<h2>For AI assistants (MCP)</h2>
-<p>Connect any MCP-capable assistant to <code>https://dealledger.org/api/mcp</code>. Tools: <code>search_listings</code>, <code>get_listing_history</code>, <code>search_price_changes</code>, <code>check_relisting</code>. They run the same queries as this API.</p>
+<h2 id="mcp">For AI assistants (MCP)</h2>
+<p>Connect Claude or any MCP-capable assistant to DealLedger and ask questions in plain English: &ldquo;laundromats in New Jersey under $500K,&rdquo; &ldquo;recent price cuts on Florida restaurants.&rdquo;</p>
+<pre>https://dealledger.org/api/mcp</pre>
+<div class="callout"><strong>No key needed</strong>The MCP server is open: no API key, no sign-up, and it doesn&rsquo;t count against the API&rsquo;s daily limit. Leave any authentication or OAuth fields blank.</div>
+<ul>
+<li><strong>Claude (web, desktop, mobile):</strong> add a custom connector and paste the URL above.</li>
+<li><strong>Claude Code:</strong> <code>claude mcp add --transport http dealledger https://dealledger.org/api/mcp</code></li>
+<li><strong>Other clients:</strong> it&rsquo;s a remote server over Streamable HTTP. Send JSON-RPC by <code>POST</code>; it&rsquo;s stateless, so no session ID is needed.</li>
+</ul>
+<table class="field-table"><tr><th>Tool</th><th>What it does</th></tr>
+<tr><td class="f">search_listings</td><td>Search listings by state, type, title words, price, cash flow and observed age. Up to 50 results per call; page with <code>offset</code>.</td></tr>
+<tr><td class="f">get_listing_history</td><td>Everything observed about one listing, by listing number or dealledger.org URL: price, observed age with evidence, price changes, status, broker page.</td></tr>
+<tr><td class="f">search_price_changes</td><td>Reviewed asking-price cuts and increases, with the date window of each change.</td></tr>
+<tr><td class="f">check_relisting</td><td>Whether a listing shows signs of an earlier listing, with confidence. Never confirmed proof.</td></tr></table>
+<p>The tools are read-only and run the same queries as this API. Need higher volume or bulk data? Use the REST API with a key, or the daily <a href="https://github.com/jeffsosville/dealledger/tree/main/data/public">CSV/JSON export</a>.</p>
 <p>Machine-readable spec: <a href="/openapi.json">/openapi.json</a>.</p>
 
 <h2>Built on DealLedger</h2>
@@ -176,5 +218,38 @@ curl "https://dealledger.org/api/v1/listings?state=TX&amp;type=laundromat&amp;fo
         </div>
     </div>
 </footer>
+<script>
+(function () {
+  var f = document.getElementById('keyForm'); if (!f) return;
+  var out = document.getElementById('kOut'), btn = document.getElementById('kBtn');
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    btn.disabled = true; out.textContent = 'Requesting…';
+    fetch('/api/v1/keys', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: document.getElementById('kEmail').value,
+        use_case: document.getElementById('kUse').value,
+        website: document.getElementById('kWebsite').value
+      })
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        out.textContent = '';
+        if (x.ok && x.d.key) {
+          out.appendChild(document.createTextNode('Your key (shown once, also emailed): '));
+          var c = document.createElement('code'); c.textContent = x.d.key;
+          c.style.cssText = 'display:block;word-break:break-all;background:var(--bg);border:1px solid var(--border);padding:8px 10px;margin-top:6px;';
+          out.appendChild(c); f.reset();
+        } else if (x.ok) {
+          out.textContent = 'Check your email for your key.';
+        } else {
+          out.textContent = (x.d && x.d.error && x.d.error.message) || 'Something went wrong. Try again.';
+        }
+      })
+      .catch(function () { out.textContent = 'Something went wrong. Try again, or email info@dealledger.org.'; })
+      .then(function () { btn.disabled = false; });
+  });
+})();
+</script>
 </body>
 </html>
