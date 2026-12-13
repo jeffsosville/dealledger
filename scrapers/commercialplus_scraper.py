@@ -111,10 +111,8 @@ def parse_detail(html: str) -> Dict:
         m = re.search(pat, body)
         if m and _num(m.group(1)):
             return {"price": _num(m.group(1)), "price_label": "Asking Price", "price_not_disclosed": False}
-    # 2. unlabeled price line beside the NDA link
-    m = re.search(rf"({_MONEY})\s*\|\s*Click Here to Submit a Non-Disclosure", body)
-    if m and _num(m.group(1)):
-        return {"price": _num(m.group(1)), "price_label": "unlabeled price line beside NDA link", "price_not_disclosed": False}
+    # 2. An unlabelled "$X | Click Here to Submit a Non-Disclosure" line is NOT read as the asking
+    #    price (Jeff 2026-12-11: broker's stated asking price only). Dairy Queen Brownsville: price null.
     # 3. explicitly withheld
     if re.search(r"PRICE UPON REQUEST|Pricing\s*:\s*Available Upon Request|Price\s*:\s*Upon Request", body, re.I):
         return {"price": None, "price_label": "Price Upon Request", "price_not_disclosed": True}

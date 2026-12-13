@@ -2800,8 +2800,13 @@ CARD_LAYOUT_DOMAINS = {
         "title": "h3.bt_bb_headline_tag",
         "no_link": True,
         "location": ".bt_bb_headline_subheadline",
-        "skip_title": (r"\bamazon\b", r"e-?commerce", r"video messaging platform"),
+        # Jeff 2026-12-11: also out = the "Medical Healthcare ... Investor/Buyer" card (a buyer ad) and the
+        # "Equity/Managing Partner" construction card (an investment solicitation): 39 kept.
+        "skip_title": (r"\bamazon\b", r"e-?commerce", r"video messaging platform",
+                       r"investor\s*/\s*buyer", r"equity\s*/\s*managing\s+partner"),
         "count_from_cards": True,
+        # Jeff 2026-12-11: revenue left null until the SDE-read-as-revenue bug is fixed (pharmacy: SDE 300,000 as revenue).
+        "no_revenue": True,
     },
     "rjcforbusiness.com": {
         "card": "div.card.card-hover",
@@ -2877,6 +2882,15 @@ CARD_LAYOUT_DOMAINS = {
         "fields": {"asking_price": "span.rem-price-amount"},
         "skip": ("div.property-type", r"property-only"),
     },
+}
+
+
+# Out-of-scope listing titles per domain, for domains crawled by the generic path
+# (no CARD_LAYOUT_DOMAINS entry). Digital/ecommerce is out of scope (Nov 8).
+TITLE_SKIP_DOMAINS = {
+    # Jeff 2026-12-11: drop e-commerce listings ("E-Commerce Business", "E-Commerce Custom
+    # Embroidered & Printed Apparel"); 29 for-sale cards -> 27 in scope.
+    "indianabusinessadvisors.com": (r"\be-?commerce\b",),
 }
 
 
@@ -4488,6 +4502,12 @@ class ListingExtractor:
             if re.search(_rx, title or "", re.I):
                 return None
 
+        # TITLE_SKIP_DOMAINS: out-of-scope titles on a domain without a card layout
+        # (indianabusinessadvisors e-commerce cards, Jeff 2026-12-11).
+        for _rx in TITLE_SKIP_DOMAINS.get((domain or "").lower().removeprefix("www."), ()):
+            if re.search(_rx, title or "", re.I):
+                return None
+
         # Junk gate — nav fragment, price fragment, status badge, CTA, legal
         # page, CRE/land: never emit these as a listing.
         if is_junk_listing(title, detail_url or base_url):
@@ -4563,6 +4583,10 @@ class ListingExtractor:
                 price_text_words = _pt
         asking_price, cash_flow, revenue = _sane_financials(
             asking_price, cash_flow, revenue)
+        # CARD_LAYOUT_DOMAINS "no_revenue": the card's revenue figure is unreliable (midwaybb:
+        # SDE printed where revenue goes); store none rather than a wrong one.
+        if (card_layout(domain) or {}).get("no_revenue"):
+            revenue = None
         # CARD_LAYOUT_DOMAINS "no_location": the card prints no location field (the
         # name carries it); parsing prose read "in a densely..." as state IN and put
         # the state into the card's id/URL slug (principle 4).

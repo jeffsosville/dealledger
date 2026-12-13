@@ -146,8 +146,15 @@ def parse_detail(html: str) -> Dict:
         if nxt:
             status = _clean(nxt)
             break
+    # Agent (Jeff 2026-12-11: agent -> contact_name): the first name after "Contact Listing Representative".
+    contact = None
+    for node in soup.find_all(string=re.compile(r"^\s*Contact Listing Representative\s*$")):
+        nxt = node.find_next(string=re.compile(r"\S"))
+        if nxt and 2 < len(_clean(nxt)) <= 80 and not re.search(r"\d|@", nxt):
+            contact = _clean(nxt)
+        break
     h1 = soup.find("h1")
-    return {"price_text": price_text,
+    return {"contact_name": contact, "price_text": price_text,
             "price": parse_money(price_text or "").get("point"),
             "status_text": status, "description": desc,
             "heading": _clean(h1.get_text()) if h1 else None}
@@ -214,6 +221,7 @@ def to_row(card: Dict, det: Optional[Dict], account: str = "choicetransitions") 
         "revenue_high": money.get("high"),
         "financials_text": " · ".join(parts),
         "broker_status_text": _clean(status_text) if status_text else None,
+        "contact_name": det.get("contact_name"),
     })
     return row
 

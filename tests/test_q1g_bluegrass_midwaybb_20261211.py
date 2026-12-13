@@ -33,16 +33,19 @@ def test_bluegrass_status_from_badge():
 
 def test_midwaybb_no_link_identity_and_scope():
     cards = _cards("midwaybb.com", "midwaybb_listings_20261211.html")
-    assert len(cards) == 41                       # 46 blocks minus Amazon x3, e-commerce, software platform
-    assert len({c["id"] for c in cards}) == 41
+    # 46 blocks minus Amazon x3, e-commerce, software platform, the Investor/Buyer ad and the
+    # Equity/Managing Partner solicitation (Jeff 2026-12-11)
+    assert len(cards) == 39
+    assert len({c["id"] for c in cards}) == 39
     v6.assign_synthetic_urls(cards, "https://midwaybb.com/listings")
-    assert len({c["url"] for c in cards}) == 41
+    assert len({c["url"] for c in cards}) == 39
     assert all("#dl-" in c["url"] for c in cards)
     titles = " | ".join(c["title"] for c in cards)
-    for gone in ("Amazon", "Ecommerce", "Video Messaging"):
+    for gone in ("Amazon", "Ecommerce", "Video Messaging", "Investor/Buyer", "Equity/Managing Partner"):
         assert gone not in titles
     pharm = next(c for c in cards if c["title"].startswith("Established Independent Pharmacy"))
     assert pharm["asking_price"] == 800000
+    assert all(c.get("revenue") is None for c in cards)   # Jeff 2026-12-11: SDE-as-revenue bug, revenue null
 
 
 def test_labelled_price_forms():

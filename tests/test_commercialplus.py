@@ -30,7 +30,9 @@ def test_qualify_by_code_and_title():
 def test_price_shapes():
     assert c.parse_detail(rd("commercialplus_detail_tempe.html"))["price"] == 2200000.0
     d = c.parse_detail(rd("commercialplus_detail_dq.html"))
-    assert d["price"] == 1250000.0 and "unlabeled" in d["price_label"]      # not the $1.34M income / $188K EBITDA
+    # Jeff 2026-12-11: stated asking price only; the unlabelled "$1,250,000 | Click Here to Submit a
+    # Non-Disclosure" line is not one. Never the $1.34M income / $188K EBITDA either.
+    assert d["price"] is None and d["price_not_disclosed"] is False
     for n in ("hamptons", "layton"):
         d = c.parse_detail(rd(f"commercialplus_detail_{n}.html"))
         assert d["price"] is None and d["price_not_disclosed"] is True      # $2.43M site sales is not a price
