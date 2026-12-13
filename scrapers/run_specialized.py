@@ -51,6 +51,7 @@ from buygasstations_scraper import BuyGasStationsScraper
 from broker_vertical import broker_default_vertical
 from financial_basis import financial_fields, policy_fields
 from dental_hsdpt_scraper import DentalHsdptScraper
+from commercialplus_scraper import CommercialPlusScraper
 from dental_ddsmatch_scraper import DentalDdsmatchScraper
 from medicalpracticesusa_scraper import MedicalPracticesUsaScraper
 from naz_business_scraper import NazBusinessScraper
@@ -492,6 +493,16 @@ BROKERS["routesforsale"]["displayed"] = lambda: RoutesForSaleScraper.last_displa
 # these sites: collections go to revenue (+ revenue_label), never to price;
 # price_not_disclosed is written only once broker_sources.price_policy is
 # 'not_published' (financial_basis.py). Sold cards only update rows we hold.
+# commercialplus.com (Q1 2026-12-11): cw/b cards qualify, cr and NNN investment property do not;
+# asking price from each detail page; count = qualifying for-sale + Under Contract cards.
+BROKERS["commercialplus"] = {
+    "domain": "commercialplus.com",
+    "account": "commercialplus",
+    "display_name": "Commercial Plus",
+    "fn": lambda: CommercialPlusScraper().scrape("commercialplus"),
+    "displayed": lambda: CommercialPlusScraper.last_displayed,
+    "sold_updates_only": True,
+}
 BROKERS["hsdpt"] = {
     "domain": "dentalpracticetransitions.henryschein.com",
     "account": "hsdpt",

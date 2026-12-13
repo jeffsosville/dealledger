@@ -2399,6 +2399,7 @@ def canonical_url(url):
 # larger Gross Sales/Revenue figure, or print no price at all (acctsales.com:
 # "Gross Revenue: $300,000" only). The largest-$ rule stored revenue as price.
 LABELLED_PRICE_DOMAINS = {"calhouncompanies.com", "jennessey.com",
+                          "midwaybb.com",   # Q1-A 2026-12-11: "Asking Price: $800,000" beside "Sales: $3.2M"
                           "acctsales.com", "armennazarian.com",
                           "bluegrassbusinessadvisors.com", "business-team.com",
                           "businessforsaleinrichmondva.com", "capitalbbw.com",
@@ -2435,10 +2436,11 @@ PURCHASE_PRICE_DOMAINS = {"ctc-associates.com"}
 _PARTIAL_STAKE_RE = re.compile(
     r"^\s*\(?\s*(?:\d+\s*/\s*\d+|\d+(?:\.\d+)?\s*%)\s+(?:partnership|interest|stake|ownership)", re.I)
 _LABELLED_PRICE_RE = re.compile(
-    r"(?<![a-z])(?:asking\s+price|list\s+price|price)\s*:?\s*\$\s*"
-    r"(\d[\d,]*(?:\.\d+)?)(?:\s?(million|mm|m|k)(?![A-Za-z0-9]))?",
+    r"(?<![a-z])(?:asking\s+price(?:\s+for\s+(?:the\s+)?business(?:\s+and\s+real\s+estate)?)?"
+    r"|list\s+price|price)\s*:?\s*\$\s*"
+    r"(\d[\d,]*(?:\.\d+)?)(?:\s?(million|mil|mm|m|k)(?![A-Za-z0-9]))?",
     re.I)
-_PRICE_SUFFIX = {"k": 1_000, "m": 1_000_000, "mm": 1_000_000, "million": 1_000_000}
+_PRICE_SUFFIX = {"k": 1_000, "m": 1_000_000, "mm": 1_000_000, "mil": 1_000_000, "million": 1_000_000}
 # Well-formed digits: plain, or 1-3 digits then ,ddd groups. "$5,500,00" is a
 # typo (Archstone card): reject, do not guess a value.
 _WELL_FORMED_NUM = re.compile(r"^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$")
@@ -2773,6 +2775,32 @@ CARD_LAYOUT_DOMAINS = {
         "title": "td:nth-child(2)",
         "no_link": True,
         "status": "td:nth-child(4)",
+        "count_from_cards": True,
+    },
+    # bluegrassbusinessadvisors.com (Q1-A, 2026-12-11): Elementor loop grid of every deal ever
+    # engaged, For Sale and Sold together (tabs "For Sale / Sold / All"). Each deal is printed
+    # twice (two loop grids, 94 loop items = 47 deals) and carries its status as the first term
+    # ("For Sale" / "Sold", also the business-category-* class). The generic path stored all 47
+    # as active and the count reader counted the 94 price labels (+2): broker count 96. The
+    # broker's own for-sale count is the "For Sale" cards: 5 (42 Sold = broker-marked sold).
+    "bluegrassbusinessadvisors.com": {
+        "card": "[data-elementor-type=\"loop-item\"]",
+        "status": ".elementor-post-info__terms-list",
+        "count_from_cards": True,
+    },
+    # midwaybb.com (Q1-A, 2026-12-11): Beaver Builder page, one div.bt_bb_port per listing
+    # (h3 headline + sub-headline location + "Asking Price: ..." text), 46 on 2026-12-11, no
+    # status labels, no detail links. The only link in a card's text is the "buyer-form" CTA, which
+    # every card shared, so 46 cards collapsed to ONE listing (id keyed on that URL). no_link ->
+    # identity from title + location. The 4 empty div.bt_bb_port wrappers (no h3) are skipped by
+    # the card selector. Digital/ecommerce (Amazon FBA/private label, e-commerce, a software
+    # platform) is out of scope (Nov 8): 5 cards skipped, 41 kept.
+    "midwaybb.com": {
+        "card": "div.bt_bb_port:has(h3)",
+        "title": "h3.bt_bb_headline_tag",
+        "no_link": True,
+        "location": ".bt_bb_headline_subheadline",
+        "skip_title": (r"\bamazon\b", r"e-?commerce", r"video messaging platform"),
         "count_from_cards": True,
     },
     "rjcforbusiness.com": {
@@ -3258,6 +3286,7 @@ SPECIALIZED_DOMAINS = {
     "dentalpracticetransitions.henryschein.com",  # DentalHsdptScraper
     "ddsmatch.com",                  # DentalDdsmatchScraper (subdomains too: endswith match)
     "adstransitions.com",            # DentalADSScraper
+    "commercialplus.com",            # CommercialPlusScraper (Q1 2026-12-11; run_specialized key commercialplus)
     "choicetransitions.com",         # DentalChoiceScraper (Q1-A2; run_specialized key choicetransitions)
     # Q1-A4 2026-12-11: one page, 3 for-sale cards above a bare "SOLD LISTINGS" divider
     "medicalpracticesusa.com",       # MedicalPracticesUsaScraper (run_specialized key medicalpracticesusa)
