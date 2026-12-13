@@ -2482,6 +2482,11 @@ def canonical_url(url):
 # larger Gross Sales/Revenue figure, or print no price at all (acctsales.com:
 # "Gross Revenue: $300,000" only). The largest-$ rule stored revenue as price.
 LABELLED_PRICE_DOMAINS = {"calhouncompanies.com", "jennessey.com",
+                          # 2026-12-12 (j8d): dental/vet practice brokers whose pages print
+                          # collections / "Annual Gross" and never an asking price; the
+                          # largest-$ rule stored collections (or a "$850k" in the title) as price
+                          "commonwealthtransitions.com", "practicesalesadvisors.com",
+                          "greenlandadvisors.com",  # card: "Asking Price: 3,500,000" (no $) beside a larger revenue
                           # 2026-12-12 (j2b): detail prints "Key Money: $375,000 | Rent:
                           # $5,200/Month"; the largest-$ rule read the rent as the price
                           "restaurantbrokersnyc.com",
@@ -2585,6 +2590,37 @@ def labelled_asking_price(text, skip_qualified=False, allow_purchase=False):
 # Sold Routes - and its pager (?listpage=N&instance=3) pages the SOLD list only.
 # "status" is read from the record's own status field (SOLD -> sold).
 CARD_LAYOUT_DOMAINS = {
+    # legacy-eta.com (2026-12-12, j8d): HubSpot grid, one <article class="listing-card">
+    # per deal (6 Active on 2026-12-12; sold deals live on a separate page): h5 title,
+    # a status pill, labelled <span>Asking Price</span><strong>$ 5,600,000</strong> beside
+    # Revenue / EBITDA. The only link is "INQUIRE NOW" (a contact form), so identity
+    # is name + location (no_link). Detection read Revenue as the price ($11.2M for a
+    # $5.6M ask) and gave every row the index URL.
+    "legacy-eta.com": {
+        "card": "article.listing-card",
+        "title": "h5",
+        "no_link": True,
+        "fields": {"asking_price": ".listing-meta-item:has(span:-soup-contains('Asking Price')) strong",
+                   "revenue": ".listing-meta-item:has(span:-soup-contains('Revenue')) strong",
+                   "cash_flow": ".listing-meta-item:has(span:-soup-contains('EBITDA')) strong"},
+        "location": ".listing-meta-item:has(span:-soup-contains('Location')) strong",
+        "status": ".listing-status-pill",
+        "count_from_cards": True,
+    },
+    # smithallengroup.com (2026-12-12, j8d): Tailwind cards, one <a href="/listings/<slug>/">
+    # per deal: h2 title, a blurb that quotes annual sales / SDE, then
+    # <p class="font-semibold">$ASKING</p> and an Available / Coming Soon badge.
+    # Detection read the blurb's $ sales figure as the price on every card
+    # ($800,000 for the $320,000 pizza shop) and kept the Coming Soon card.
+    # "For Lease" cards (space leases) are out; the broker's Available count = 6.
+    "smithallengroup.com": {
+        "card": "a[href^='/listings/']:has(h2)",
+        "title": "h2",
+        "fields": {"asking_price": "div.mt-6 p.font-semibold"},
+        "status": "div.mt-6 span",
+        "skip_title": [r"for lease"],
+        "count_from_cards": True,
+    },
     # mscommercialgroup.com (2026-12-12, J11b): Duda table widgets, one
     # div.grid-component--table per record ("Listing # GS261 | Asking Price: $2.2 Million
     # + INV Location: Ardmore, OK | Inside Sale ... | Comments ..."), 15 on /listings/.
