@@ -3258,8 +3258,13 @@ SPECIALIZED_DOMAINS = {
     "dentalpracticetransitions.henryschein.com",  # DentalHsdptScraper
     "ddsmatch.com",                  # DentalDdsmatchScraper (subdomains too: endswith match)
     "adstransitions.com",            # DentalADSScraper
+    "choicetransitions.com",         # DentalChoiceScraper (Q1-A2; run_specialized key choicetransitions)
     # Q1-A4 2026-12-11: one page, 3 for-sale cards above a bare "SOLD LISTINGS" divider
     "medicalpracticesusa.com",       # MedicalPracticesUsaScraper (run_specialized key medicalpracticesusa)
+    # Q1-A round 2 2026-12-11: 81 server-rendered GoDaddy cards, ref-keyed; V6 generic kept 56
+    "naz-business.com",              # NazBusinessScraper (run_specialized key naz-business)
+    "svnmarinas.com",                # SvnMarinasScraper (Buildout inventory.json; run_specialized key svnmarinas)
+    "thefirmadv.com",                # TheFirmAdvScraper (run_specialized key thefirmadv): showAll POST, 61 cards
 }
 
 

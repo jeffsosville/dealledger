@@ -1,0 +1,1634 @@
+
+<section class="listings container" id="listing-list-container">
+    <div class="listing-filters">
+        <div class="col-sm-4 col-sm-push-8 col-md-3 col-md-push-9">
+        </div>
+        <div class="col-sm-8 col-sm-pull-4 col-md-9 col-md-pull-3" style="padding-left: 0; margin-bottom: 16px;">
+            <span class="filter-title btn btn-link">View All &amp; Sort By:</span>
+            <div class="btn-group" data-toggle="buttons">
+                <label class="btn btn-link" for="filter-option1">
+                    <input type="radio" name="options" id="filter-option1" autocomplete="off" value="recent" data-sort="desc"> Most Recent
+                </label>
+                
+                <label class="btn btn-link" for="filter-option3">
+                    <input type="radio" name="options" id="filter-option3" autocomplete="off" value="alpha" data-sort="asc"> Alphabetical
+                </label>
+                <label class="btn btn-link" for="filter-option4">
+                    <input type="radio" name="options" id="filter-option4" autocomplete="off" value="cashflow" data-sort="desc"> Highest Cash Flow
+                </label>
+                <label class="btn btn-link" for="filter-option5">
+                    <input type="radio" name="options" id="filter-option5" autocomplete="off" value="price" data-sort="asc"> Lowest Price
+                </label>
+                <label class="btn btn-link" for="filter-option6">
+                    <input type="radio" name="options" id="filter-option6" autocomplete="off" value="industry" data-sort="asc"> Industry
+                </label>
+            </div>
+            <div class="pull-right">
+                <em class="please-wait" style="display:none;"><i class='fa fa-spinner fa-pulse'></i> Please Wait...</em>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-sm-4 col-sm-push-8 col-md-3 col-md-push-9">
+            <section class="filters" id="refine-search-form">
+                <div class="refine-search">
+    <div class="header">
+        <h3 class="headCopy">Refine<br />Your Search</h3>
+        
+    </div>
+    <div class="refineBody">
+        <div class="form-group">
+            <label for="CashFlow">Cash Flow</label>
+            <select name="CashFlow" id="CashFlow" class="refineSelect">
+                <option value="">Choose One</option>
+                <option data-low="1" data-high="50000" value="Under50">50K or Less</option>
+                <option data-low="1" data-high="150000" value="Under150">150K or Less</option>
+                <option data-low="1" data-high="250000" value="Under250">250K or Less</option>
+                <option data-low="1" data-high="500000" value="Under500">500K or Less</option>
+                <option data-low="1" data-high="999999" value="Under999">999K or Less</option>
+                <option data-low="1000000" data-high="0" value="Over500">1M+</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="DownPayment">Down Payment</label>
+            <select name="DownPayment" id="DownPayment" class="refineSelect">
+                <option value="">Choose One</option>
+                <option data-low="1" data-high="25000" value="UpTo25">Up to 25K</option>
+                <option data-low="1" data-high="50000" value="UpTo50">Up to 50K</option>
+                <option data-low="1" data-high="100000" value="UpTo100">Up to 100K</option>
+                <option data-low="1" data-high="150000" value="UpTo150">Up to 150K</option>
+                <option data-low="1" data-high="250000" value="UpTo250">Up to 250K</option>
+                <option data-low="1" data-high="499999" value="UpTo250">Up to 500K</option>
+                <option data-low="500000" data-high="0" value="Over250">500K+</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="Price">Price</label>
+            <select name="Price" id="Price" class="refineSelect">
+                <option value="">Choose One</option>
+                <option data-low="1" data-high="50000" value="UpTo50">Up to 50K</option>
+                <option data-low="1" data-high="100000" value="UpTo100">Up to 100K</option>
+                <option data-low="1" data-high="250000" value="UpTo250">Up to 250K</option>
+                <option data-low="1" data-high="500000" value="UpTo500">Up to 500K</option>
+                <option data-low="1" data-high="999999" value="UpTo999">Up to 999K</option>
+                <option data-low="1000000" data-high="0" value="Over1000">1M+</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="Industry">Industry</label>
+            <select id="Industry" multiple="multiple"></select>
+        </div>
+        <div class="form-group">
+            <label for="ZipCode">Zip Code</label>
+            <input type="text" name="ZipCode" id="ZipCode" placeholder="ZIP CODE" maxlength="7" />
+        </div>
+
+        <div class="input-list">
+            <div class="form-group list-heading">
+                <label>WITHIN:</label>
+            </div>
+
+            <div class="radio">
+                <label>
+                    <input type="radio" name="zipDistance" value="20" /> 20 Miles
+                </label>
+            </div>
+            <div class="radio">
+                <label>
+                    <input type="radio" name="zipDistance" value="50" /> 50 Miles
+                </label>
+            </div>
+            <div class="radio">
+                <label>
+                    <input type="radio" name="zipDistance" value="90" /> 90 Miles
+                </label>
+            </div>
+            <div class="radio">
+                <label>
+                    <input type="radio" name="zipDistance" value="180" /> 180 Miles
+                </label>
+            </div>
+            <div class="radio">
+                <label>
+                    <input type="radio" name="zipDistance" value="400" /> 400 Miles
+                </label>
+            </div>
+            <div class="radio">
+                <label>
+                    <input type="radio" name="zipDistance" value="" /> Any
+                </label>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="Multiplier">
+                Multiplier
+                
+            </label>
+            <select name="Multiplier" id="Multiplier" class="refineSelect">
+                <option value="">Choose One</option>
+                <option data-low="0" data-high="1" value="0to1">0X - 1X</option>
+                <option data-low="1" data-high="2" value="1to2">1X - 2X</option>
+                <option data-low="2" data-high="3" value="2to3">2X to 3X</option>
+                <option data-low="3" data-high="4" value="3to4">3X - 4X</option>
+                <option data-low="4" data-high="5" value="4to5">4X - 5X</option>
+                <option data-low="5" data-high="0" value="over5">5X+</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <button type="button" id="FilterButton" class="btn btn-primary btn-block">Filter</button>
+        </div>
+        <p id="total-results" class="total-results">&nbsp;</p>
+    </div>
+</div>
+
+
+            </section>
+        </div>
+
+        <div class="col-sm-8 col-sm-pull-4 col-md-9 col-md-pull-3">
+
+
+            <section class="results" id="listing-list-results">
+                    <ul class="filtered-listings top-level-listings">
+
+<li data-listingid="27681" data-price="23600000.00" data-cashflow="3536594.00" data-alpha="Mechanical Contractor Servicing the DC Metro" data-recent="202611300337" data-industry="Contracting/Building/Improvements">
+    <div class="photo glaze">
+        <a href='/Listing/Mechanical-Contractor-Servicing-the-DC-Metro-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34743?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Mechanical Contractor Servicing the DC Metro">
+        <a href='/Listing/Mechanical-Contractor-Servicing-the-DC-Metro-For-Sale'>
+            Mechanical Contractor Servicing the DC Metro
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">Presenting an established commercial contractor with a focus on mechanical and plumbing serving Maryland, Virginia, and the District of Columbia. Operating over 25 years, the Company specializes in mid- to large-scale commercial, institutional, and government facilities &ndash; there are no special designations being used to secure work. Its project experience includes schools, universities, fire stations, courthouses, and military facilities. The service capabilities span commercial plumbing, HVAC, boilers, chillers, cooling towers, refrigeration, split systems, and VRF systems. This business typically operates as a subcontractor to general contractors, delivering core installation work while coordinating specialty trades such as controls, sheet metal, and insulation within its assigned scope. The business utilizes 7,100 square feet of office and shop space with 2 yards for material and equipment storage. The included assets have a listed asset amount of $1.5 million in office furniture and technology, vehicles and trailers, tools and construction equipment, including excavators, skid steers, forklifts, scissor lifts, and rollers. Additionally, there is $39M in backlog and just under $3.5M in working capital. The business is supported by approximately 125 personnel, with field staffing adjusted to project demand. A Vice President, project managers, estimating personnel, field supervisors, and office staff handle day-to-day execution. The seller is in a visionary capacity and is focused on financial oversight. The decision to sell comes from the desire for a succession plan as the seller enters this new chapter. They have offered to stay with the business for 1 to 2 years and carry 15-20% of the purchase price as a show of faith in the continued success of the business post close. Priced at $23,600,000, this business is primed and ready for a new owner to come in and continue with a legacy that has been built over the past 25 years! For a buyer seeking a presence in the greater D.C. construction market, potential avenues to evaluate include additional government and military-facility work, design-build projects, and selective data center opportunities. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$23,600,000</strong></span>
+            <span>CASH FLOW <strong>$3,536,594</strong></span>
+    </p>
+</li>
+<li data-listingid="15844" data-price="1100000.00" data-cashflow="189829.00" data-alpha="Accounting and Advisory Firm with 350+  Reoccurring Clients" data-recent="202611270239" data-industry="Professional: Financial/Office Services">
+    <div class="photo glaze">
+        <a href='/Listing/Accounting-and-Advisory-Firm-with-350-Reoccurring-Clients-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34737?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Accounting and Advisory Firm with 350+  Reoccurring Clients">
+        <a href='/Listing/Accounting-and-Advisory-Firm-with-350-Reoccurring-Clients-For-Sale'>
+            Accounting and Advisory Firm with 350+  Reoccurring Clients
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">With more than 30 years in business, this established accounting firm serves approximately 350 active clients, including small businesses, nonprofits, governmental entities, homeowners associations, and individuals. The firm provides accounting, bookkeeping, payroll &amp; tax preparation. Located in Southwest Washington, they provide service to local and regional clients with some clients outside of the area. Operating from approximately 1,200 square feet of leased office space, the facility is used as a central hub for daily operations. A six-person team supports service delivery, with employees managing nearly all client relationships, with the seller providing remote CPA oversight. The seller is planning for retirement and has offered to stay with the business for 1 2 years post close as to transition the new owner into their role. Additionally, the seller has offered to carry 10% of the purchase price as a show of good faith in the continued success of the business post close. Buyer does not need to be a CPA to own this business. Priced at $1,100,000 this business is primed and ready for a new owner to step in and continue with a legacy that has been built over the past 3 decades! Growth opportunities include expanding recurring accounting engagements, selectively adding clients, improving workflow automation, and developing staff advisory capabilities. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,100,000</strong></span>
+            <span>CASH FLOW <strong>$189,829</strong></span>
+    </p>
+</li>
+<li data-listingid="5820" data-price="1950000.00" data-cashflow="429787.00" data-alpha="Pet Wellness &amp; Grooming Brand E-Commerce" data-recent="202611270235" data-industry="Vets/Pet Care/Animal Product">
+    <div class="photo glaze">
+        <a href='/Listing/Pet-Wellness-Grooming-Brand-E-Commerce-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34735?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Pet Wellness &amp; Grooming Brand E-Commerce">
+        <a href='/Listing/Pet-Wellness-Grooming-Brand-E-Commerce-For-Sale'>
+            Pet Wellness &amp; Grooming Brand E-Commerce
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">The Company serves customers nationwide and has historically received orders from more than 100 countries. The portfolio includes CBD oils and treats, non-CBD wellness supplements, topical and paw-care products, grooming consumables, and deshedding tools with branded pet wellness and grooming products. Operations encompass product development, wholesale distribution and fulfillment, and direct-to-consumer e-commerce. Production is 100% outsourced to manufacturing partners. The customer base is primarily independent pet retailers, wholesale accounts, and individual pet owners. The Company operates from ~2,100 square feet of leased office and air-conditioned warehouse, supporting administration. Ownership is seeking a buyer or strategic partner with the resources, distribution capabilities, and industry relationships to support the next stage of growth. The seller offered to stay onboard for 1-2 years and carry 15% of the purchase price as a show of faith in the continued success of the business post close. Priced at $1,950,000, this business is primed and ready for a new owner to step in and continue with a legacy that has been built over the past decade. Growth opportunities include expanding wholesale and retail distribution, developing eligible non-CBD marketplace sales, broadening creator and affiliate partnerships, pursuing pet-focused podcast marketing, and strengthening subscriptions and cross-selling. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,950,000</strong></span>
+            <span>CASH FLOW <strong>$429,787</strong></span>
+    </p>
+</li>
+<li data-listingid="13118" data-price="2195000.00" data-cashflow="501872.00" data-alpha="Compounding Pharmacy with Statewide Reach" data-recent="202611270231" data-industry="Health/Dental/Professional Medical Services">
+    <div class="photo glaze">
+        <a href='/Listing/Compounding-Pharmacy-with-Statewide-Reach-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34732?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Compounding Pharmacy with Statewide Reach">
+        <a href='/Listing/Compounding-Pharmacy-with-Statewide-Reach-For-Sale'>
+            Compounding Pharmacy with Statewide Reach
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">Established over 20 years, this specialized compounding pharmacy has served primarily Southeast Nebraska with shipping available throughout the state. The business provides personalized, compounded medications for hormone replacement, veterinary, dermatology, pain management, and thyroid therapies. Patient consultations and supplement sales complement its prescription services, creating a comprehensive, individualized approach to patient care. The pharmacy serves individual patients and pet owners through a relationship-driven model supported by approximately 20 25 core prescribing providers. The prescription mix is typically 50&ndash;55% hormone replacement therapy, 15&ndash;20% veterinary, and 8% dermatology, with the remainder in pain management and thyroid therapies. Its emphasis on accessible pharmacist support, customized formulations, and provider collaboration distinguishes the business from conventional retail pharmacies. Operations are supported by 22 staff members, including four pharmacists, plus technicians and support staff. The business operates from a 4,500-square-foot facility encompassing laboratory, retail, consultation, and office space. The assets included in the purchase are $20,000 in vehicles, $413,000 in equipment, and over $150,000 in inventory. The owner is involved in business management, HR, facility coordination, and pharmacist coverage if needed. The sale is driven by succession planning, with a focus on preserving patient care and positioning the business for its next chapter. The seller has offered a transition period of 6 months to 1 year with flexibility based on the buyer&rsquo;s experience and transition needs. Additionally, the seller has offered to carry 10% of the purchase price as a show of good faith in the continued success of the business post close. The buyer does not need to be a pharmacist to own! Priced at $2,195,000, a new owner can build on the pharmacy&rsquo;s established capabilities by expanding dermatology and veterinary referrals and strengthening educational marketing. This acquisition offers an opportunity to acquire an established specialty pharmacy with an experienced team, local provider relationships, and multiple avenues for continued development.</div>
+
+    <p class="price">
+        <span>PRICE <strong>$2,195,000</strong></span>
+            <span>CASH FLOW <strong>$501,872</strong></span>
+    </p>
+</li>
+<li data-listingid="29757" data-price="1525000.00" data-cashflow="385771.00" data-alpha="MEP Engineering Firm for Commercial Clients " data-recent="202610270304" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/MEP-Engineering-Firm-for-Commercial-Clients-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34719?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="MEP Engineering Firm for Commercial Clients ">
+        <a href='/Listing/MEP-Engineering-Firm-for-Commercial-Clients-For-Sale'>
+            MEP Engineering Firm for Commercial Clients 
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">This MEP firm has served a 95% repeat client base consisting of architecture firms and general contractors for over 20 years! The business is supported by a full team including 3 engineers and 9 designers/drafters. Daily operations are supported by a ~5,500-square-foot office with individual engineering offices, dedicated design and drafting space, and conference rooms. Its model separates engineering design and technical oversight from drawing production, allowing each group to focus on its area of responsibility. Its services span HVAC, lighting, power, and fire-alarm systems for commercial and public-sector buildings. The business has over 45 projects in their WIP with a contract value over $1.3Million, over $600,000 in Pipeline, and over $200,000 in A/R. Their core service area is around Lubbock with clients throughout the Texas Panhandle, and additional projects throughout the state of Texas. Projects have included commercial facilities, schools, college campuses, and government buildings. The seller is planning for retirement and has offered to stay for 2-3 years. The Seller contributes in proposals, project oversight, mechanical review, office administration, and select engineering assignments. Additionally, the seller has offered to carry 15% of the purchase price as a show of good faith in the continued success of the business post-close! Offered at $1,525,000, this established consulting engineering firm brings more than two decades of operating history, long-standing client relationships, and a founder willing to support the transition while continuing in an engineering role. Potential avenues for growth include more structured marketing, selective pursuit of public-sector projects, and exploration of data-center-related work. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,525,000</strong></span>
+            <span>CASH FLOW <strong>$385,771</strong></span>
+    </p>
+</li>
+<li data-listingid="14990" data-price="1850000.00" data-cashflow="577424.00" data-alpha="Electrical Services: 70% Commercial" data-recent="202609221206" data-industry="Maintenance/Service/Trades">
+    <div class="photo glaze">
+        <a href='/Listing/Electrical-Services-70-Commercial-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34703?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Electrical Services: 70% Commercial">
+        <a href='/Listing/Electrical-Services-70-Commercial-For-Sale'>
+            Electrical Services: 70% Commercial
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">For more than 35 years, this electrical contractor has served commercial and residential customers across the Pacific Northwest, with commercial work making up about 70% of its business. Its services include design-build work, lighting projects, backup systems, transfer panels, conduit installation, and limited data wiring. Projects range from quick service calls to complex commercial engagements. The Company's reputation for quality workmanship, fair dealing, and reliable service drives substantial repeat and referral business, with minimal reliance on paid advertising. It operates from a ~3,600-square-foot office and warehouse facility, which supports administration, material storage, deliveries, and project staging. A team of 8 covers estimating, administrative, scheduling, and field work, including a licensed Journeyman Electrician and an apprentice. The owner oversees estimates for larger commercial and design build projects, while the team handles much of the day-to-day activity. After more than three decades in the industry, the owner is selling in order to retire and is prepared to support a structured transition of up to two years. Additionally, the seller has also offered to carry 20% of the purchase price, as a show of good faith in the business's continued success. Priced at $1,850,000, this opportunity may be attractive to an established contractor seeking geographic expansion, an experienced industry professional pursuing business ownership, or an investment group supported by qualified operating management. Growth opportunities include expanding generator services, reintroducing solar work, entering coastal and surrounding markets, increasing digital marketing, and developing recurring commercial service agreements. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,850,000</strong></span>
+            <span>CASH FLOW <strong>$577,424</strong></span>
+    </p>
+</li>
+<li data-listingid="28715" data-price="1125000.00" data-cashflow="262653.00" data-alpha="Specialized Land Data Solutions Provider" data-recent="202608280244" data-industry="Tech: IT/Software/ECommerce">
+    <div class="photo glaze">
+        <a href='/Listing/Specialized-Land-Data-Solutions-Provider-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34696?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Specialized Land Data Solutions Provider">
+        <a href='/Listing/Specialized-Land-Data-Solutions-Provider-For-Sale'>
+            Specialized Land Data Solutions Provider
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">Celebrating 20+ years in operations, this business is a specialized land data mapping company located in Kansas City, Missouri. The Company serves more than 650 counties across 18 states, with a strong presence throughout the Midwest and South. Services include creating accurate, information-rich maps, production of county plat books, wall maps, digital mapping products, and parcel-data solutions. Its customers include county governments, Farm Bureaus, soil and water conservation districts, agricultural organizations, local advertisers, commercial businesses, landowners, farmers, and recreational property owners. Its experienced workforce consists of approximately 14 full-time employees, supported by 5 territory-based sales representatives. Key personnel include an Operations Manager, 5 GIS Specialists, design professionals, administrative staff, and printing and fulfillment support with 70% of the staff working remote. The owner provides oversight to the sales representatives, oversees hiring and HR, and handles payroll. Daily production, scheduling and staff accountability are managed by the operations manager. The owner is selling to retire and has offered to stay with the business for 1 year to transition the new owner into their role. Additionally, the seller has offered to carry 15% of the purchase price as a show of good faith in the continued success of the business post close. Valued at $1,125,000, this business is primed and ready for a new owner to step in and continue with a legacy that has been built over the past 50 years. They also provide GIS and digitization services, and performs printing, binding, fulfillment, and shipping in-house. Growth opportunities include expanding direct GIS and digitization services, entering additional counties, pursuing additional public-sector RFPs, and growing nationwide parcel-data sales. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,125,000</strong></span>
+            <span>CASH FLOW <strong>$262,653</strong></span>
+    </p>
+</li>
+<li data-listingid="28709" data-price="945000.00" data-cashflow="344867.00" data-alpha="Commercial Installation of Renewable Energy" data-recent="202608270258" data-industry="Environmental/Geo/Agriculture">
+    <div class="photo glaze">
+        <a href='/Listing/Commercial-Installation-of-Renewable-Energy-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34693?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Commercial Installation of Renewable Energy">
+        <a href='/Listing/Commercial-Installation-of-Renewable-Energy-For-Sale'>
+            Commercial Installation of Renewable Energy
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">Since 2010, this Northern California renewable-energy contractor has been powering homes, businesses, and public facilities in and around the Sierra Nevada foothills. The company installs solar and battery systems, backup generators, and EV charging stations. It also services and upgrades existing systems. About 80% of its work is commercial and municipal, and the other 20% is residential. The included assets span heavy equipment, vehicles and trailers, hand tools, and project inventory. The team of 12 keeps projects moving: a Project Manager, an Office Manager, a Journeyman Electrician, three Apprentices, and a skilled tech crew. They work out of a 6,000 sq ft facility with a 4,000 sq ft warehouse and 2,000 sq ft of office space. The active owner will stay on for three years to support the transition and is willing to carry 30% of the purchase price, as a show of good faith in the continued success of the business post close! Priced at $945,000 this business is primed and ready for a new owner to step in and continue with a legacy that has been built over the past 15 years! Growth opportunities include expanding statewide commercial and government work, adding sales and field capacity, increasing battery and EV charging installations, and converting service calls on aging solar systems into larger upgrade projects. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$945,000</strong></span>
+            <span>CASH FLOW <strong>$344,867</strong></span>
+    </p>
+</li>
+<li data-listingid="4807" data-price="1150000.00" data-cashflow="331991.00" data-alpha="Scalable Platform for Apparel Line Development" data-recent="202608211144" data-industry="Professional: Financial/Office Services">
+    <div class="photo glaze">
+        <a href='/Listing/Scalable-Platform-for-Apparel-Line-Development-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34688?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Scalable Platform for Apparel Line Development">
+        <a href='/Listing/Scalable-Platform-for-Apparel-Line-Development-For-Sale'>
+            Scalable Platform for Apparel Line Development
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">Founded in 2008, this is a New York City-based business where they act as an outsourced production management firm. The Company primarily works with private fashion entrepreneurs, clothing startups, apparel brands, and established textile companies seeking support in product development, manufacturing, brand growth, or production operations. They provide an end-to-end suite of services that includes material sourcing, factory placement, production oversight, strategic advising, online courses, branding assistance, and sales coaching. Production management is the Company&rsquo;s principal service, supported by advisory and educational offerings. The Company operates from a centralized office in New York City. The team consists of a Production Manager, Production Assistant, Marketing Manager, and an intern. The team is supported by specialized contractors who provide pattern making, sample making, marketing, SEO, and website-development services. The owner spends time on sales and strategic advising. Seller is happy to stay on board for 1-2 years and carry a 10% promissory note as a show of good faith in the continued success of the business post close. With a purchase price of $1,150,000 this business is primed and ready for a new owner to step in and continue with a legacy that has been built over the past 2 decades. Key growth opportunities include expanding their online courses, converting their existing expertise into additional digital educational products, and strengthening the sales and e commerce support. A buyer could also benefit from their established supplier and factory network, repeatable operating systems, organic referral channels, industry visibility, and longstanding reputation within the production market.</div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,150,000</strong></span>
+            <span>CASH FLOW <strong>$331,991</strong></span>
+    </p>
+</li>
+<li data-listingid="9004" data-price="995000.00" data-cashflow="287039.00" data-alpha="Established Two-Location Veterinary Care Business " data-recent="202608190136" data-industry="Vets/Pet Care/Animal Product">
+    <div class="photo glaze">
+        <a href='/Listing/Established-Two-Location-Veterinary-Care-Business-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34686?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Established Two-Location Veterinary Care Business ">
+        <a href='/Listing/Established-Two-Location-Veterinary-Care-Business-For-Sale'>
+            Established Two-Location Veterinary Care Business 
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"> Established in 1999, this opportunity consists of two complementary veterinary clinics in western Alberta with approximately 7,500 square feet of combined operating space. Their range of services includes wellness examinations, preventive care, vaccinations, diagnostics, in house laboratory testing, ultrasound, dentistry, soft-tissue and laser surgery, end-of-life care, and municipal pound and adoption services. This comprehensive offering allows the practices to support patients through multiple stages of life while generating recurring demand from preventive, diagnostic, surgical, and continuing-care needs. The clinics primarily serve small-animal owners within an estimated 100 kilometer radius from Whitecourt to Edmonton and have an estimated 15,000&ndash;20,000 historical client records. The flagship clinic&rsquo;s municipal pound and adoption program further strengthens its community presence, provides an additional source of recurring activity, and creates opportunities to develop long-term relationships with families that adopt animals through the facility. The experienced team includes two full-time veterinarians shared across both clinics, one part-time veterinarian, veterinary technicians, assistants, reception and supervisory personnel, and five employees supporting the municipal pound operation. The seller works as a veterinarian and is willing to help find and train his replacement during the 1-2 years of post-close transitioning. Additionally, the seller has offered to carry 15% of the purchase price as a show of good faith in the continued success of the business post close. Priced at $995,000, a new owner has several potential avenues for growth, including optimizing pricing, expanding operating hours, improving digital marketing, developing boarding and selective after-hours services, and reintroducing large-animal care. Additional upside may be available through recruiting another veterinarian. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$995,000</strong></span>
+            <span>CASH FLOW <strong>$287,039</strong></span>
+    </p>
+</li>
+<li data-listingid="4661" data-price="605000.00" data-cashflow="201352.00" data-alpha="Manufacturer of Private Label Pet Consumables" data-recent="202608110224" data-industry="Vets/Pet Care/Animal Product">
+    <div class="photo glaze">
+        <a href='/Listing/Manufacturer-of-Private-Label-Pet-Consumables-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/32769?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Manufacturer of Private Label Pet Consumables">
+        <a href='/Listing/Manufacturer-of-Private-Label-Pet-Consumables-For-Sale'>
+            Manufacturer of Private Label Pet Consumables
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p>The Company is a U.S. based private label manufacturer and product developer partner specializing in soft-chew nutritional supplements for the pet industry. It serves e-commerce sellers, retailers, and international customers seeking U.S. manufactured pet products. The Company operates from an FDA-registered facility in the Southeast market. The day-to day functions are overseen by the Operations Manager and four production employees. The top States shipped to are California, Ohio, Florida, and the UK. Its quality-control and traceability procedures include certificates of analysis for incoming ingredients, batch codes, expiration dates, and documented ingredient tracking. Products are manufactured using a handcrafted, cold-extrusion and air-drying process rather than baking or high-temperature dehydration. The Company&rsquo;s products are vegan, gluten-free, and free from animal-derived proteins and byproducts. The daily operations are procurement, production planning, customer communication, manufacturing, packaging, and fulfillment. The owner provides high-level direction and currently works less than 20 hours per week. The sale is driven by the owner&rsquo;s desire to plan for retirement. He has offered to support the transition for 1 year and provide a 15% seller carry, demonstrating confidence in the Company&rsquo;s continued success following a transaction. With a purchase price of $605,000, this business is primed and ready for a new owner to step in and continue with successful operations. Its library of approximately 2,000 stock and custom formulations addresses a variety of targeted wellness needs, including digestive health, probiotics, hip and joint support, and skin and coat care. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$605,000</strong></span>
+            <span>CASH FLOW <strong>$201,352</strong></span>
+    </p>
+</li>
+<li data-listingid="11522" data-price="8200000.00" data-cashflow="2644493.00" data-alpha="Infrastructure and Underground Utility Installation for Municipalities" data-recent="202608060130" data-industry="Contracting/Building/Improvements">
+    <div class="photo glaze">
+        <a href='/Listing/Infrastructure-and-Underground-Utility-Installation-for-Municipalities-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34670?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Infrastructure and Underground Utility Installation for Municipalities">
+        <a href='/Listing/Infrastructure-and-Underground-Utility-Installation-for-Municipalities-For-Sale'>
+            Infrastructure and Underground Utility Installation for Municipalities
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">Large-scale infrastructure and underground utility installation firm in South Texas. The company&rsquo;s primary client type is municipalities, counties, and schools. The Company serves a base of repeat clients, primarily developers and civil engineering firms. The business specializes in underground utilities (including fire mains), site development, and general contracting. They have a consistent and predictable pipeline without reliance on formal marketing efforts &ndash; the backlog is over $8.6Million. Operations are supported by a team of 34 experienced personnel, including superintendents, crew leaders, skilled field teams, and administrative staff. The seller operates in an oversight capacity, not active field management - he is focused on strategic planning. The seller is approaching retirement and has offered to remain involved for a transition period of 1 to 2 years post-close. Additionally, the seller has expressed a willingness to carry approximately 20% of the purchase price, demonstrating confidence in the ongoing performance of the business. Priced at $8,200,000, this opportunity represents a scalable construction platform supported by an experienced team, established client relationships, and a consistent project pipeline. Growth opportunities exist through geographic expansion within Texas, re-entry into the oil and gas sector, and the addition of dedicated business development resources. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$8,200,000</strong></span>
+            <span>CASH FLOW <strong>$2,644,493</strong></span>
+    </p>
+</li>
+<li data-listingid="17575" data-price="495000.00" data-cashflow="403892.00" data-alpha="Procurement of Site Materials and Project Management for Municipal Clients" data-recent="202607171252" data-industry="Contracting/Building/Improvements">
+    <div class="photo glaze">
+        <a href='/Listing/Procurement-of-Site-Materials-and-Project-Management-for-Municipal-Clients-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34664?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Procurement of Site Materials and Project Management for Municipal Clients">
+        <a href='/Listing/Procurement-of-Site-Materials-and-Project-Management-for-Municipal-Clients-For-Sale'>
+            Procurement of Site Materials and Project Management for Municipal Clients
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">This DMV business functions as a subcontractor, not as a prime, and they perform no in-house fabrication. The company typically self performs 30-35% of work on awarded contracts and subcontracts the remainder to trusted partners. Services include sourcing and procurement of construction materials, and installation of fixtures and equipment. Projects are primarily government-focused and commercial, often large-scale and long term. Operations are executed by 9 core employees including a Superintendent, an Assistant Superintendent, a Director of Administration, and 6 in field labor. Revenue is driven through long-standing relationships and repeat partnerships with major industry players negotiated or invited bid opportunities rather than traditional marketing. The company consistently receives a high volume of bid opportunities but is capacity-constrained due to aging owner. The owner is seeking a sale as part of retirement planning and is open to supporting a transition period of 1-2 years to ensure continuity and relationship transfer. Additionally, the seller is willing to carry 20% of the purchase price as a show of good faith in the continued success of the business post close! Priced at $495,000, this business presents an opportunity to acquire a proven subcontracting platform with immediate expansion potential. Growth opportunities include hiring an in house estimator, expanding direct contracting capabilities, increasing bonding capacity, and reducing reliance on third party partners for both project acquisition and execution.</div>
+
+    <p class="price">
+        <span>PRICE <strong>$495,000</strong></span>
+            <span>CASH FLOW <strong>$403,892</strong></span>
+    </p>
+</li>
+<li data-listingid="27482" data-price="175000.00" data-cashflow="122410.00" data-alpha="Boutique Aesthetic &amp; Wellness Business" data-recent="202607151127" data-industry="Beauty/Fitness">
+    <div class="photo glaze">
+        <a href='/Listing/Boutique-Aesthetic-Wellness-Business-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34661?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Boutique Aesthetic &amp; Wellness Business">
+        <a href='/Listing/Boutique-Aesthetic-Wellness-Business-For-Sale'>
+            Boutique Aesthetic &amp; Wellness Business
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"> This established body contouring and wellness clinic offers a unique opportunity to acquire a growing aesthetic business serving clients across Northern Colorado. Located in Loveland, Colorado, the business attracts clientele from Fort Collins, Windsor, Johnstown, Berthoud, Timnath, and surrounding communities, with additional growth potential throughout Greeley and the northern Denver suburbs. The clinic specializes in advanced non-invasive body sculpting, fat reduction, and wellness treatments that help clients achieve their desired results without surgery, lengthy recovery periods, or downtime. Average body sculpting packages range from $3,000 to $6,000 per client, while recurring monthly memberships generate approximately $28,000 in annual revenue. Included in the sale is more than $109,000 in specialized equipment, featuring Cryo Lean 360 machines, a medical-grade light therapy hood, cellulite massager, two massage beds, and various handheld treatment devices. The business operates from a leased studio with a private treatment and consultation room, providing a professional environment while maintaining low overhead expenses. The owner lives out of state and maintains a largely passive role, spending only a few hours each week on administrative oversight while management handles daily business activities. The seller has offered to stay with the business for 6 months post close and carry 30% of the purchase price as a show of good faith in the continued success of the business. Priced at $175,000, this is a very low multiple. Growth opportunities include prioritizing and promoting monthly memberships! </div>
+
+    <p class="price">
+        <span>PRICE <strong>$175,000</strong></span>
+            <span>CASH FLOW <strong>$122,410</strong></span>
+    </p>
+</li>
+<li data-listingid="11775" data-price="550000.00" data-cashflow="166795.00" data-alpha="Outpatient Physical Therapy Clinic: Buyer does not need to be a PT" data-recent="202607141151" data-industry="Health/Dental/Professional Medical Services">
+    <div class="photo glaze">
+        <a href='/Listing/Outpatient-Physical-Therapy-Clinic-Buyer-does-not-need-to-be-a-PT-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34659?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Outpatient Physical Therapy Clinic: Buyer does not need to be a PT">
+        <a href='/Listing/Outpatient-Physical-Therapy-Clinic-Buyer-does-not-need-to-be-a-PT-For-Sale'>
+            Outpatient Physical Therapy Clinic: Buyer does not need to be a PT
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">This opportunity represents the acquisition of a long-standing outpatient physical therapy clinic that has been in operations for over 60 years. This business is in Beaumont Texas, and is supported by strong referral relationships with physicians, healthcare systems, and the VA network. The clinic primarily serves physician-referred patients (approximately 85&ndash;90%), treating a mix of orthopedic, post-surgical, chronic pain, and veteran populations, along with a smaller segment of industrial and wellness clients. Services are centered around orthopedic and spine-focused rehabilitation, including sports medicine and balance therapy, and are complemented by specialty offerings such as dry needling and wound care. The business operates out of a ~4,100 square foot facility featuring an open gym layout with private treatment rooms and ample parking, providing sufficient capacity for future growth. The team consists of 12 employees, including a licensed physical therapist, physical therapy assistant, clinical support staff, and administrative personnel, supporting efficient day-to-day operations. Ownership responsibilities are currently divided between clinical care and operational management. The seller is planning for retirement and have offered to stay with the business for 1 to 2 years to transition the new owner into their role. Additionally, they have offered to carry 20% of the purchase price as a show of good faith in the continued success of the business post close. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$550,000</strong></span>
+            <span>CASH FLOW <strong>$166,795</strong></span>
+    </p>
+</li>
+<li data-listingid="27616" data-price="415000.00" data-cashflow="218493.00" data-alpha="Scalable Irrigation &amp; Water Management Business" data-recent="202607141145" data-industry="Maintenance/Service/Trades">
+    <div class="photo glaze">
+        <a href='/Listing/Scalable-Irrigation-Water-Management-Business-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34657?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Scalable Irrigation &amp; Water Management Business">
+        <a href='/Listing/Scalable-Irrigation-Water-Management-Business-For-Sale'>
+            Scalable Irrigation &amp; Water Management Business
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">This Tucson-based irrigation company offers irrigation installation, repair, maintenance, and drainage solutions through Pima County, including Tucson, Green Valley, and Sahuarita. The systems utilized are eco-friendly and are optimized and designed to reduce water waste by 40-60%! There is an average of 120 recurring clients that utilize the company for summarizing and winterizing sprinkler systems. These repeat clients also have service calls for maintenance and repairs throughout the year. Operations are run out of a ~20&rsquo; x 10&rsquo; warehouse/storage facility used to store the equipment and materials. The team consists of 1 operations manager, 3 technicians, 2 laborers, and 1 virtual assistant handling administrative functions. The seller maintains a flexible schedule with only 15 hours per week, with a primary focus on oversight, payroll, vendor coordination, and limited sales. The seller is relocating out of state within the next 2 years, which is the driving factor for the sale of the business. He has offered to stay post close for 6 &ndash; 12 months with the opportunity to mentor on a part time basis thereafter. Additionally, the seller has offered to carry 15% of the purchase price as a show of good faith in the continued success of the business post-close. Priced at $415,000, this is a great opportunity for a buyer seeking a scalable, with recurring revenue and established systems. Growth opportunities include hiring an additional technician to increase capacity, expanding referral partnerships, grow the commercial segment, and increasing upsell of system upgrades and efficiency services. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$415,000</strong></span>
+            <span>CASH FLOW <strong>$218,493</strong></span>
+    </p>
+</li>
+<li data-listingid="25269" data-price="115000.00" data-cashflow="41248.00" data-alpha="Cleaning Company with Experienced Staff and Repeat Clientele" data-recent="202607100425" data-industry="Maintenance/Service/Trades">
+    <div class="photo glaze">
+        <a href='/Listing/Cleaning-Company-with-Experienced-Staff-and-Repeat-Clientele-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34654?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Cleaning Company with Experienced Staff and Repeat Clientele">
+        <a href='/Listing/Cleaning-Company-with-Experienced-Staff-and-Repeat-Clientele-For-Sale'>
+            Cleaning Company with Experienced Staff and Repeat Clientele
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">This is an opportunity to acquire a growing, service-based business with recurring revenue and established operations in Omaha. With average monthly revenue of approximately $29,000, the business demonstrates consistent demand and benefits from high customer retention, driven by quality service and an environmentally conscious offering. They currently service approximately 87 recurring residential clients on weekly, biweekly, and monthly schedules, supplemented by one-time cleans, move-in/move-out services, post construction projects, and select small commercial accounts. Operations are supported by an experienced and fully trained team of 5 employees, including an Operations Manager, two Lead Technicians, and two Cleaning Technicians; while day to-day activities are largely handled by the Operations Manager. The business operates from a leased office/warehouse facility which supports daily operations, storage, and staff coordination. The current owner is seeking to exit due to pursuing a career opportunity in her trained profession but is committed to providing a 4-to-6-month transition to ensure continuity and success under new ownership. Additionally, the seller is also willing to carry 20% of the purchase Price as a show of good faith in the continued success of the business post close. Significant growth opportunities exist within the exclusive Greater Omaha territory, including expansion into additional residential density, increased penetration of small commercial accounts, and proximity to a large military base offering recurring move-related cleaning needs. Organic referrals are increasing, further reducing reliance on paid marketing efforts. Priced at $115,000, this represents a turnkey opportunity for a buyer to acquire a recession-resistant service business with established operations, recurring revenue, and clear avenues for growth. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$115,000</strong></span>
+            <span>CASH FLOW <strong>$41,248</strong></span>
+    </p>
+</li>
+<li data-listingid="12747" data-price="3100000.00" data-cashflow="807958.00" data-alpha="Manufacturer of LED Mirrors for B2B Clients" data-recent="202607100341" data-industry="Manufacturing/Fabrication">
+    <div class="photo glaze">
+        <a href='/Listing/Manufacturer-of-LED-Mirrors-for-B2B-Clients-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34652?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Manufacturer of LED Mirrors for B2B Clients">
+        <a href='/Listing/Manufacturer-of-LED-Mirrors-for-B2B-Clients-For-Sale'>
+            Manufacturer of LED Mirrors for B2B Clients
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">The company&rsquo;s core offering is LED lighted mirrors, which represent the majority of revenue, complemented by mirror TVs, architectural lighting features, and broader fabrication services tailored to hospitality and commercial environments. They primarily serve B2B clients (~90% of revenue), including hotels, casinos, developers, general contractors, architects, interior designers, and corporate clients. The business operates from an 8,000 sq. ft. facility, which includes ~2,000 sq. ft. of office and studio space and ~6,000 sq. ft. dedicated to production and assembly. The business is supported by a team of 8 employees including an Engineer, Project Manager, Production, and accounting. The owner is active in overseeing operations, and delegating workflow. The owner is seeking to sell all or a majority of the business due to the desire to grow into the US market. Additionally, the seller is also willing to roll equity or do a promissory note of 20% as a show of good faith in the continued success of the business post-close. Priced at $3,100,000 CAD, this business is a great opportunity for a strategic acquirer or investor seeking a design-driven manufacturing platform with strong customization capabilities and significant upside through expanded distribution and sales infrastructure. Key growth opportunities include scaling a developing B2B-to-consumer retail channel targeting over 100 locations.</div>
+
+    <p class="price">
+        <span>PRICE <strong>$3,100,000</strong></span>
+            <span>CASH FLOW <strong>$807,958</strong></span>
+    </p>
+</li>
+<li data-listingid="16642" data-price="2250000.00" data-cashflow="617654.00" data-alpha="N.C. MEP Firm with Several Engineers on Staff" data-recent="202607021240" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/N-C-MEP-Firm-with-Several-Engineers-on-Staff-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34642?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="N.C. MEP Firm with Several Engineers on Staff">
+        <a href='/Listing/N-C-MEP-Firm-with-Several-Engineers-on-Staff-For-Sale'>
+            N.C. MEP Firm with Several Engineers on Staff
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">This engineering firm provides mechanical, electrical, and plumbing (MEP) design services and fire protection design. For 20+ years, they have been based in Charlotte NC, primarily serving a repeat client base of about 215 projects annually throughout the Southeastern United States. The business maintains a diverse and stable client base of architects and commercial business owners, with no single client accounting for more than 10%. The business operates from an office that supports a team of eight employees, including licensed engineers in electrical, mechanical, and plumbing, plus there is an office manager who oversees bookkeeping and billing functions in-house. The owner remains involved in the operations where he provides proposals and some technical engineering design work. In preparation for a business transaction, the owner has started mentoring 2 senior engineers to absorb the owners&rsquo; roles. The seller is planning for retirement but has offered to stay with the business for 1 to 2 years to guide the new owner. Additionally, the seller has offered to carry 10% of the purchase price as a show of good faith in the continued success of the business post close. Priced at $2,250,000 this opportunity is well-suited for either an owner-operator seeking to enter or expand within the industry, or for a strategic buyer looking to grow their geographic presence and service capabilities. The firm has the capacity to grow an additional 15&ndash;20% in workload with the current team able to absorb without hiring. There are no special designations being used to secure work. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$2,250,000</strong></span>
+            <span>CASH FLOW <strong>$617,654</strong></span>
+    </p>
+</li>
+<li data-listingid="16098" data-price="5250000.00" data-cashflow="1044867.00" data-alpha="MEP Engineering Firm with Over 11 Million in Backlog" data-recent="202606220852" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/MEP-Engineering-Firm-with-Over-11-Million-in-Backlog-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34637?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="MEP Engineering Firm with Over 11 Million in Backlog">
+        <a href='/Listing/MEP-Engineering-Firm-with-Over-11-Million-in-Backlog-For-Sale'>
+            MEP Engineering Firm with Over 11 Million in Backlog
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">This MEP engineering firm has over 11 Million dollars in backlog. For nearly 20 years this New York City firm has established a strong reputation for delivering high-quality work on compliance-driven public sector projects, having supported hundreds of contracts and managed more than $80 million in projects. Providing MEP and inspection services for infrastructure projects with approximately 95% of revenue derived from government-related projects. Operations are supported by approximately 48 personnel including 3 Licensed PE&rsquo;s, 2 Senior VP&rsquo;s, and over 10 engineers. The owner maintains a strategic role focused on financial oversight, and proposal review. The dedicated team leads day-to-day operations. The seller has offered to stay with the business for 1 year post close and is only selling due to age and retirement planning. In addition, the seller has offered to carry 20% of the purchase price to show a highly vested interest in the continued success of the business going forward! The Company is a certified Service-Disabled Veteran-Owned Small Business (SDVOSB), as well as an MBE and DBE. With a purchase price of $5,250,000, a minimal reliance on marketing and a strong reputation in the New York market, the Company is well-positioned for continued growth through expanded service offerings, increased private sector penetration, and enhanced business development efforts. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$5,250,000</strong></span>
+            <span>CASH FLOW <strong>$1,044,867</strong></span>
+    </p>
+</li>
+<li data-listingid="27639" data-price="4200000.00" data-cashflow="610389.00" data-alpha="Proprietary Software Platform with SaaS  Subscription " data-recent="202606220852" data-industry="Tech: IT/Software/ECommerce">
+    <div class="photo glaze">
+        <a href='/Listing/Proprietary-Software-Platform-with-SaaS-Subscription-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34638?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Proprietary Software Platform with SaaS  Subscription ">
+        <a href='/Listing/Proprietary-Software-Platform-with-SaaS-Subscription-For-Sale'>
+            Proprietary Software Platform with SaaS  Subscription 
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">50-year industry leader delivering mission-critical solutions to a niche customer base of 300+ mid-sized independent owners of rental businesses. This Company is a well established provider of proprietary software solutions designed specifically for the equipment and event rental industry. The business develops, sells, and supports a comprehensive platform that enables clients to manage inventory, rental contracts, billing, dispatch, and integrations with accounting and ERP systems. The Company benefits from a highly recurring revenue model driven by SaaS subscriptions, support contracts, and ancillary revenue streams. Their platform is deeply embedded in customer operations, resulting in strong retention, consistent cash flow, and a defensible market position within a niche industry. The Company operates with a fully remote team of 15 employees, including developers, sales personnel, and client support staff, many of whom have long tenure and deep industry expertise. Ownership is actively involved in the business, by overseeing finance, leading operations, and development coordination. The seller has offered to carry 10% of the purchase price, plus is willing to do a 15% performance based earnout, as a show of good faith in the continued success of the business post close. Priced at $4,200,000 the Company has built a strong reputation over decades, generating new business through referrals, and organic inbound demand. Significant growth opportunities exist through pricing optimization, expanded outbound sales efforts, and enhanced marketing and product development initiatives. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$4,200,000</strong></span>
+            <span>CASH FLOW <strong>$610,389</strong></span>
+    </p>
+</li>
+<li data-listingid="15442" data-price="1895000.00" data-cashflow="568582.00" data-alpha="Furniture &amp; D&#233;cor Procurement with Design Services" data-recent="202606121247" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/Furniture-D-cor-Procurement-with-Design-Services-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34635?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Furniture &amp; D&#233;cor Procurement with Design Services">
+        <a href='/Listing/Furniture-D-cor-Procurement-with-Design-Services-For-Sale'>
+            Furniture &amp; D&#233;cor Procurement with Design Services
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">For 2 decades this company has operated from Greenville to Augusta and in Atlanta. Providing design services which leads to the sale of interior furnishings such as lighting, rugs, and custom furnishings. Their vertically integrated model manages the full client experience from consultation through procurement, delivery, and then installation. The business is supported by a team of approximately 15 employees including experienced designers, assistants, and logistics personnel. Operations are run out of two showroom locations totaling approximately 5,000+ square feet, complemented by warehouse facilities. The client base consists predominantly of affluent residential customers supported by repeat and referral business, along with occasional commercial projects. Ownership is actively involved in financial management, operations, design, and leadership. The seller is approaching retirement and has offered to stay with the business for 1 year to transition the new owner into their role. Additionally, the seller has offered to carry 15% of the purchase price as a vested interest in the continued success of the business moving forward. Priced at $1,895,000, this business is primed and ready for a new owner to step in and continue with operations that have been built over the past 2 decades. Growth opportunities have been identified through expansion of e-commerce capabilities, increased digital marketing, and development of independent designer partnerships. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,895,000</strong></span>
+            <span>CASH FLOW <strong>$568,582</strong></span>
+    </p>
+</li>
+<li data-listingid="8031" data-price="355000.00" data-cashflow="116947.00" data-alpha="Boutique Architectural Practice with Strong Municipal Presence" data-recent="202605080126" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/Boutique-Architectural-Practice-with-Strong-Municipal-Presence-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/22172?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Boutique Architectural Practice with Strong Municipal Presence">
+        <a href='/Listing/Boutique-Architectural-Practice-with-Strong-Municipal-Presence-For-Sale'>
+            Boutique Architectural Practice with Strong Municipal Presence
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p style="margin-top:0in;margin-right:8.5pt;margin-bottom:8.0pt;margin-left:9.0pt;tab-stops:5.5in;">&nbsp;</p>This architecture practice serves clients across Southern Ontario, with a strong presence in Windsor and surrounding communities including Sarnia, Leamington, and Kingsville. Established in 1993, they offer service through a 100-mile radius of Windsor. The company provides full-service architectural solutions, including conceptual and developed design, construction drawings, tendering, and construction phase project administration. In addition, the firm offers site feasibility studies, rezoning and variance applications, and coordination of required engineering and planning reports. Their diverse client base consists of universities, municipalities, medical and commercial developers, and private land owners. Notably, the University of Windsor represents a significant and recurring client, alongside multiple municipal relationships and ongoing commercial and medical development projects. The business operates from a centrally located leased office of approximately 1,400 square feet, and functions as the primary hub for design work, project coordination, and client meetings. The team consists of three experienced professionals, including a senior project administrator who manages day-to-day project execution, an architect focused on design collaboration, and a technical specialist responsible for construction drawings and documentation. The owner is involved in strategic and operational functions, including client management, design leadership, site visits, and full administrative oversight such as financial management and compliance. The seller has offered to stay with the business for 1 to 2 years as well as carry 20% of the purchase price as a show of good faith in the continued success of the business post close. Priced at $355,000 this opportunity presents a turnkey architectural practice with an established reputation, diversified client base, and strong foundation for continued growth under new ownership. Growth opportunities include the implementation of a formal marketing strategy, adding revenue capacity through team expansion, and expanding on RFP and institutional bidding. <br /><span></span></div>
+
+    <p class="price">
+        <span>PRICE <strong>$355,000</strong></span>
+            <span>CASH FLOW <strong>$116,947</strong></span>
+    </p>
+</li>
+<li data-listingid="3649" data-price="165000.00" data-cashflow="69950.00" data-alpha="Dental Lab Specializing in Crown &amp; Bridge  Restorations" data-recent="202604140334" data-industry="Health/Dental/Professional Medical Services">
+    <div class="photo glaze">
+        <a href='/Listing/Dental-Lab-Specializing-in-Crown-Bridge-Restorations-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34616?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Dental Lab Specializing in Crown &amp; Bridge  Restorations">
+        <a href='/Listing/Dental-Lab-Specializing-in-Crown-Bridge-Restorations-For-Sale'>
+            Dental Lab Specializing in Crown &amp; Bridge  Restorations
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">This opportunity presents a specialized dental laboratory founded in 2008 and based in Omaha, Nebraska, providing high-quality crown and bridge restorations and implant solutions exclusively to dental professionals. The business has built a strong reputation for precision, consistency, and attention to detail, serving a loyal B2B client base of medical professionals. All services are delivered through a modern digital workflow utilizing industry-leading software, enabling efficient case intake, design, and production. The lab spans roughly 1,200 sq ft which is ample space for production. The operation is currently led by the owner, who is involved in day-to-day management, supported by a laboratory technician. The seller is pursuing a transition as part of retirement and is willing to provide training and support for 6 months to 1 year to ensure continuity. The business has grown organically through relationships and repeat clients, with little to no marketing investments being made, presenting a clear opportunity for expansion through targeted outreach and business development initiatives. Additional upside exists in expanding service offerings to include removable implant solutions and increasing production capacity through strategic hiring. Priced at $165,000 this opportunity is well-suited for a buyer with experience or familiarity in the dental industry who can maintain the company&rsquo;s quality reputation while leveraging its untapped growth potential. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$165,000</strong></span>
+            <span>CASH FLOW <strong>$69,950</strong></span>
+    </p>
+</li>
+<li data-listingid="20343" data-price="220000.00" data-cashflow="84439.00" data-alpha="Architecture Practice Serving Commercial and Institutional Clients " data-recent="202604100349" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/Architecture-Practice-Serving-Commercial-and-Institutional-Clients-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34599?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Architecture Practice Serving Commercial and Institutional Clients ">
+        <a href='/Listing/Architecture-Practice-Serving-Commercial-and-Institutional-Clients-For-Sale'>
+            Architecture Practice Serving Commercial and Institutional Clients 
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">Full-service architectural firm founded in 1998 and located in Yorktown, Virginia. The firm primarily serves the Hampton Roads region and surrounding areas, with prior project experience across multiple states. Their client base consists of commercial and institutional clients, including offices, restaurants, industrial, religious organizations, and educational projects, while also completing select residential and historic preservation work. This business provides comprehensive architectural services, including field surveying, project programming, schematic design, design development, construction documentation, construction administration for complex projects, renderings, and historic preservation consulting, including tax credit compliance. The business operates out of an 800 square foot office which serves as a hub for meetings and design work, although the team operates on a hybrid model. The business is supported by a project architect (remote), intern architect, bookkeeper, contract production support, an offshore drafting team, and external engineering consultants as needed. The owner is active in operations, overseeing design, client relationships, and project coordination. The owner is planning for retirement and is seeking a growth minded buyer or integration with a larger firm. He has offered to stay with the business for 6 months to 1 year as to transition the new owner into their role in addition to carrying 20% of the purchase price as a show of good faith in the continued success of the business post close. Priced at $220,000 this business is primed and ready for a new owner to step in continue with operations. Potential growth opportunities include hiring additional staff, expanding geographic reach, and increasing capacity within its historic preservation niche. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$220,000</strong></span>
+            <span>CASH FLOW <strong>$84,439</strong></span>
+    </p>
+</li>
+<li data-listingid="26445" data-price="1050000.00" data-cashflow="279802.00" data-alpha="B2B Office Layout and Furnishings with  Installation Services" data-recent="202604081155" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/B2B-Office-Layout-and-Furnishings-with-Installation-Services-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34614?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="B2B Office Layout and Furnishings with  Installation Services">
+        <a href='/Listing/B2B-Office-Layout-and-Furnishings-with-Installation-Services-For-Sale'>
+            B2B Office Layout and Furnishings with  Installation Services
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">Presenting a well-established, vertically integrated commercial furniture procurement and installation business. The Company primarily serves the Omaha metropolitan area with both regional and multi-state clients. The client base includes local institutions and larger organizations with broader geographic footprints, healthcare systems, universities, and government entities. Approximately 70% of revenue is derived from repeat clients, while new opportunities are generated through inbound inquiries and requests for proposals. The business is supported by an experienced team of 19 employees which includes a Director of Operations, a Warehouseman, 3 in Sales/Design, 2 Office Administrators, and Installers. They operate from a leased facility that supports both office and warehouse functions including a collaborative design space, offices, and material storage. The seller is active in the operations on team oversight and has a VP/Director that runs most of the day to day. Seller is planning for retirement and has offered to stay with the business for 1 year to successfully transition the new owner into their role. Additionally, the seller has offered to carry 10% of the purchase price to show a vested interest in the continued success of the business post close. Priced at $1,050,000, this opportunity is well-suited for a strategic or financial buyer seeking a scalable, service-based platform with strong market positioning. Growth opportunities include expanded engagement with architectural and design communities, increased design capacity, and implementing a marketing plan. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,050,000</strong></span>
+            <span>CASH FLOW <strong>$279,802</strong></span>
+    </p>
+</li>
+<li data-listingid="5851" data-price="50000.00" data-cashflow="109566.00" data-alpha="Provider of Essential Children&#39;s Behavioral  Health Services" data-recent="202604060400" data-industry="Childcare/Instructional">
+    <div class="photo glaze">
+        <a href='/Listing/Provider-of-Essential-Children-s-Behavioral-Health-Services-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/23340?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Provider of Essential Children&#39;s Behavioral  Health Services">
+        <a href='/Listing/Provider-of-Essential-Children-s-Behavioral-Health-Services-For-Sale'>
+            Provider of Essential Children&#39;s Behavioral  Health Services
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">The business primarily serves children experiencing challenges related to focus, impulse control, and development&mdash;including those with ADHD, autism, or similar concerns&mdash;while also supporting a smaller segment of adult clients through a hybrid in-person and virtual model. Established nearly 10 years ago, this business provides non medical, neurodevelopment-focused programs designed to improve attention, behavior, and cognitive function in children and adults. Core services include neurodevelopment programs focused on improving attention, behavior, and cognitive function; comprehensive assessments and progress tracking; personalized in-person and virtual training; and integrated nutrition support to enhance overall brain health. The business operates out of a 4,500 square foot facility used for assessments and hands-on training sessions, where clients work individually or in small groups with trained coaches. There are 10 on staff consisting of two full-time team members supported by several part-time coaches who deliver programming and assist with daily operations. Ownership remains involved in oversight, client enrollment, and overall management. The owner is planning for their next chapter and have decided to sell. They have offered to stay on and transition the new owner into their role for 6 months to 1 year in addition to carrying $10,000 of the purchase price as a show of good faith in the continued success of the business moving forward. Growth opportunities include expanding insurance partnerships, increasing adult program adoption, strengthening referral networks (such as pediatricians and schools), and enhancing marketing efforts to drive additional inquiries and conversions. <br /></div>
+
+    <p class="price">
+        <span>PRICE <strong>$50,000</strong></span>
+            <span>CASH FLOW <strong>$109,566</strong></span>
+    </p>
+</li>
+<li data-listingid="16934" data-price="1625000.00" data-cashflow="903682.00" data-alpha="Engineering Firm with Focus on MEP &amp; Fire Protection " data-recent="202604060353" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/Engineering-Firm-with-Focus-on-MEP-Fire-Protection-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34590?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Engineering Firm with Focus on MEP &amp; Fire Protection ">
+        <a href='/Listing/Engineering-Firm-with-Focus-on-MEP-Fire-Protection-For-Sale'>
+            Engineering Firm with Focus on MEP &amp; Fire Protection 
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">The company has developed long-standing relationships across the educational, institutional, infrastructure, and aviation markets, with approximately 70% of revenue generated from repeat clients. Established in 2006, this engineering firm delivers mechanical, electrical, and plumbing (MEP) consulting services with a specialization in fire protection and fire alarm system design. The business is staffed by a team of seven, including five design engineers and two administrative professionals. Its 3,800-square-foot New York City office provides an efficient environment for engineering collaboration, project coordination, and client interaction. The owner is active in guiding the firm's strategic direction, supporting business development, and overseeing day-to-day operations. The seller is planning for retirement and has committed to a smooth transition and is willing to remain involved for up to two years. Additionally, the seller has offered to carry 25% of the purchase price as a show of good faith in the continued success of the business. Priced at $1,625,000, the business offers clear avenues for growth under new ownership. Key opportunities include expansion into the energy and renovation sectors, as well as the implementation of marketing and business development initiatives. With additional resources or dedicated support in these areas, the company is well-positioned to deepen client relationships, increase project volume, and further capitalize on its strong market reputation. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,625,000</strong></span>
+            <span>CASH FLOW <strong>$903,682</strong></span>
+    </p>
+</li>
+<li data-listingid="15915" data-price="1175000.00" data-cashflow="350507.00" data-alpha="Niche Engineering Focused on Production Facility Layout" data-recent="202604060346" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/Niche-Engineering-Focused-on-Production-Facility-Layout-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34588?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Niche Engineering Focused on Production Facility Layout">
+        <a href='/Listing/Niche-Engineering-Focused-on-Production-Facility-Layout-For-Sale'>
+            Niche Engineering Focused on Production Facility Layout
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">Founded in 2016 and headquartered in the Greater Philadelphia area, they serve clients throughout Pennsylvania, New Jersey, Delaware, and the broader Mid Atlantic region. This engineering firm offers a range of services including design, analysis, investigation, and forensic evaluation, with a niche in supporting manufacturing clients on prefabricated equipment, rooftop systems, and modular enclosures. The business benefits from a highly stable client base, with approximately 90% of revenue generated from repeat clients and 10% from new engagements. In addition to its manufacturing focus, the company serves a diverse mix of architects, property owners, contractors, and institutional clients, including hospitals, universities, and commercial facilities. The included working capital is $115,000 with over $470,000 in backlog and WIP. The operations are supported by a well tenured Licensed Engineer, and an Office Administrator. The owner is involved in the day-to-day operations and has offered to stay with the business for 1 to 3 years in order to transition the new owner into their role. Additionally, the seller has offered to carry 20% as a vested interest in the continued success of the business post close. Priced at $1,175,000, this company presents multiple avenues for growth, including expanding its established manufacturing client base, deepening relationships with mechanical contractors who require structural support for equipment installations, and increasing penetration into adjacent geographic markets. Additional upside exists in further developing niche service lines such as forensic engineering, restoration, and specialty project work, as well as leveraging the firm&rsquo;s strong reputation to capture new client segments and larger-scale engagements. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,175,000</strong></span>
+            <span>CASH FLOW <strong>$350,507</strong></span>
+    </p>
+</li>
+<li data-listingid="16089" data-price="4875000.00" data-cashflow="1258738.00" data-alpha="Bridges &amp; Infrastructure Engineering Firm with 10 Million in Backlog" data-recent="202603300319" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/Bridges-Infrastructure-Engineering-Firm-with-10-Million-in-Backlog-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34581?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Bridges &amp; Infrastructure Engineering Firm with 10 Million in Backlog">
+        <a href='/Listing/Bridges-Infrastructure-Engineering-Firm-with-10-Million-in-Backlog-For-Sale'>
+            Bridges &amp; Infrastructure Engineering Firm with 10 Million in Backlog
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"> Civil and structural engineering firm focused on infrastructure projects such as roadways, transportation, and bridges. Founded in 2010 and headquartered in Houston, Texas, they serve a broad geographic footprint, with the majority of work concentrated in Texas and a growing presence across the Southeast. The company has built a strong client base consisting of state Departments of Transportation (DOTs), local municipalities, large general contractors, and developers. A significant portion of revenue is derived from repeat clients. The company has achieved a 5-year upward growth trend, producing a 28% margin and annualizing $1,258,738 in 2026 cash flow, backed by $3,930,977 of WIP, $6,452,770 in backlog, and a $21,174,762 pipeline. The operations are supported by 50 full-time professionals, including 7 licensed Professional Engineers (PEs), ~14 Engineers-in-Training (EITs), and a skilled team of technical and administrative personnel. The seller has no billable hours and has been working hard over the last few years to mentor and hand off client relationships to key managers. Owner is planning for retirement due to age and has offered to carry 15% of the purchase price in addition to a transition period of 2-3 years to show a vested interest in the continued success of the business post close. With a purchase price of $4,875,000, a solid operational foundation and established market presence, the business presents multiple avenues for growth under new ownership. Opportunities include expanding into additional geographic markets, increasing participation in federal and government projects, further developing the firm&rsquo;s vertical engineering capabilities, and capitalizing on high-growth sectors such as data centers and large-scale infrastructure developments. The company&rsquo;s experienced team, scalable platform, and strong industry relationships position it well for continued expansion and long-term success. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$4,875,000</strong></span>
+            <span>CASH FLOW <strong>$1,258,738</strong></span>
+    </p>
+</li>
+<li data-listingid="18730" data-price="1250000.00" data-cashflow="898181.00" data-alpha="Consulting Firm Focused on Behavior Change Science" data-recent="202601220306" data-industry="Professional: Financial/Office Services">
+    <div class="photo glaze">
+        <a href='/Listing/Consulting-Firm-Focused-on-Behavior-Change-Science-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34546?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Consulting Firm Focused on Behavior Change Science">
+        <a href='/Listing/Consulting-Firm-Focused-on-Behavior-Change-Science-For-Sale'>
+            Consulting Firm Focused on Behavior Change Science
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">Founded in 1997, this company has established itself as a nationally recognized leader in behavior change science, providing consulting, research and development, professional training, software-as-a-service (SaaS) licensing, and evidence based behavior change solutions. Its client base includes health systems, hospitals, health plans, large employers, government agencies such as the NIH and CDC, wellness platform providers, universities, nonprofit organizations, and leading brands including Adidas and the Lupus Foundation of America. These services are tailored for organizations seeking to apply behavior change science to improve outcomes, support publicly and privately funded research initiatives, and enhance professional development through training and speaking engagements. For nearly 30 years, the company has operated as a fully remote organization, delivering innovative solutions to clients throughout the United States. The team consists of eight experienced professionals, including PhD level behavior scientists, master's-level project managers, technology specialists, and long-tenured administrative staff. The owners remain involved in strategic leadership, administration, and project oversight. As they begin planning for retirement, they are seeking a buyer to continue the company's legacy and growth while offering to remain involved for one to three years after closing to support a smooth transition. To further demonstrate confidence in the company's continued success, the sellers are also willing to finance 15% of the purchase price in addition to 15% on a performance based earnout. Priced at $1,250,000, this is a great opportunity to acquire a highly reputable, science-based firm with a strong foundation, and loyal clients. Growth opportunities are substantial, with potential to expand through the integration of generative AI, participation in the rapidly growing fields of lifestyle medicine and value-based care, addressing the needs of an aging population, and developing new offerings in mental health, organizational well-being, and public health initiatives. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,250,000</strong></span>
+            <span>CASH FLOW <strong>$898,181</strong></span>
+    </p>
+</li>
+<li data-listingid="17805" data-price="165000.00" data-cashflow="49027.00" data-alpha="Artificial Turf Sales and Installation" data-recent="202601141256" data-industry="Contracting/Building/Improvements">
+    <div class="photo glaze">
+        <a href='/Listing/Artificial-Turf-Sales-and-Installation-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34542?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Artificial Turf Sales and Installation">
+        <a href='/Listing/Artificial-Turf-Sales-and-Installation-For-Sale'>
+            Artificial Turf Sales and Installation
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"> Established in 2007, this Hawaii-based synthetic turf company has built a strong reputation for quality and reliability in the supply and installation of premium artificial turf. The business serves a wide range of clients across the Hawaiian Islands, delivering solutions for luxury residences, commercial properties, playgrounds, pet areas, putting greens, bocce ball courts, and large-scale recreational facilities. Its diverse portfolio includes both high-end residential landscapes and complex commercial installations, such as play decks for high-rise buildings and golf course practice areas. The company operates with experienced and skilled subcontracted crews on each island with most leads being generated organically through the company&rsquo;s website, strong industry reputation, and word-of-mouth referrals. The seller is planning their retirement and has decided to pursue the sale of this business. The seller remains active in the operations, spending roughly 10-15 hours per week on lead processing &amp; delegation, estimates, material ordering, and oversight of the install crews. The seller has offered to stay with the business for 6 months to 1 year as part of their transition, in addition to carrying 15% of the purchase price as a show of good faith in the continued success of the business post-close. With a purchase price of $165,000, significant growth opportunities exist for a new owner who wishes to implement targeted marketing strategies, or pursue additional commercial and government contracts. The business benefits from franchise support and national brand recognition, offering further resources for expansion. The current owner is committed to ensuring a seamless transition and is willing to provide comprehensive training and operational support post sale. This is an opportunity to acquire a well-established, scalable business with a proven track record and substantial potential for future growth.</div>
+
+    <p class="price">
+        <span>PRICE <strong>$165,000</strong></span>
+            <span>CASH FLOW <strong>$49,027</strong></span>
+    </p>
+</li>
+<li data-listingid="17679" data-price="2650000.00" data-cashflow="1204300.00" data-alpha="Architecture Practice with $2+ Million in Backlog" data-recent="202601141249" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/Architecture-Practice-with-2-Million-in-Backlog-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34540?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Architecture Practice with $2+ Million in Backlog">
+        <a href='/Listing/Architecture-Practice-with-2-Million-in-Backlog-For-Sale'>
+            Architecture Practice with $2+ Million in Backlog
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">This architectural firm has built an outstanding reputation over nearly 50 years, specializing in the design of luxury custom residences for affluent homeowners across the Big Island of Hawaii. Operating through a fully remote model with 70% profit margins, the company benefits from minimal overhead while utilizing a seasoned network of trusted consultants, including structural, civil, and landscape engineering professionals. The firm focuses exclusively on high-end residential projects, delivering services from conceptual design through construction observation. Known for its attention to detail, creativity, and client-centric approach, the business has successfully completed numerous custom homes with construction values ranging from $4 million to $55 million. Many projects are located in some of Hawaii&rsquo;s most prestigious communities, including Hokuli&lsquo;a and the Kohala Coast. Significant expansion opportunities exist through increased marketing efforts, additional staffing, strategic partnerships, and geographic diversification. The current owner remains involved in project management and client relationships. With retirement on the horizon, the owner is seeking a qualified buyer to continue the firm's legacy. To facilitate a seamless transition, he is prepared to remain involved for 1&ndash;2 years following the sale and is offering attractive financing terms, including a 15% seller carry. Offered at $2,650,000, this represents a unique acquisition opportunity for a licensed architect, architectural firm, or design-focused organization seeking immediate entry into&mdash;or expansion within&mdash;Hawaii&rsquo;s exclusive luxury residential market. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$2,650,000</strong></span>
+            <span>CASH FLOW <strong>$1,204,300</strong></span>
+    </p>
+</li>
+<li data-listingid="25275" data-price="11550000.00" data-cashflow="2566723.00" data-alpha="Site Prep, Dirt Work, and Underground Utilities for Schools" data-recent="202510270338" data-industry="Contracting/Building/Improvements">
+    <div class="photo glaze">
+        <a href='/Listing/Site-Prep-Dirt-Work-and-Underground-Utilities-for-Schools-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34498?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Site Prep, Dirt Work, and Underground Utilities for Schools">
+        <a href='/Listing/Site-Prep-Dirt-Work-and-Underground-Utilities-for-Schools-For-Sale'>
+            Site Prep, Dirt Work, and Underground Utilities for Schools
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p>This excavation business provides a full range of services including large-scale site preparation, grading, underground utility installation, and dump truck hauling. Serving municipalities, schools, industrial facilities, commercial developers, and general contractors, their diversified customer base and consistent demand have driven a sustained four-year growth trend. Established in Central Indiana, they extend service to clients spanning a 50-mile radius of Indianapolis and have done so for the last 15+ years! The operation is supported by a seasoned team of 34 employees, including an experienced General Superintendent, four Foremen, CDL drivers, equipment operators, and an Office Manager, providing an established leadership structure and smooth day-to-day execution. The acquisition includes over $1,300,000 in working capital and more than $2,500,000 in equipment and hard assets, with an additional $3,400,000 in WIP &amp; Backlog making this a well capitalized, asset-rich acquisition with immediate cash flow and strong regional market presence. The seller is preparing for retirement and is committed to a seamless transition, offering up to three years of support in addition to carrying 25% of the purchase price. This business does not utilize any special designations or use the union for labor.<p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$11,550,000</strong></span>
+            <span>CASH FLOW <strong>$2,566,723</strong></span>
+    </p>
+</li>
+<li data-listingid="25251" data-price="240000.00" data-cashflow="117922.00" data-alpha="Residential Window Restoration &amp; Preservation Contractor" data-recent="202509241246" data-industry="Contracting/Building/Improvements">
+    <div class="photo glaze">
+        <a href='/Listing/Residential-Window-Restoration-Preservation-Contractor-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34484?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Residential Window Restoration &amp; Preservation Contractor">
+        <a href='/Listing/Residential-Window-Restoration-Preservation-Contractor-For-Sale'>
+            Residential Window Restoration &amp; Preservation Contractor
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">This glass company specializes in the restoration, preservation, and enhancement of historic windows, with approximately 90% of its work serving residential homeowners. Known for its craftsmanship and specialized expertise, the company has established a strong reputation throughout the Omaha and Lincoln markets. The business offers a comprehensive range of services, including storm window installation, primary and exterior window restoration, operational restorations, weatherstripping, and the installation of custom storm windows and doors. The business consistently serves more than 30 clients annually, managing multiple projects simultaneously with an average project value of approximately $8,000. Most services are performed on site, while full-scale window restorations are completed in the company's leased workshop and office facility. Operations are streamlined and highly efficient, with the owner and two skilled window technicians performing all work in-house. As the owner pursues a new career opportunity, he is seeking a buyer to continue building upon the company's established reputation and growing demand. To ensure a seamless transition, the seller is willing to remain involved for up to six months following the sale and is offering a 15% seller carry. Offered at $240,000, this acquisition presents the opportunity for an entrepreneur, contractor, or restoration company to continue with a brand that has been built over the past 6 years. Significant growth potential exists through the addition of window technicians, carpenters, or glass specialists, allowing the business to increase project capacity and reduce scheduling lead times. Further expansion opportunities include introducing complementary services such as screen repair, and maintenance programs, as well as implementing a more proactive marketing strategy. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$240,000</strong></span>
+            <span>CASH FLOW <strong>$117,922</strong></span>
+    </p>
+</li>
+<li data-listingid="25192" data-price="2475000.00" data-cashflow="692663.00" data-alpha="Project Management &amp; Installation of Niche Agri Industry" data-recent="202508221011" data-industry="Contracting/Building/Improvements">
+    <div class="photo glaze">
+        <a href='/Listing/Project-Management-Installation-of-Niche-Agri-Industry-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34442?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Project Management &amp; Installation of Niche Agri Industry">
+        <a href='/Listing/Project-Management-Installation-of-Niche-Agri-Industry-For-Sale'>
+            Project Management &amp; Installation of Niche Agri Industry
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p>Established over 60 years, this business has a diverse repeat client base which is comprised of farmers &amp; ranchers, commercial building owners, schools, and government. They offer installation and project management of pre-manufactured structures and farm focused buildings. The project types are Premanufactured Structures, Steel Buildings, Pole Barns, Grain Bins, Storage &amp; Garages, and Airplane Hangars. The opportunity comes with over $1.9million in WIP and over $1.5million in their pipeline, in addition to $1.1million worth of assets. This business is passively owned as the General Manager runs all day-to-day operations - the owner only checks in twice per week! There are 8 full-time employees in the business including the GM, 2 Crew Foreman, an Office Administrator and 4 in Field Labor. The seller is planning for retirement and has offered to carry 20% of the purchase price as a show of good faith in the continued success of the business post-close. <p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$2,475,000</strong></span>
+            <span>CASH FLOW <strong>$692,663</strong></span>
+    </p>
+</li>
+<li data-listingid="25108" data-price="3525000.00" data-cashflow="764797.00" data-alpha="Directional Drilling for Telecom &amp; Utilities" data-recent="202508210314" data-industry="Maintenance/Service/Trades">
+    <div class="photo glaze">
+        <a href='/Listing/Directional-Drilling-for-Telecom-Utilities-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34438?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Directional Drilling for Telecom &amp; Utilities">
+        <a href='/Listing/Directional-Drilling-for-Telecom-Utilities-For-Sale'>
+            Directional Drilling for Telecom &amp; Utilities
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">This underground utility contractor specializes in directional drilling and conduit installation for fiber optic and electrical. The company is based in Phoenix, Arizona, and primarily serves the Phoenix metropolitan area and surrounding cities, with the flexibility to take on projects throughout the state. The client base consists mainly of major fiber companies including Verizon and T-Mobile, and prime contractors, with a strong track record in both residential and commercial settings. The dedicated team of 14 full-time employees includes a Superintendent, Field Foreman, Operators, Locaters, Field Labor and office staff. This business operates from a home office leading to low overhead! The seller is active in the business overseeing daily operations, managing client relationships, and business development. The seller has offered to carry 10% of the purchase price in addition to a 15% performance earnout as a show of good faith in the continued success of the business. The seller is seeking a strategic or growth minded buyer in order to expand the business and has offered to stay with the business for 2+ years post close. Priced at $3,525,000 a buyer would need $352,500 of unborrowed funds to become the new owner of this firm. With a solid reputation, strong industry relationships, and significant potential for expansion, this business is well positioned for continued success under new ownership. Growth opportunities include expanding into fiber pulling and splicing, establishing in-house barricade and restoration divisions, pursuing maintenance contracts, and enhancing marketing efforts through a new website and social media presence. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$3,525,000</strong></span>
+            <span>CASH FLOW <strong>$764,797</strong></span>
+    </p>
+</li>
+<li data-listingid="20752" data-price="1225000.00" data-cashflow="353085.00" data-alpha="Furniture Dealership for Commercial Clients: No Retail / No Inventory" data-recent="202508180112" data-industry="Retail/Home goods">
+    <div class="photo glaze">
+        <a href='/Listing/Furniture-Dealership-for-Commercial-Clients-No-Retail-No-Inventory-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34430?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Furniture Dealership for Commercial Clients: No Retail / No Inventory">
+        <a href='/Listing/Furniture-Dealership-for-Commercial-Clients-No-Retail-No-Inventory-For-Sale'>
+            Furniture Dealership for Commercial Clients: No Retail / No Inventory
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">Strong contracts in place and no inventory to manage has allowed this Kansas City based furniture dealer to have more than 20 years of success. Client industries include healthcare, education, commercial, and hospitality, ensuring steady demand across a diversified client base. The business comes with over $2,000,000 in work in progress and over $650,000 in customer deposits. The company has 10 FT staff members which includes a Project Manager, a Designer, E-commerce coordinator, and 5 on the Sales team along with 2 Office Admin. The 4,800 sq ft showroom and office provides a collaborative space for design reviews, and product selection. The seller is active with light oversight to the team and project management. A new owner would be able to capitalize on growth opportunities such as expanding corporate accounts and increasing consulting/project management services. The retiring owner is committed to 1 year of training and has offered to carry 10% of the purchase price as a show of good faith in the continued success of the business post close. Priced at $1,225,000, this is a turnkey opportunity to take over a respected, profitable firm with national reach, deep vendor networks, and a strong foundation for expansion. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,225,000</strong></span>
+            <span>CASH FLOW <strong>$353,085</strong></span>
+    </p>
+</li>
+<li data-listingid="24888" data-price="1575000.00" data-cashflow="797579.00" data-alpha="Niche Architecture &amp; Design Firm with 2Million in WIP" data-recent="202507230234" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/Niche-Architecture-Design-Firm-with-2Million-in-WIP-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34406?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Niche Architecture &amp; Design Firm with 2Million in WIP">
+        <a href='/Listing/Niche-Architecture-Design-Firm-with-2Million-in-WIP-For-Sale'>
+            Niche Architecture &amp; Design Firm with 2Million in WIP
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p>The firm specializes in church projects and high-end research &amp; development laboratories with a client base consisting of religious organizations and medical equipment companies. Their workload consists of 75% in churches, schools and places of worship, and 25% R&amp;D and Medical laboratories with 98% of the client base being repeat or referral with some having a 20+ year tenure. The list of comprehensive architectural services offered include feasibility studies, design, entitlement, and interior design, ensuring a seamless process from concept to completion. The seller does little to no billable client hours but does provide general oversight to the team and financials. The operations are supported by a dedicated team of 10 full time employees, including a Sr. Licensed Architect, 2 Jr. Architects, project managers, and administrative personnel. The office space is 4,500 sq ft and supports all daily functions &ndash; it a collaborative work space with modern amenities. Planning for retirement, the seller is offering to stay onboard for 1-2 years post close to provide a successful transition of ownership. Additionally, the seller has offered to carry 10-15% of the purchase price to show his vested interest in the continued success of the business. With more than $2.2 million in work-in-progress and a proven track record of four consecutive years of revenue growth, this business is primed and ready for a new owner to step in and continue operations. Due to the new SBA guidelines, an industry buyer is only required to bring 2.5% as a down payment. <p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,575,000</strong></span>
+            <span>CASH FLOW <strong>$797,579</strong></span>
+    </p>
+</li>
+<li data-listingid="15564" data-price="5150000.00" data-cashflow="1236920.00" data-alpha="Solutions for Building Automation" data-recent="202506020233" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/Solutions-for-Building-Automation-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34385?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Solutions for Building Automation">
+        <a href='/Listing/Solutions-for-Building-Automation-For-Sale'>
+            Solutions for Building Automation
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p>Boasting a 49% profit margin, this company offers services including building automation design, support installation services, implementation of building technologies, and commissioning on pre-existing structures. They do not work on new construction projects. Their client base includes industrial and commercial facilities, including airports, manufacturing facilities, and commercial mixed-use developments. They offer maintenance contracts for their clients and are often invited to bid on these projects with an extremely high win rate (99% retention)! They do not perform new construction and do not bid on public contracts; clients seek them out through word-of-mouth referrals. The team consists of 7 full-time personnel, supplemented by subcontracted trades such as electrical, mechanical, and plumbing experts. The company leases office space and materials storage to serve as a central hub for the technicians, but approximately 80% of its work is conducted at client sites. The owner is active in operations, providing general oversight of the team, financial oversight, and high level project management. Based in Alberta, Canada, this business specializes in building automation design and commissioning for industrial and commercial clients. The company's service area includes the province of Alberta, Northwest Territories, and adjacent provinces. Priced at $5,150,000, the sellers have offered to carry 15% of the purchase price in addition to carrying 10% via seller equity roll or earn out. Additionally, they have offered to stay with the business for 1 to 2 years post close ensuring a smooth transition and positioning the company for continued success.<p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$5,150,000</strong></span>
+            <span>CASH FLOW <strong>$1,236,920</strong></span>
+    </p>
+</li>
+<li data-listingid="17960" data-price="1025000.00" data-cashflow="335646.00" data-alpha="5-Year Upward Trend in SK Vet Practice" data-recent="202504100337" data-industry="Vets/Pet Care/Animal Product">
+    <div class="photo glaze">
+        <a href='/Listing/5-Year-Upward-Trend-in-SK-Vet-Practice-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34357?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="5-Year Upward Trend in SK Vet Practice">
+        <a href='/Listing/5-Year-Upward-Trend-in-SK-Vet-Practice-For-Sale'>
+            5-Year Upward Trend in SK Vet Practice
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p>This Veterinary Practice does not require the buyer to be licensed to own. The clinic specializes in providing comprehensive veterinary services for small animals and livestock, making it a vital resource for pet owners and farmers alike. Key service offerings include: ambulatory services, preventative care, emergency surgery, and routine checkups. With a balanced clientele consisting of approximately 50% companion animals (primarily dogs and cats) and 50% livestock (including horses and cattle), they have positioned themselves as a versatile provider of animal health care. The team consists of 10 employees including: Office Manager, 2 Admin Assistants, 2 Registered Vet Techs, 1 Non-Registered Vet Tech, 2 Vet Assistants, and Kennel Staff. The decision to sell comes from the desire for retirement &ndash; the seller has offered to stay with the business for 2 years with the option to extend should the buyer desire. This veterinary practice is located in Stockholm, Saskatchewan, serving a 60-mile radius that encompasses both urban and rural communities. The clinic boasts a spacious 5,300 square foot facility designed to accommodate two exam rooms and one consult room, a dedicated surgery suite, a treatment room, and an X-ray room. The current owner plays an active role as the Veterinarian, dedicating their time to patient care, general oversight of operations, and emergency services. Priced at $1,025,000, growth opportunities include increasing the Medical Staff, implementing a marketing strategy, and expand into herd health consultation. Offering specialized herd health management services could appeal to local farmers looking to optimize livestock productivity. These opportunities present significant potential for revenue growth while enhancing community engagement. <p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,025,000</strong></span>
+            <span>CASH FLOW <strong>$335,646</strong></span>
+    </p>
+</li>
+<li data-listingid="17238" data-price="810000.00" data-cashflow="282506.00" data-alpha="Veterinary Care Serving Kansas Over 40 Years" data-recent="202412271217" data-industry="Vets/Pet Care/Animal Product">
+    <div class="photo glaze">
+        <a href='/Listing/Veterinary-Care-Serving-Kansas-Over-40-Years-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34261?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Veterinary Care Serving Kansas Over 40 Years">
+        <a href='/Listing/Veterinary-Care-Serving-Kansas-Over-40-Years-For-Sale'>
+            Veterinary Care Serving Kansas Over 40 Years
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p>This well-established veterinary practice has built a loyal and diverse client base throughout Manhattan and the neighboring communities of Chapman, Milford, Wakefield, Fort Riley, and Abilene, Kansas. Situated just outside Manhattan, the practice offers a comprehensive range of veterinary services, generating approximately 60% of revenue from medical and preventative care, 30% from surgical procedures, and 10% from emergency services. Services include routine wellness visits, vaccinations, diagnostics, treatment plans, emergency care, and a variety of surgical procedures. The practice operates from a 1,600-square-foot facility featuring two examination rooms, along with a dedicated 200-square-foot consultation room designed specifically for end-of-life and euthanasia services. Daily operations are supported by a skilled team of seven full-time employees, including a licensed veterinarian, two veterinary technicians, and three veterinary assistants, and an intern who help ensure efficient patient care and smooth clinic operations. The owner remains active as a practicing veterinarian alongside the other vet on staff and has elected to pursue retirement. To facilitate a seamless ownership transition, the seller is willing to provide 2&ndash;3 years of post sale support and is offering a 15% seller note, demonstrating confidence in the continued success and stability of the practice. Priced at $810,000, this acquisition presents several avenues for growth, including increasing awareness of emergency care capabilities, implementing recurring pet wellness programs, and expanding marketing efforts to further strengthen market penetration and client retention. <p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$810,000</strong></span>
+            <span>CASH FLOW <strong>$282,506</strong></span>
+    </p>
+</li>
+<li data-listingid="16282" data-price="1850000.00" data-cashflow="428626.00" data-alpha="Wholesale &amp; Distribution of Woman’s Apparel: 60% US 40% CAN" data-recent="202412120438" data-industry="Logistics/Distribution/Procurement">
+    <div class="photo glaze">
+        <a href='/Listing/Wholesale-Distribution-of-Woman-s-Apparel-60-US-40-CAN-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34254?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Wholesale &amp; Distribution of Woman’s Apparel: 60% US 40% CAN">
+        <a href='/Listing/Wholesale-Distribution-of-Woman-s-Apparel-60-US-40-CAN-For-Sale'>
+            Wholesale &amp; Distribution of Woman’s Apparel: 60% US 40% CAN
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p>With over 30 years of experience in the wholesale apparel industry, this company specializes in importing and distributing high-quality Italian women&rsquo;s clothing and accessories. Sales are evenly split between Canada and the United States, supported by a small, efficient team of four employees handling administration, warehouse operations, and bookkeeping. Headquartered in Toronto, Ontario, the business utilizes a warehouse in Toronto, with a U.S. distribution facility partnership for US based orders. Its curated focus on premium Italian fashion has made it a go-to supplier for boutiques and independent retailers seeking distinctive, stylish collections. The owner is preparing to sell the business as part of a planned retirement and currently spends approximately 30 hours per week managing daily operations, many of which can be delegated to existing staff. To ensure continuity, the seller is committed to a 1&ndash;2 year training and transition period and is willing to carry 20% of the purchase price, demonstrating strong confidence in the future success of the business. Priced at $1,850,000, the combination of an experienced team, balanced sales distribution across North America, and potential for growth through strategic initiatives makes it an attractive prospect for prospective buyers looking to enter or expand within the fashion industry.<p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$1,850,000</strong></span>
+            <span>CASH FLOW <strong>$428,626</strong></span>
+    </p>
+</li>
+<li data-listingid="8103" data-price="64000000.00" data-cashflow="13258177.00" data-alpha="GTA Architecture Firm with 80+ Staff" data-recent="202411120146" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/GTA-Architecture-Firm-with-80-Staff-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34237?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="GTA Architecture Firm with 80+ Staff">
+        <a href='/Listing/GTA-Architecture-Firm-with-80-Staff-For-Sale'>
+            GTA Architecture Firm with 80+ Staff
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate">For over 25 years this firm has specialized in large-scale institutional, commercial, and mixed-use developments, providing architectural services for high-rise residential towers, educational facilities, recreational complexes, and community infrastructure projects, including hockey arenas and other public venues. The company has cultivated an exceptionally loyal client base, with approximately 95% of revenues generated from repeat business with general contractors and real estate developers. The business is currently managing more than 47 active projects and maintains a work-in-progress portfolio valued at approximately $110 million. In addition, the company has established a substantial long-term project pipeline estimated at over $412 million across the next decade. Operationally, the firm is supported by a highly skilled and collaborative team of more than 80 professionals, including architects, designers, technologists, project managers, and administrative personnel. The organization benefits from a mature and experienced leadership structure, creating operational stability and reducing key-person dependency. The owners spend 3 days per week in office and are not client facing, the Associate Principals have been groomed to absorb the sellers role. Its service offering includes architectural design, feasibility and planning studies, master planning, CAD/Revit modeling and rendering, as well as building and fire code compliance consulting. The seller is prepared to retain a meaningful vested interest in the business through a carry of more than 30-40% and/or an equity rollover, demonstrating strong confidence in the company&rsquo;s long-term trajectory. The included working capital is over $6,000,000. To support continuity and future success, the seller is offering a transition period of up to three years. Growth opportunities include geographical expansion and offering service to clients in the US. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$64,000,000</strong></span>
+            <span>CASH FLOW <strong>$13,258,177</strong></span>
+    </p>
+</li>
+<li data-listingid="20979" data-price="5200000.00" data-cashflow="1416134.00" data-alpha="Residential Custom Design with GC Management: 100% Subcontracted Out" data-recent="202410140452" data-industry="Contracting/Building/Improvements">
+    <div class="photo glaze">
+        <a href='/Listing/Residential-Custom-Design-with-GC-Management-100-Subcontracted-Out-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34217?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Residential Custom Design with GC Management: 100% Subcontracted Out">
+        <a href='/Listing/Residential-Custom-Design-with-GC-Management-100-Subcontracted-Out-For-Sale'>
+            Residential Custom Design with GC Management: 100% Subcontracted Out
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p>The range of services includes design, plot sourcing, development, subdivision planning and remodels. There are seven full-time W2 staff members including a General Manager, two Project Managers, a Project Coordinator, a Draftsman, a Controller, and an Administrative Assistant &ndash; all labor and construction is subcontracted out. The owner dedicates approximately 20 hours per week focusing on financial reviews, and providing general oversight of the team. Given the existing personnel, no immediate replacement for the owner is necessary, as current staff can absorb these roles. This firm specializes in providing high-quality home design with project management focused on high-net-worth residential buyers. The dedicated team works out of an 1,800 sq ft office in Upstate New York. They have clients within a 50-mile radius of Saratoga County. To facilitate a smooth transition, the seller is willing to provide training for a period of 1-2 years, plus carry 20% of the purchase price to show his vested interest in the continued success of the business post close. Priced at $5,200,000, a 10% down payment of $520,000 returns $742,041 in the first year after debt payments! Currently, this business does not engage in any marketing activities. Implementing a marketing strategy could significantly enhance visibility and attract more clients. Potential growth avenues include digital marketing campaigns, social media engagement, and community outreach programs aimed at showcasing completed projects. <p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$5,200,000</strong></span>
+            <span>CASH FLOW <strong>$1,416,134</strong></span>
+    </p>
+</li>
+<li data-listingid="16667" data-price="515000.00" data-cashflow="151003.00" data-alpha="High-End Residential Architecture Firm: Owner  Seeking Strategic Buyer" data-recent="202407121118" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/High-End-Residential-Architecture-Firm-Owner-Seeking-Strategic-Buyer-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/34147?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="High-End Residential Architecture Firm: Owner  Seeking Strategic Buyer">
+        <a href='/Listing/High-End-Residential-Architecture-Firm-Owner-Seeking-Strategic-Buyer-For-Sale'>
+            High-End Residential Architecture Firm: Owner  Seeking Strategic Buyer
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p>Working on affluent residential architecture, this firm specializes in custom architecture and interior design with 75% of their projects being single-family residential properties, 15% commercial projects, and 10% in condo/multifamily properties. They are focused in neighborhoods such as Beverly Hills, Bel Air, West Hollywood, and Santa Monica; the majority of their work is concentrated in the Los Angeles area. Their client base consists of builders, property owners, and business owners who seek their expertise in creating high-end spaces. The team comprises two remote Administrative Support members alongside the owner being active in the business; seller is seeking a strategic growth buyer. He would like to stay on board for 3-5 years and has offered to carry or retain 30% of the purchase price to show vested interest in the continued success of the business post-close. Priced at $515,000, this business comes with a nice backlog! Growth opportunities include expanding into global markets such as Saudi Arabia, Dubai, and China. Venturing into these international markets can open up new avenues for business growth and exposure.<p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$515,000</strong></span>
+            <span>CASH FLOW <strong>$151,003</strong></span>
+    </p>
+</li>
+<li data-listingid="15459" data-price="940000.00" data-cashflow="250471.00" data-alpha="Installation of Surveillance Systems for Commercial Clients" data-recent="202403011146" data-industry="Maintenance/Service/Trades">
+    <div class="photo glaze">
+        <a href='/Listing/Installation-of-Surveillance-Systems-for-Commercial-Clients-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/32851?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Installation of Surveillance Systems for Commercial Clients">
+        <a href='/Listing/Installation-of-Surveillance-Systems-for-Commercial-Clients-For-Sale'>
+            Installation of Surveillance Systems for Commercial Clients
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p style="margin-right:8.5pt;text-align:justify;tab-stops:5.5in;">&nbsp;</p>The services offered include low voltage cable installations, IT support, and system maintenance. The company specializes in installing surveillance systems for commercial clients, which include multi-building apartment complexes, HOA&rsquo;s, hotels, strip malls, restaurants, hospitals, and municipalities. Notably, there are multi-year contracts in place with neighboring cities! This company is based in the San Francisco Bay Area with approximately 80% of projects being local, 15% would be regional, leaving the remaining 5% on the national scale. The team consists of six full-time employees, including an operations Manager, two low voltage cable installers, two IT staff members, and one Bookkeeper/Admin. The company also works with two crews of independent contractors to handle larger projects or peak demand periods. The Operations Manager handles day-to-day tasks and ensures that the business continues to run smoothly. The seller oversees the company&rsquo;s operations and is responsible for strategic planning and decision-making. However, this opportunity has provided a great work-life balance allowing the current owner to live out of the country part time. The reason for sale is to plan for retirement and in order to ensure a smooth transition for the new owner, the seller is willing to provide training for up to 1-2 years after the sale. Priced at $940,000, a buyer will need $94,000 of unborrowed funds. There are several growth opportunities that can be pursued by the new owner. These include expanding into temperature scanning camera installations and video monitoring services as well as exploring vertical markets like fire alarm installation and smart home systems integration. Additionally, there is potential for expanding into government and municipal contracts to further increase revenue streams. By capitalizing on these opportunities, the new owner can build upon the existing foundation and drive continued growth for the business. Catering to commercial businesses in the San Francisco Bay Area, the company has built a reputation for providing reliable and efficient surveillance system installation services to various industries, including property management, hospitality, healthcare, and retail. </div>
+
+    <p class="price">
+        <span>PRICE <strong>$940,000</strong></span>
+            <span>CASH FLOW <strong>$250,471</strong></span>
+    </p>
+</li>
+<li data-listingid="16478" data-price="3850000.00" data-cashflow="723713.00" data-alpha="Backlog over 10M: Commercial Roofing – Mostly Annual Maintenance" data-recent="202401110125" data-industry="Contracting/Building/Improvements">
+    <div class="photo glaze">
+        <a href='/Listing/Backlog-over-10M-Commercial-Roofing-Mostly-Annual-Maintenance-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/30766?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Backlog over 10M: Commercial Roofing – Mostly Annual Maintenance">
+        <a href='/Listing/Backlog-over-10M-Commercial-Roofing-Mostly-Annual-Maintenance-For-Sale'>
+            Backlog over 10M: Commercial Roofing – Mostly Annual Maintenance
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p>This commercial roofing company has offered service for 15+ years throughout Connecticut and New York with a niche in preventative maintenance and repairs. They have a repeat and diverse client base, serving universities, private schools, military facilities, hospitals, pharmaceutical laboratories, universities, and a range of municipal buildings. The currently have a WIP and Backlog with over $10 Million in contract work. Supported by a team of over 50 employees, operations include a Controller, HR Manager, Superintendent, two Project Managers, three Estimators, one Accounting Assistant, and 40+ Field Laborers. Included in the sale are $1.2 million in assets and over $1 million in working capital, ensuring a smooth transition and solid financial footing from day one. The owner remains semi-involved in coordinating field operations and oversight of internal functions, spending roughly 20 hours per week in the business. Planning for retirement, the owner is willing to carry 20% of the purchase price and stay on for up to two years. Priced at $3,850,000, this company is poised for a seamless transition. The business operates out of a 16,000 sq. ft. facility with 4,000 sq. ft. of office space. Currently there is no marketing or outside sales taking place, and there is a lot of untapped potential on the solar side of the business, which will greatly improve revenues and profit margins. <p><strong><em>&nbsp;</em></strong></p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$3,850,000</strong></span>
+            <span>CASH FLOW <strong>$723,713</strong></span>
+    </p>
+</li>
+<li data-listingid="7891" data-price="505000.00" data-cashflow="168164.00" data-alpha="Kauai Based Architecture Firm" data-recent="202310131137" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/Kauai-Based-Architecture-Firm-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/33912?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Kauai Based Architecture Firm">
+        <a href='/Listing/Kauai-Based-Architecture-Firm-For-Sale'>
+            Kauai Based Architecture Firm
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p><p>Their client base is evenly split between commercial clients and high-end residential homes. This boutique architecture firm offers planning, design, construction administration, and permit processing. Plus, the inclusion of sustainable design is particularly noteworthy given the increasing importance of environmental considerations in architecture. The team consists of two architects, a draftsman, a structural engineer intern, a project architect and an office manager. The owner is active, providing general oversight and assisting with the onboarding and planning of new projects &ndash; some of these responsibilities can be absorbed by the staff which suggests a capable and autonomous team. The seller has offered to stay with the business post-close for 3-5 years to show his dedication and to ensure a smooth transition. In addition to this transitional period, the seller has also offered to finance 20% of the purchase price to show his vested interest in the success of the business moving forward. This established firm has over three decades of experience in the architectural industry, with a service area primarily centered on Kauai but also extending to other islands. The 2024 revenue is set to be the best year in over a decade! </p><p>Priced at $505,000, A 10% down payment of $50,500 returns $89,234 in the first year after debt payments! This is a great opportunity for a buyer looking to expand geographically or a new architect looking to enjoy a reputation built over the past 3 decades. In terms of growth opportunities, the suggestion to implement a marketing strategy and collaborate with general contractors could help increase visibility and attract new clients.</p><p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$505,000</strong></span>
+            <span>CASH FLOW <strong>$168,164</strong></span>
+    </p>
+</li>
+<li data-listingid="239" data-price="985000.00" data-cashflow="315234.00" data-alpha="Project Management &amp; Design Layout for Homes – Owner is only a Vision Position" data-recent="202310040241" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/Project-Management-Design-Layout-for-Homes-Owner-is-only-a-Vision-Position-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/33884?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Project Management &amp; Design Layout for Homes – Owner is only a Vision Position">
+        <a href='/Listing/Project-Management-Design-Layout-for-Homes-Owner-is-only-a-Vision-Position-For-Sale'>
+            Project Management &amp; Design Layout for Homes – Owner is only a Vision Position
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p><p>Design, Remodel and Project management for homeowners with residential renovations including kitchen &amp; bath, countertops &amp; cabinetry and home additions. They have a team of skilled professionals who can transform any room into a beautiful and functional space. With higher interest rates, less people are moving &ndash; demand for remodel is up! The dedicated team includes: two carpenters, one designer, one marketing professional, and one bookkeeper. The owner is active, providing leadership, overseeing estimates, and meeting with his team. The owner does NOT do any design work or labor. This can be run remotely. The business operates out of a 2,400 square foot showroom for only $1,887 per month. The reason for selling is the owner's retirement planning, though he is looking forward to staying on board for 2-3 years. The owner is willing to finance 10% of the purchase price in order to show his vested interest in the continued success of the business post-close. </p><p>Priced at $985,000, a 10% down payment of $98,500 will return $162,829 in the first year after debt payments! A 165% return on investment! Their full-service approach covers all aspects of interior design, including bathroom remodeling, cabinet installation, and home design.</p><p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$985,000</strong></span>
+            <span>CASH FLOW <strong>$315,234</strong></span>
+    </p>
+</li>
+<li data-listingid="12642" data-price="4200000.00" data-cashflow="1410581.00" data-alpha="Manufacturer of Racking Systems for IT and Servers" data-recent="202308300258" data-industry="Manufacturing/Fabrication">
+    <div class="photo glaze">
+        <a href='/Listing/Manufacturer-of-Racking-Systems-for-IT-and-Servers-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/28459?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Manufacturer of Racking Systems for IT and Servers">
+        <a href='/Listing/Manufacturer-of-Racking-Systems-for-IT-and-Servers-For-Sale'>
+            Manufacturer of Racking Systems for IT and Servers
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p><p>This manufacturer designs and fabricates racking and cabinetry systems across Canada and the United States. Established in Toronto for over 50 years, this fabrication business has experienced significant growth and success in the industry. With over $1,000,000 in upcoming work, the company continues to expand its market presence and customer base. Their client base consists of IT companies, cabling contractors, distributors, data centers, and financial institutions &ndash; 70% is direct to the end user and 30 % is to distributors. They work with 40 to 50 clients annually. The company operates from a spacious 29,000 square foot facility that houses a design center, and production area. The company has 24 full-time staff members, including 16 skilled craftsmen in the shop and 6 administrative personnel in the office, and 2 in leadership. They do not do any installation or wiring of products. The owner is not involved in the business, providing minimal oversight as he has a team of experienced managers and employees who run the day-to-day operations. The seller has offered to carry 15% of the purchase price in addition to a 6-month training period in order to provide a seamless transition. Equipment and Inventory included is valued at $939,429, plus AR for the buyer&rsquo;s working capital is $145,000. In addition, they boast a work in progress of $650,000 with a backlog of $1,200,000! </p><p>Priced at $4,200,000, this business is primed and ready for a new owner to step in and enjoy a reputation that has been built over the past 50 years. A 15% down payment of $630,000, will return $792,611 in the first year after debt payments!</p><p style="margin-top:0in;margin-right:8.5pt;margin-bottom:8pt;text-align:justify;">&nbsp;</p><p style="margin-top:0in;margin-right:8.5pt;margin-bottom:8pt;text-align:justify;">&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$4,200,000</strong></span>
+            <span>CASH FLOW <strong>$1,410,581</strong></span>
+    </p>
+</li>
+<li data-listingid="11414" data-price="7050000.00" data-cashflow="1030222.00" data-alpha="Civil Engineering Firm with 100% Municipal Clients" data-recent="202308301224" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/Civil-Engineering-Firm-with-100-Municipal-Clients-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/33842?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Civil Engineering Firm with 100% Municipal Clients">
+        <a href='/Listing/Civil-Engineering-Firm-with-100-Municipal-Clients-For-Sale'>
+            Civil Engineering Firm with 100% Municipal Clients
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p><p>Work closely with cities, counties, and special districts to provide expertise in various aspects of engineering related to water and wastewater systems. This includes designing, planning, and implementing infrastructure projects such as water treatment plants, sewage systems, stormwater management, and other related facilities. Civil engineering firm focused on waste water and disaster relief for suffering communities! Roughly 50% of the work they do comes from infrastructure grants, and 50% comes from referring engineering firms who lack the expertise in this niche of water and wastewater management. Their team of 11 consists of 2 Licensed Engineers, 5 Non-Licensed Engineers, and 4 in administration. They work out of a 2,600 square foot office space and have the necessary resources to accommodate their operations effectively. They primarily serve the Central Valley of California, including clients in Kern County, Modesto, and Stockton. The current owner has decided to sell the firm in order to plan for retirement. The current owner&rsquo;s responsibilities include general oversight with limited direct interactions with clients. As part of the transition process, he is willing to provide a training period of 1-2 years to ensure a smooth handover of the operation. This will allow the new owners to familiarize themselves with the business operations, client base, and ongoing projects. In addition to the 1&ndash;2-year training period, the seller has offered to carry 25% of the purchase price via seller financing and an equity roll. </p><p>Priced at $7,050,000, this business is primed and ready for a new owner to step in and enjoy a reputation that has been built over the last 10 years. The current owner provides light oversight, handling hiring processes, and managing invoicing. These responsibilities can be absorbed by the existing staff or delegated to new hires as the business transitions to new ownership. One of the growth opportunities lies in outsourcing the grant writing. With an increasing demand for infrastructure development and maintenance, there is significant potential for expansion in their area. </p><p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$7,050,000</strong></span>
+            <span>CASH FLOW <strong>$1,030,222</strong></span>
+    </p>
+</li>
+<li data-listingid="19874" data-price="4495000.00" data-cashflow="912523.00" data-alpha="Road Infrastructure with Utility and Sewer Work – Owner to Stay On" data-recent="202308290341" data-industry="Contracting/Building/Improvements">
+    <div class="photo glaze">
+        <a href='/Listing/Road-Infrastructure-with-Utility-and-Sewer-Work-Owner-to-Stay-On-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/33839?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Road Infrastructure with Utility and Sewer Work – Owner to Stay On">
+        <a href='/Listing/Road-Infrastructure-with-Utility-and-Sewer-Work-Owner-to-Stay-On-For-Sale'>
+            Road Infrastructure with Utility and Sewer Work – Owner to Stay On
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p>Their services primarily focus on roadways, underground utilities, and water/sewer projects, catering to all five boroughs of New York City for the past two decades. This firm has proved a successful track record working with various New York City agencies such as the Department of Design and Construction, Department of Environmental Protection, School Construction Authority and Port Authority of NY &amp; NJ. There are 40-50 full-time W2 employees with union field staff in addition to the 2 VPs in place to take over. Their current backlog is over 54 million with more in the pipeline and they do not have any sort of designation such as MBE, WBE, or 8a etc. The business occupies a 25,000 square foot lot with a 4,000 square foot office space and comes with equipment and vehicles included in the purchase price, which have been valued at $2,861,000 during a 2023 appraisal. Priced at $4,495,000, the seller has offered to carry 10% of the purchase price in addition to a 10% equity roll in order to show his vested interest in the continued success of the business moving forward. The seller is planning for retirement and has offered a training period of 1-2 years to ensure a smooth handover. In terms of growth opportunities, this business has the potential to take on larger projects. <p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$4,495,000</strong></span>
+            <span>CASH FLOW <strong>$912,523</strong></span>
+    </p>
+</li>
+<li data-listingid="14911" data-price="5500000.00" data-cashflow="2431735.00" data-alpha="Manufacturing &amp; Fabrication of Wood &amp; Millwork – Passively Owned" data-recent="202303161133" data-industry="Manufacturing/Fabrication">
+    <div class="photo glaze">
+        <a href='/Listing/Manufacturing-Fabrication-of-Wood-Millwork-Passively-Owned-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/30090?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Manufacturing &amp; Fabrication of Wood &amp; Millwork – Passively Owned">
+        <a href='/Listing/Manufacturing-Fabrication-of-Wood-Millwork-Passively-Owned-For-Sale'>
+            Manufacturing &amp; Fabrication of Wood &amp; Millwork – Passively Owned
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p style="line-height:normal;">&nbsp;</p>Presenting a manufacturing &amp; fabrication company with a focus in wood and millwork where the owner is very much passive. They are boasting more than $6M in backlog and the asset value is over $2.6M; which includes a working capital of $1.8M, vehicles and equipment over $800,000. They have a recurring client base which consists of schools, universities, churches, and hospitals. They do not carry any designations such as MBE, WBE, or SDVOSB. The business owner enjoys running this company passively due to the experienced leadership team of 5 which includes a President who has been groomed to operate the business, 7 Administrators, 9 in the shop, and 6 in the field. Labor includes the General Manager, Foreman, Estimator, Production Manager, and Fabricators with all other labor subcontracted out for installation. The owner is willing to stay on for 1 year and is selling due to retirement as he established this business more than 30 years ago. Due to reasons for growth and expansion, they have moved into a building that 14,000 sq ft roughly 2 years ago and have experienced this continued growth trend ever since. The seller is willing to carry or roll equity at 15% to show his vested interest in the continued success of the business moving forward Priced at $5,500,000, this business comes with a proven history, a tenured staff, and reliable client base, allowing for a buyer to step in and continue operating and growing successfully from day one. Growth opportunities include continuing to follow GCs to high net-worth areas like Hawaii.<p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$5,500,000</strong></span>
+            <span>CASH FLOW <strong>$2,431,735</strong></span>
+    </p>
+</li>
+<li data-listingid="5311" data-price="925000.00" data-cashflow="254905.00" data-alpha="Luxury Black Car Services for Business  Executives" data-recent="202211151250" data-industry="Logistics/Distribution/Procurement">
+    <div class="photo glaze">
+        <a href='/Listing/Luxury-Black-Car-Services-for-Business-Executives-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/33318?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Luxury Black Car Services for Business  Executives">
+        <a href='/Listing/Luxury-Black-Car-Services-for-Business-Executives-For-Sale'>
+            Luxury Black Car Services for Business  Executives
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p style="margin-top:6.0pt;">&nbsp;</p>This company&rsquo;s primary clients are corporate/business travelers with prearranged car service to and from the airport. This makes up 70% of their revenue. An additional 15% comes from black car or limo service, which take professionals to and from meetings or are booked by a luxury hotel concierge service for their guests. The last 15% is from the school transport division, which takes students to field trips or after school activities. Not everyone wants to use a ride share app such as Uber or Lyft, and before ride share, not all people wanted to use a taxi, which is why for more than 25 years, this luxury transportation and black car service business has withstood the test of time! The company is located in Tampa and operates in about a 50-mile radius. The team consists of 1 Customer Service Manager, 1 Customer Service Rep, 1 Dispatch Manager, 1 Mechanic, and 40-50 contract drivers. The owner is only responsible for general oversight. In the purchase of this business is 15+ vehicles, including luxury sedans, luxury SUVs, executive vans, SUVs, minivan, passenger van valued at $332,000. The owner is ready to &ldquo;turn over the keys&rdquo; to the next owner so he can ease into retirement while he stays on board for 1 year during a transition period. This business is priced at $925,000. The owner is willing to carry 15% of the note, showing a vested interest in the ongoing success of the company. There is also space to expand service into non-emergency medical transportation.<p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$925,000</strong></span>
+            <span>CASH FLOW <strong>$254,905</strong></span>
+    </p>
+</li>
+<li data-listingid="13242" data-price="485000.00" data-cashflow="166150.00" data-alpha="Commercial Interior Design Business with Hospitality Focus" data-recent="202210240116" data-industry="Architecture/Engineering/Interior Design">
+    <div class="photo glaze">
+        <a href='/Listing/Commercial-Interior-Design-Business-with-Hospitality-Focus-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/32881?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Commercial Interior Design Business with Hospitality Focus">
+        <a href='/Listing/Commercial-Interior-Design-Business-with-Hospitality-Focus-For-Sale'>
+            Commercial Interior Design Business with Hospitality Focus
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p>With more than three decades of experience, this established interior design and procurement firm has built a reputation for delivering high-end, turnkey interiors to a loyal base of commercial clients. Its portfolio features globally recognized brands such as Hilton Hotels, Marriott International / Starwood Hotels, Hyatt Hotels Corporation, TAJ Hotels, as well as projects for Kingdom of Saudi Arabia. The firm has successfully completed over 220 projects spanning condominium high-rises, hotels, and restaurants, demonstrating both scale and consistency. Operations are streamlined with a lean, experienced team that includes a Project Director and a Purchasing Agent/Bookkeeper. The current owner is not involved in day-to-day billable work, instead focusing on high-level strategy and internal leadership, while maintaining a limited in-office presence (three days per week). To support a seamless transition, the owner is committed to remaining involved for 2&ndash;3 years and is further aligning interests by offering to carry 30% of the purchase price. Priced at $485,000, this business is primed for a new owner to step in and continue with a brand that has been built over 3 decades. There is an opportunity for growth in the business development of this organization as most of their clients are repeat/existing base.<p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$485,000</strong></span>
+            <span>CASH FLOW <strong>$166,150</strong></span>
+    </p>
+</li>
+<li data-listingid="18167" data-price="37000000.00" data-cashflow="9100676.00" data-alpha="B2B Wholesale &amp; Distribution of Legalized Consumables" data-recent="202209200931" data-industry="Manufacturing/Fabrication">
+    <div class="photo glaze">
+        <a href='/Listing/B2B-Wholesale-Distribution-of-Legalized-Consumables-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/33128?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="B2B Wholesale &amp; Distribution of Legalized Consumables">
+        <a href='/Listing/B2B-Wholesale-Distribution-of-Legalized-Consumables-For-Sale'>
+            B2B Wholesale &amp; Distribution of Legalized Consumables
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p style="tab-stops:right 254.1pt left 5.5in;">&nbsp;</p>This B2B business has two primary client types: smaller wholesalers and direct to shop owners. They focus mainly on Distribution and Logistics to other smaller wholesalers which make up 59% of their revenue, while 38% is sold Business to Business to multi location owners; less than 3% is sold direct to the consumer and this is intentional for research and development purposes. Services include wholesale, coordinating manufacturing, packaged development with fulfillment, and arranging logistics through 3rd party freight. They operate out of a 12,000 sq. ft. distribution facility in Southern California with a new distribution space in Florida which was added in 2023 to keep up with the growth and demand. The operations are managed by the leadership team which includes a CFO, General Manager, VP of Sales, and Retail Lead, with 2 Manufacturing Leads, Warehouse Lead, 4 Warehouse Associates, 5 In House Sales Reps, 24 Packagers, and 19 Outside Sales Reps. They do not have any drivers, all are outsourced. The goal for selling is to expand with a Strategic Buyer or Equity Group who can bring strong business acumen. The owner will remain on board for 4-5 years and is willing to do a 35% carry or equity roll combo as a sign of their vested interest in the business&rsquo;s success. This business is priced at $37,000,000, producing a strong profit margin! Another growth area is in manufacturing, bringing it in house to boost productivity. Currently there are 36 States who have recognized these Low-Dose consumables as a legal product and there are projected to be another 7 states that will follow suit in the next 6-9 months. The business does not sell any traditional cannabis products but rather regulated hemp which allows them to legally sell across state lines. <p style="tab-stops:right 254.1pt left 5.5in;">&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$37,000,000</strong></span>
+            <span>CASH FLOW <strong>$9,100,676</strong></span>
+    </p>
+</li>
+<li data-listingid="14488" data-price="4600000.00" data-cashflow="0" data-alpha="Parks, Roads Infrastructure with 48 million in Backlog" data-recent="202205250234" data-industry="Contracting/Building/Improvements">
+    <div class="photo glaze">
+        <a href='/Listing/Parks-Roads-Infrastructure-with-48-million-in-Backlog-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/32872?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Parks, Roads Infrastructure with 48 million in Backlog">
+        <a href='/Listing/Parks-Roads-Infrastructure-with-48-million-in-Backlog-For-Sale'>
+            Parks, Roads Infrastructure with 48 million in Backlog
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p>&nbsp;</p><p>This Civil based Infrastructure business performs Site Prep for Parks, Roads and School Districts with a focus in paving. Their repeat client base includes the DOT, Department of Parks &amp; Rec and the Port Authorities. The proof is in the performance with this NYC business as they have never defaulted on a project in their 43-year history. This business currently has over $48M in contracts! The assets are valued over 4 million, which include $2,350,000 in heavy equipment, $466,000 in vehicles and they will leave $500,000 in Working Capital! This makes the loan over-collateralized! The business utilizes a 12,000 sq. ft. building which includes an office, shop, machines, storage with 8,000 sq. ft. of unused space that could be used for expansion! The team consists of 20 core people, there is no shortage of trained professionals at hand, including office staff, project managers, and foremen plus 30-50 union laborers. The owner currently works about 25 hours a week and will provide transition for 2-3 years. The owner is ready to retire but has a vested interest in the continuing success of this business, to show good faith he is willing to finance and/or hold a 20% Equity Roll. </p><p>Priced at $4,600,000, this business is primed and ready for a new owner to step in. Their work falls under the municipal umbrella: meaning if there should be a recession, their workflow will not be impacted. In fact, due to the US Infrastructure Bill, this business will grow significantly as $66 Billion dollars has been set aside for public transportation infrastructure work. A new owner could add plumbing, precast, fencing and hardscaping to the list of services as these are all growth opportunities. A buyer must qualify for a Minority, Woman or Veteran designation to own majority of this business. </p><p>&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$4,600,000</strong></span>
+    </p>
+</li>
+<li data-listingid="12355" data-price="680000.00" data-cashflow="206395.00" data-alpha="Air Quality, Water Testing, and Lead Inspection for  Municipalities" data-recent="202204130246" data-industry="Environmental/Geo/Agriculture">
+    <div class="photo glaze">
+        <a href='/Listing/Air-Quality-Water-Testing-and-Lead-Inspection-for-Municipalities-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/32845?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Air Quality, Water Testing, and Lead Inspection for  Municipalities">
+        <a href='/Listing/Air-Quality-Water-Testing-and-Lead-Inspection-for-Municipalities-For-Sale'>
+            Air Quality, Water Testing, and Lead Inspection for  Municipalities
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p style="margin-right:9.0pt;">&nbsp;</p><p>This business offers vital services, including inspection and sampling of air monitoring, water &amp; mold sampling, and air &amp; lead inspections. They serve banks, school districts, municipalities, and come corporate clients. Their location includes an office, 7 total storage facilities, an equipment shed, and covered parking area (all at the same location). Included in the sale is over $180,000 in assets, including several trucks, trailers, and XRF analyzer, and AR, which makes this bank loan over 50% collateralized. With over 40 years of experience, this business completes work in three states &ndash; Arkansas, Mississippi, and 90% in Louisiana. The staff consists of 2 full time employees, an admin, and subcontracted crews. The reason for the sale is because the owner was given a cancer diagnosis (now in remission), however, she is willing to train and transition a new owner for 6 months to 1 year, as well as carry 10% of the list price in a note! While the seller does assist with bidding, the employees on staff are trained to do so as well and can absorb this responsibility with ease. </p><p>At a price of $680,000, and a down payment of $68,000, a buyer would expect to see a return of $104,728 in the first year after debt payments!</p><p style="margin-right:9.0pt;"><strong><em>&nbsp;</em></strong></p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$680,000</strong></span>
+            <span>CASH FLOW <strong>$206,395</strong></span>
+    </p>
+</li>
+<li data-listingid="9343" data-price="2095000.00" data-cashflow="575319.00" data-alpha="Amazon &amp; E-Commerce Drop Ship" data-recent="202104160135" data-industry="Tech: IT/Software/ECommerce">
+    <div class="photo glaze">
+        <a href='/Listing/Amazon-E-Commerce-Drop-Ship-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/30077?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Amazon &amp; E-Commerce Drop Ship">
+        <a href='/Listing/Amazon-E-Commerce-Drop-Ship-For-Sale'>
+            Amazon &amp; E-Commerce Drop Ship
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p style="margin-right:8.5pt;line-height:115%;tab-stops:5.5in;">&nbsp;</p><p>Offering over 400,000 SKU&rsquo;s, focused on office and janitorial supplies, with over 20 vendors and 75+ manufacturers, they primarily service B2B customers, made up of small to medium sized businesses. Being a dropship ecommerce company, they carry little overhead - this order fulfillment company can be run from anywhere in the United States. This is proven to be a remote company, as the owner has relocated to 3 different states over the last 10 years. This business has been awarded a contract to sell office supplies to a network of over 250 hospitals and 350,000 shipping locations nationwide, including doctors&rsquo; offices. The current owner is looking to sell this business due to health concerns as he is preparing to undergo back surgery but is confident of the continual success of this business and has offered a much larger than normal Promissory note of 25%, plus 1 year of training! </p><p>Priced at $2,095,000, the business is positioned to grow and expand in the online retail space. They are qualified for Amazon Seller Prime but are not currently using it &ndash; taking advantage of this qualification would lead to a substantial increase in traffic and revenue. Their website is highly secure with the Green Address Bar SSL Certificate (highest in industry standard, equal to bank standard) and is tested daily to ensure its durability. </p><p><br /><span style="line-height:107%;"><a name="_Hlk9338248"></a></span></p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$2,095,000</strong></span>
+            <span>CASH FLOW <strong>$575,319</strong></span>
+    </p>
+</li>
+<li data-listingid="15560" data-price="11750000.00" data-cashflow="2416800.00" data-alpha="Mechanical Advisory Firm: Recurring Clients are 90% of Revenue" data-recent="202010140213" data-industry="Maintenance/Service/Trades">
+    <div class="photo glaze">
+        <a href='/Listing/Mechanical-Advisory-Firm-Recurring-Clients-are-90-of-Revenue-For-Sale'>
+            <div class="listing-photo" style="background-image:url(/Umbraco/API/Documents/Download/29815?tn=true )"></div>
+            
+            
+        </a>
+    </div>
+
+    <h4 class="listing-title" title="Mechanical Advisory Firm: Recurring Clients are 90% of Revenue">
+        <a href='/Listing/Mechanical-Advisory-Firm-Recurring-Clients-are-90-of-Revenue-For-Sale'>
+            Mechanical Advisory Firm: Recurring Clients are 90% of Revenue
+
+            
+        </a>
+    </h4>
+
+    <div class="listing-subtitle truncate"><p style="margin-top:6.0pt;margin-right:0in;margin-bottom:6.0pt;margin-left:0in;tab-stops:right 254.1pt 4.25in left 5.5in;">With 90% of revenue coming from recurring clients, this mechanical advisory company subcontracts almost all their labor. They have been serving major commercial clients since 1992 in HVAC, mechanical, and plumbing and 80% of their business is from new construction with the remaining 20% coming from maintenance &amp; repairs work. Deemed an essential business amid the pandemic, this company&rsquo;s largest customers are food processing facilities and Amazon distribution centers, with a strong foothold in the logistical and institutional sectors. Their highly experienced team with 5+ year tenures, has over 100 years of combined experience; it consists of the owner, who acts as General Manager, plus 1 Project Manager, 1 Estimator, 1 Office Manager/Bookkeeper, and subcontractors as needed (3 of which are exclusive to this company).</p><p style="margin-top:6.0pt;margin-right:0in;margin-bottom:6.0pt;margin-left:0in;tab-stops:right 254.1pt 4.25in left 5.5in;">Using proprietary software that tracks the breakdown of all of their costs for each individual project has set them apart from the competition; it allows them to be exceptionally cost-conscious and pursue jobs that match their skill set, while being cost-effective. Clients know this company will always stay on budget. In addition, they have never lost money on a project due to their scientific approach to pricing.</p><p style="margin-right:8.5pt;text-align:justify;text-justify:inter-ideograph;tab-stops:5.5in;">Established in 1992, they are a legacy company in the construction world; they receive invitations from the contracting and construction communities to bid a job and have a current win rate on bids of 50%! &nbsp;&nbsp;This company does not market and advertising as 100% of their customers come from referrals from existing customers. With a current backlog of $6.5M, the team is committed to seeing a job through from beginning to end, from the bidding process to coordinating the resources and installation needed for the project. Services include plumbing, heating, ventilation, air conditioning, sprinklers, industrial gas fitting, steam fitting, process piping, and pneumatics. </p>This would be a fantastic bolt-on opportunity for a control&rsquo;s contractor, electrician, or civil contractor. Creating synergy between two companies would be an incredible opportunity to expand the market share and boost revenue.<p style="margin-right:8.5pt;text-align:justify;text-justify:inter-ideograph;tab-stops:5.5in;">&nbsp;</p></div>
+
+    <p class="price">
+        <span>PRICE <strong>$11,750,000</strong></span>
+            <span>CASH FLOW <strong>$2,416,800</strong></span>
+    </p>
+</li>                    </ul>
+
+            </section>
+        </div>
+    </div>
+</section>
+
+<script>
+    $(function () {
+        $(".top-level-listings .truncate").truncate({
+            width: 'auto',
+            token: '&hellip;',
+            side: 'right',
+            multiline: true
+        });
+    });
+</script>

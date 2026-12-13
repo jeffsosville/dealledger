@@ -53,7 +53,11 @@ from financial_basis import financial_fields, policy_fields
 from dental_hsdpt_scraper import DentalHsdptScraper
 from dental_ddsmatch_scraper import DentalDdsmatchScraper
 from medicalpracticesusa_scraper import MedicalPracticesUsaScraper
+from naz_business_scraper import NazBusinessScraper
+from svnmarinas_scraper import SvnMarinasScraper
+from thefirmadv_scraper import TheFirmAdvScraper
 from dental_ads_scraper import DentalADSScraper
+from dental_choice_scraper import DentalChoiceScraper
 try:                                    # same id-reuse mechanism V6 uses (principle 15)
     import cr_w2_wp_status_identity as _crw2
 except ImportError:
@@ -512,12 +516,43 @@ BROKERS["ddsmatch"] = {
     "displayed": lambda: DentalDdsmatchScraper.last_displayed,
     "sold_updates_only": True,
 }
+# choicetransitions.com (Q1-A2): publishes an asking price on each detail page
+# (no price_policy); count = the index footer's "of N results".
+BROKERS["choicetransitions"] = {
+    "domain": "choicetransitions.com",
+    "account": "choicetransitions",
+    "display_name": "Choice Transitions",
+    "fn": lambda: DentalChoiceScraper().scrape("choicetransitions"),
+    "displayed": lambda: DentalChoiceScraper.last_displayed,
+    "sold_updates_only": True,
+}
 BROKERS["medicalpracticesusa"] = {
     "domain": "medicalpracticesusa.com",
     "account": "medicalpracticesusa",
     "display_name": "Medical Practices USA",
     "fn": lambda: MedicalPracticesUsaScraper().scrape("medicalpracticesusa"),
     "displayed": lambda: MedicalPracticesUsaScraper.last_displayed,
+}
+BROKERS["naz-business"] = {
+    "domain": "naz-business.com",
+    "account": "naz-business",
+    "display_name": "Naz Business Group",
+    "fn": lambda: NazBusinessScraper().scrape("naz-business"),
+    "displayed": lambda: NazBusinessScraper.last_displayed,
+}
+BROKERS["svnmarinas"] = {
+    "domain": "svnmarinas.com",
+    "account": "svnmarinas",
+    "display_name": "SVN | Marinas",
+    "fn": lambda: SvnMarinasScraper().scrape("svnmarinas"),
+    "displayed": lambda: SvnMarinasScraper.last_displayed,
+}
+BROKERS["thefirmadv"] = {
+    "domain": "thefirmadv.com",
+    "account": "thefirmadv",
+    "display_name": "The Firm Advisors",
+    "fn": lambda: TheFirmAdvScraper().scrape("thefirmadv"),
+    "displayed": lambda: TheFirmAdvScraper.last_displayed,
 }
 
 
