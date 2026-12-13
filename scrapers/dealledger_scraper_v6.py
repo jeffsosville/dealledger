@@ -3593,6 +3593,7 @@ SPECIALIZED_DOMAINS = {
     "restaurantsbarsforsale.com",    # alias of Sanborn & Company (brokers_clean row crawled its Sold/Leased search)
     "therestaurantbrokers.com",      # TheRestaurantBrokersScraper (run_specialized key therestaurantbrokers; J12 2026-12-12)
     "northeastbusinessbrokers.com",  # NortheastBBScraper (run_specialized key northeastbusinessbrokers; J9 2026-12-12)
+    "thrivefinancialgrp.com",        # ThriveScraper (run_specialized key thrive; J10 2026-12-12; sitemap detail pages)
     "thefirmadv.com",                # TheFirmAdvScraper (run_specialized key thefirmadv): showAll POST, 61 cards
 }
 

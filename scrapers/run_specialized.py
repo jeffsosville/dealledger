@@ -62,6 +62,7 @@ from svnmarinas_scraper import SvnMarinasScraper
 from thefirmadv_scraper import TheFirmAdvScraper
 from sanborn_scraper import SanbornScraper
 from therestaurantbrokers_scraper import TheRestaurantBrokersScraper
+from thrive_scraper import ThriveScraper
 from textblock_scraper import UnitedMedcareScraper, DakinScraper
 from dental_ads_scraper import DentalADSScraper
 from dental_choice_scraper import DentalChoiceScraper
@@ -631,6 +632,15 @@ BROKERS["therestaurantbrokers"] = {
     "display_name": "The Restaurant Brokers",
     "fn": lambda: TheRestaurantBrokersScraper().scrape("therestaurantbrokers"),
     "displayed": lambda: TheRestaurantBrokersScraper.last_displayed,
+}
+# J10 2026-12-12: public /listing/<slug>/ pages from listing-sitemap.xml (index is member-gated).
+BROKERS["thrive"] = {
+    "domain": "thrivefinancialgrp.com",
+    "account": "thrive",
+    "display_name": "Thrive Financial Group",
+    "fn": lambda: ThriveScraper().scrape("thrive"),
+    "displayed": lambda: ThriveScraper.last_displayed,
+    "sold_updates_only": True,
 }
 # J5 2026-12-12: text-block pages (heading + paragraph, no card / link / price field).
 BROKERS["unitedmedcare"] = {
