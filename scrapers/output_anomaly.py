@@ -171,7 +171,11 @@ def evaluate(listings: list[dict], history: list[dict] | None, domain: str) -> d
         hosts_hist[h] = hosts_hist.get(h, 0) + 1
     def _host_ok(u):
         h = _bare(urlsplit(u or "").netloc) if u else ""
-        return (not h) or _on_domain(h, domain) or hosts_hist.get(h, 0) >= 3
+        # J8-B 2026-12-12: a DealRelations white-label feed host (<firm>.dealrelations.com) is the broker's own
+        # embedded feed (V6 iframe unwrap / DR_FEED_FIRST), not an off-site redirect. homecarebuysell.com tripped
+        # on its first crawl (feed host mgm.dealrelations.com has no history yet).
+        return ((not h) or _on_domain(h, domain) or hosts_hist.get(h, 0) >= 3
+                or h.endswith(".dealrelations.com"))
     off = sum(1 for l in rows if not _host_ok(l.get("url")))
     sig["offdomain"] = round(off / n, 3)
     nl = sum(1 for l in rows
@@ -182,7 +186,10 @@ def evaluate(listings: list[dict], history: list[dict] | None, domain: str) -> d
               if _ARTICLE_RE.match((l.get("title") or "").strip())
               or (l.get("title") or "").strip().endswith("?"))
     sig["article"] = round(art / n, 3)
-    nofin = sum(1 for l in rows if not has_financial(l)) / n
+    # J8-B 2026-12-12: broker-marked sold rows carry no figures by design (homecarebuysell: 11 sold + 1 active
+    # read as "92% no financials"); judge the no-financial share on the non-sold rows only.
+    live_rows = [l for l in rows if (l.get("status") or "active") != "sold"]
+    nofin = (sum(1 for l in live_rows if not has_financial(l)) / len(live_rows)) if live_rows else 0.0
     sig["nofin"] = round(nofin, 3)
     abs_fired = []
     if sig["offdomain"] >= OFFDOMAIN_SHARE:
@@ -191,7 +198,7 @@ def evaluate(listings: list[dict], history: list[dict] | None, domain: str) -> d
         abs_fired.append(f"nonlisting {nl}/{n} nav/page-type URLs or titles")
     if sig["article"] >= ARTICLE_SHARE:
         abs_fired.append(f"article {art}/{n} article-shaped titles")
-    if n >= NOFIN_ABS_MIN_ROWS and nofin >= NOFIN_CURRENT:
+    if len(live_rows) >= NOFIN_ABS_MIN_ROWS and nofin >= NOFIN_CURRENT:
         abs_fired.append(f"nofin {nofin:.0%} of rows have no price/cash flow/revenue")
 
     # ---- history

@@ -64,6 +64,7 @@ from sanborn_scraper import SanbornScraper
 from therestaurantbrokers_scraper import TheRestaurantBrokersScraper
 from thrive_scraper import ThriveScraper
 from textblock_scraper import UnitedMedcareScraper, DakinScraper
+import j8b_scrapers as _j8b
 from dental_ads_scraper import DentalADSScraper
 from dental_choice_scraper import DentalChoiceScraper
 try:                                    # same id-reuse mechanism V6 uses (principle 15)
@@ -658,6 +659,30 @@ BROKERS["dakin"] = {
     "fn": lambda: DakinScraper().scrape("dakin"),
     "displayed": lambda: DakinScraper.last_displayed,
 }
+
+
+# J8-B 2026-12-12: known brokers whose V6 crawl read 0 rows (text blocks / JSON-in-attribute / JS grid / category pages).
+for _key, _dom, _name, _cls, _sold in [
+    ("corbettbusinessgroup", "corbettbusinessgroup.com", "Corbett Business Group", _j8b.CorbettScraper, True),
+    ("practiceop", "practiceop.com", "Practice Opportunities", _j8b.PracticeOpScraper, False),
+    ("libertyexchange", "libertyexchange.com", "Liberty Business Exchange", _j8b.LibertyScraper, False),
+    ("sellmyroutes", "sellmyroutes.com", "Premier Route Consulting", _j8b.SellMyRoutesScraper, False),
+    ("macorassociates", "macorassociates.com", "MACOR Associates", _j8b.MacorScraper, False),
+    ("ajvconsultinggroup", "ajvconsultinggroup.com", "AJV Consulting Group", _j8b.AjvScraper, True),
+    ("exitconsultinggroup", "exitconsultinggroup.com", "Exit Consulting Group", _j8b.ExitConsultingScraper, True),
+    ("alexandercovington", "alexandercovington.com", "Alexander, Covington & Co.", _j8b.AlexanderCovingtonScraper, False),
+    ("acuityma", "acuityma.com", "Acuity Mergers + Acquisitions", _j8b.AcuityScraper, False),
+    ("mwbusinessadvisors", "mwbusinessadvisors.com", "Midwest Business Advisors", _j8b.MwScraper, True),
+    ("orlovcompany", "orlovcompany.com", "Orlov & Company", _j8b.OrlovScraper, True),
+    ("mibusinessadvisors", "mibusinessadvisors.com", "Michigan Business Advisors", _j8b.MibaScraper, False),
+]:
+    BROKERS[_key] = {
+        "domain": _dom, "account": _key, "display_name": _name,
+        "fn": (lambda _c=_cls, _k=_key: _c().scrape(_k)),
+        "displayed": (lambda _c=_cls: _c.last_displayed),
+    }
+    if _sold:
+        BROKERS[_key]["sold_updates_only"] = True
 
 
 def _register_wp_rest_brokers():

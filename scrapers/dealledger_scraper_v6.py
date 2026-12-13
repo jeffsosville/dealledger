@@ -3668,6 +3668,10 @@ SPECIALIZED_DOMAINS = {
     "northeastbusinessbrokers.com",  # NortheastBBScraper (run_specialized key northeastbusinessbrokers; J9 2026-12-12)
     "thrivefinancialgrp.com",        # ThriveScraper (run_specialized key thrive; J10 2026-12-12; sitemap detail pages)
     "thefirmadv.com",                # TheFirmAdvScraper (run_specialized key thefirmadv): showAll POST, 61 cards
+    # J8-B 2026-12-12 (scrapers/j8b_scrapers.py; run_specialized key = domain stem)
+    "corbettbusinessgroup.com", "practiceop.com", "libertyexchange.com", "sellmyroutes.com",
+    "macorassociates.com", "ajvconsultinggroup.com", "exitconsultinggroup.com", "alexandercovington.com",
+    "acuityma.com", "mwbusinessadvisors.com", "orlovcompany.com", "mibusinessadvisors.com",
 }
 
 
