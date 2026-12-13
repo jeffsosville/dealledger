@@ -20,7 +20,18 @@ SCOPE (Jeff rule 1/2, chat J7)
   Sold/Leased cards: status 'sold' with the label verbatim; the runner registers this broker with
   sold_updates_only, so they only update rows we already hold (no backfill of old sold inventory).
 
-COUNT = in-scope Active cards across the pages read (9 on 2026-12-11). Pages are read until a page
+RESTAURANT SPACES (Jeff rule, 2026-12-12 17:14: "no spaces")
+  Second-generation / conversion / turnkey restaurant SPACES sold for FF&E + lease are not businesses
+  for sale. Each priced Active card's own detail page is read (one fetch per Active card):
+    IN    operating evidence: "Annual Gross Sales: $..." or "Seller's Discretionary Earnings" in the
+          financials, or operating copy ("current menu", "serving the community", "years in business").
+    FLAG  no operating evidence, but the copy calls it a known/popular/successful restaurant: not
+          indexed, listed in last_stats['flagged'] for Jeff (when ambiguous, flag, don't index).
+    OUT   everything else (copy sells the space: "any concept", "build-out", "turnkey" etc.).
+  2026-12-12: IN 10140, 20148, 20153 (gross sales stated), 20140 (current menu); FLAG 20157; OUT 20154, 20156,
+  20152, 20149.
+
+COUNT = in-scope Active cards across the pages read (4 on 2026-12-12; 9 on 2026-12-11 before the spaces rule). Pages are read until a page
 has no Active card (active cards are listed first).
 Identity = the card's detail URL (same URLs the V6 rows use, so ids are reused).
 """
@@ -95,6 +106,30 @@ def classify(card: Dict) -> Dict:
     return {"kind": "active", "reason": None}
 
 
+_OPERATING = re.compile(
+    r"annual gross sales\s*:?\s*\$?\s*\d|seller'?s discretionary earnings|\bSDE\b\s*\)?\s*:?\s*\$?\d"
+    r"|current menu|serving the community|years in business|in business (?:for|since)", re.I)
+_KNOWN_RESTAURANT = re.compile(
+    r"\b(?:known|popular|successful|favorite)\s+(?:[\w&,'-]+\s+){0,3}?(?:restaurant|spot|pub|bar|cafe|eatery)\b", re.I)
+
+
+def detail_text(html: str) -> str:
+    soup = BeautifulSoup(html or "", "html.parser")
+    main = soup.select_one(".entry-content") or soup.select_one("article") or soup
+    return _clean(main.get_text(" ", strip=True))
+
+
+def classify_detail(text: str) -> Dict:
+    """Restaurant-space rule on the card's own detail page -> {'kind': 'active'|'flag'|'out', 'reason'}."""
+    if not text:
+        return {"kind": "flag", "reason": "detail page not read: no operating evidence"}
+    if _OPERATING.search(text):
+        return {"kind": "active", "reason": None}
+    if _KNOWN_RESTAURANT.search(text):
+        return {"kind": "flag", "reason": "no sales/operating figures; copy calls it a known restaurant (Jeff to decide)"}
+    return {"kind": "out", "reason": "restaurant space, no operating business (Jeff Dec 12)"}
+
+
 def _state(location: Optional[str]) -> str:
     return "WY" if location and "wyoming" in location.lower() else "CO"
 
@@ -135,9 +170,11 @@ class SanbornScraper:
         r.raise_for_status()
         return r.text
 
-    def scrape(self, account: str = "sanborn", pages: Optional[List[str]] = None) -> List[Dict]:
+    def scrape(self, account: str = "sanborn", pages: Optional[List[str]] = None,
+               details: Optional[Dict[str, str]] = None) -> List[Dict]:
+        """pages / details (url -> html) are for tests; None = fetch live."""
         SanbornScraper.last_displayed = None
-        rows, seen, out, n_active, n_sold, read = [], set(), [], 0, 0, 0
+        rows, seen, out, flagged, n_active, n_sold, read = [], set(), [], [], 0, 0, 0
         for p in range(1, MAX_PAGES + 1):
             if pages is not None:
                 if p > len(pages):
@@ -165,16 +202,35 @@ class SanbornScraper:
                     out.append((c["ref"], c["title"][:60], k["reason"]))
                     continue
                 if k["kind"] == "active":
+                    if details is not None:
+                        html_d = details.get(c["url"], "")
+                    else:
+                        time.sleep(PAUSE)
+                        try:
+                            html_d = self.fetch(c["url"])
+                        except Exception as e:          # no evidence -> flag, never index
+                            print(f"[sanborn] detail {c['ref']} failed: {e}")
+                            html_d = ""
+                    d = classify_detail(detail_text(html_d))
+                    if d["kind"] == "out":
+                        out.append((c["ref"], c["title"][:60], d["reason"]))
+                        continue
+                    if d["kind"] == "flag":
+                        flagged.append((c["ref"], c["title"][:60], d["reason"]))
+                        continue
+                if k["kind"] == "active":
                     n_active += 1
                 else:
                     n_sold += 1
                 rows.append(to_row(c, k["kind"], account))
             if not any_active:
                 break
-        SanbornScraper.last_stats = {"pages_read": read, "active": n_active, "sold_cards": n_sold, "out_of_scope": out}
+        SanbornScraper.last_stats = {"pages_read": read, "active": n_active, "sold_cards": n_sold,
+                                     "out_of_scope": out, "flagged": flagged}
         SanbornScraper.last_displayed = {
             "count": n_active, "source": "counted",
             "note": (f"in-scope Active cards over {read} page(s) (no printed total); "
-                     f"{len(out)} Active out of scope (real estate / lease-only space); sold/leased cards not counted")}
+                     f"{len(out)} Active out of scope (real estate / lease-only / restaurant space), "
+                     f"{len(flagged)} flagged (no operating evidence); sold/leased cards not counted")}
         print(f"[sanborn] {len(rows)} rows; {SanbornScraper.last_stats}")
         return rows
