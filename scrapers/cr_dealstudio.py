@@ -217,8 +217,11 @@ def handler_dealstudio(url, html, broker_name, fetcher):
             row["broker_status_text"] = label
         out.append(row)
     _enrich_missing_financials(out, fetcher, domain)
-    _w3.note_displayed(domain, len(cards), "Deal Studio listing cards (all pages)",
-                       f"{pages} page(s) read")
+    # for-sale + pending cards only: sold cards are not the broker's count
+    _w3.note_displayed(domain, _w3.forsale_count(out), "Deal Studio listing cards (all pages)",
+                       f"{pages} page(s) read; {len(cards)} cards, "
+                       f"{len(cards) - _w3.forsale_count(out)} sold/non-active/dropped excluded",
+                       source="counted", active_only=True)
     untitled = len(BeautifulSoup(html or "", "html.parser").select("div.listingBox")) - len(
         BeautifulSoup(html or "", "html.parser").select("div.listingBox .listingTitle a[href]"))
     if untitled:

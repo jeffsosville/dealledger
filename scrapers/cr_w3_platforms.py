@@ -51,12 +51,27 @@ def _bare(host: str) -> str:
     return host[4:] if host.startswith("www.") else host
 
 
-def note_displayed(domain: str, count, text: str = "", note: str = "") -> None:
-    """Record the broker's own count for `domain` (read by feed_displayed)."""
+def note_displayed(domain: str, count, text: str = "", note: str = "",
+                   source: str = "stated", active_only: bool = False) -> None:
+    """Record the broker's own count for `domain` (read by feed_displayed).
+
+    active_only=True (2026-12-11): `count` is the FOR-SALE count (For Sale /
+    Available + Pending / In Escrow / Under Contract), made by the handler
+    (stated total minus the sold cards, or active cards tallied). It beats any
+    page-level "Showing N" total (those include sold cards: businessusa
+    602 = 65 + 537 sold) and the crawl compares it against the active rows we
+    emitted, not every row (sold rows included). Use forsale_count(rows)."""
     if count is None:
         return
     DISPLAYED[_bare(domain)] = {"count": int(count), "text": text or None,
-                                "note": note or None}
+                                "note": note or None, "source": source or "stated",
+                                "active_only": bool(active_only)}
+
+
+def forsale_count(rows) -> int:
+    """Rows a handler emitted that are for sale: status active (or unset).
+    Sold / inactive rows are the broker's sold cards and never count."""
+    return sum(1 for r in rows or [] if (r.get("status") or "active") == "active")
 
 
 def feed_displayed(tracker, url: str) -> None:
@@ -64,10 +79,14 @@ def feed_displayed(tracker, url: str) -> None:
 
     Sets .stated directly (the tracker's result() returns it unchanged when no
     page-level candidates exist, which is the case for every handler here).
+    An active_only count goes to tracker.feed_forsale(): it overrides a page
+    total that includes sold cards and switches the comparison to active rows.
     Never raises."""
     try:
         d = DISPLAYED.pop(_bare(urlparse(url).netloc), None)
-        if d and tracker is not None and tracker.stated is None:
+        if d and tracker is not None and d.get("active_only"):
+            tracker.feed_forsale(d["count"], d["source"], d["text"], d["note"])
+        elif d and tracker is not None and tracker.stated is None:
             tracker.stated = {"count": d["count"], "source": "stated",
                               "text": d["text"], "note": d["note"]}
     except Exception:

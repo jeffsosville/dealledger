@@ -1079,23 +1079,40 @@ DISPLAYED_INDEX_URLS = {
 }
 
 
-# Brokers whose stated count ("Showing 20 of 356 businesses") counts the sold
+# Brokers whose stated count ("Showing 20 of 359 businesses") counts the sold
 # cards too: the grid lists every listing the broker ever posted and badges
-# each one (synergybb.com: 356 shown = 134 active + 222 sold REST posts).
-# Comparing only the active rows to that number reads INCOMPLETE_LOW on a
-# complete crawl. For these, compare active + sold, so a real truncation
-# still shows as a shortfall. Add a broker only after checking its page total
-# against the grid's own sold cards.
+# each one (synergybb.com: 359 shown = 136 active + 226 sold REST posts, minus
+# a few drops). The displayed count is for-sale only (Dec 6 rule), so for
+# these brokers it is the stated total MINUS the sold rows read from the full
+# REST walk (recorded as 'counted' with the arithmetic in the note), and the
+# crawl compares it against the active rows. Before 2026-12-11 the compared
+# number was active + sold, which made the broker's count read 359 on the
+# scorecard. Add a broker only after checking its page total against the
+# grid's own sold cards.
 STATED_COUNT_INCLUDES_SOLD = {"wp_synergybb_com"}
 
 
 def _compared_count(name: str, listings: list[dict]) -> tuple[int, str]:
-    """(count compared with the broker's stated number, note text)."""
+    """(count compared with the broker's displayed number, note text):
+    always the active rows."""
     active = sum(1 for l in listings if (l.get("status") or "active") == "active")
-    if name not in STATED_COUNT_INCLUDES_SOLD:
-        return active, ""
+    return active, ""
+
+
+def _forsale_displayed(name: str, dc: dict, listings: list[dict]) -> dict:
+    """The displayed count for a broker whose stated total includes sold
+    cards: total - sold rows read. Returns dc unchanged for other brokers."""
+    if name not in STATED_COUNT_INCLUDES_SOLD or not dc:
+        return dc
     sold = sum(1 for l in listings if l.get("status") == "sold")
-    return active + sold, f"compared active {active} + sold {sold} (stated total includes sold)"
+    if sold <= 0 or sold >= dc["count"]:
+        return dc
+    out = dict(dc)
+    out["count"] = dc["count"] - sold
+    out["source"] = "counted"
+    out["note"] = (f"stated total {dc['count']} ('{dc.get('text')}') includes sold cards; "
+                   f"for-sale count = total - {sold} sold rows read from the full walk")
+    return out
 
 
 def _index_url_for(name: str, broker_meta: dict) -> str | None:
@@ -1145,6 +1162,7 @@ def _displayed_count_for(name: str, broker_meta: dict, listings: list[dict]) -> 
             log.info(f"[{name}] displayed count: index HTTP {r.status_code} ({url})")
             return {}
         dc = parse_stated_count(r.text, seen=len(listings))   # seen: plausibility signal
+        dc = _forsale_displayed(name, dc, listings)
         # Compare against what we would publish as for sale, not every REST
         # post: sold / inactive rows are not on the broker's for-sale page.
         active, cmp_note = _compared_count(name, listings)
@@ -1155,7 +1173,7 @@ def _displayed_count_for(name: str, broker_meta: dict, listings: list[dict]) -> 
                  f"{'; ' + dc['note'] if dc.get('note') else ''}) vs {active} "
                  f"{'compared' if cmp_note else 'active'} seen "
                  f"of {len(listings)} -> {verdict_label(active, dc['count'])}")
-        return {"displayed_count": dc["count"], "displayed_source": "stated",
+        return {"displayed_count": dc["count"], "displayed_source": dc.get("source") or "stated",
                 "displayed_note": (f"matched: {dc['text']}; {dc.get('note') or ''}; "
                                    f"{cmp_note + '; ' if cmp_note else ''}index {url}")[:500],
                 "compared_count": active}

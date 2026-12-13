@@ -4913,8 +4913,10 @@ def _handler_tupelosmb(url, html, broker_name, fetcher):
     # cards the broker shows = rows we emit (SOLD ones included for the
     # emit-sold domains), so seen vs displayed compares like with like
     _n_sold = sum(1 for r in out if r.get("status") == "sold")
-    _cr_w3.note_displayed(urlparse(url).netloc, len(out), "tupelo feed cards",
-                          f"{len(out) - _n_sold} active/sale-pending + {_n_sold} SOLD")
+    # the broker's for-sale count excludes its SOLD cards (2026-12-11)
+    _cr_w3.note_displayed(urlparse(url).netloc, len(out) - _n_sold, "tupelo feed cards",
+                          f"{len(out) - _n_sold} active/sale-pending cards counted; "
+                          f"{_n_sold} SOLD excluded", source="counted", active_only=True)
     return out or None
 
 
@@ -5409,6 +5411,16 @@ def _handler_businessusa(url, html, broker_name, fetcher):
     if displayed and len(out) + len(dropped) != displayed:
         print(f"   ⚠️  businessusa: parsed {len(out)} (+{len(dropped)} not emitted) "
               f"!= displayed {displayed}")
+    if out:
+        # "Showing 1 to 15 of 602" counts the SOLD cards (537 of them): the
+        # for-sale count is the cards that are not sold (2026-12-11).
+        _fs = _cr_w3.forsale_count(out)
+        _cr_w3.note_displayed(
+            BUSINESSUSA_HOST, _fs,
+            f"Showing N of {displayed}" if displayed else "",
+            f"stated total {displayed} includes {sold} sold card(s); "
+            f"for-sale + pending cards counted over {page} page(s)",
+            source="counted", active_only=True)
     return out or None
 
 
@@ -7131,13 +7143,13 @@ class DealLedgerScraper:
             print(f"   ⓘ  status facet skipped: {type(e).__name__}")
 
     def _dc_page(self, page_html: str, count: bool = True, sold: int = 0,
-                 active: int | None = None) -> None:
+                 active: int | None = None, cards: int | None = None) -> None:
         """Feed one index page to the displayed-count tracker. Never raises.
         sold: cards on this page that are not for-sale (sold, OFF Market /
         inactive, ...): kept out of the displayed count."""
         t = getattr(self, "_displayed", None)
         if t is not None:
-            t.add_page(page_html, count=count, sold=sold, active=active)
+            t.add_page(page_html, count=count, sold=sold, active=active, cards=cards)
 
     def _scrape_broker_inner(self, broker: dict) -> list[dict]:
         name      = broker["name"]
@@ -7474,9 +7486,11 @@ class DealLedgerScraper:
                 return ("t", (c.get("title") or "")[:80])
 
             MAX_CARDS_PER_BROKER = 2500
+            SOLD_DRAIN_MAX_PAGES = 12   # sold-archive pages read only to count the sold cards
             visited = set()         # index URLs already fetched (pager loop guard)
             via_pager = False       # this page came from the site's own pager link
             stalls, stalled = 0, None
+            sold_drained = 0        # sold-archive pages read only to count them
 
             while page_num <= max_pages:
                 if over_budget():
@@ -7568,17 +7582,31 @@ class DealLedgerScraper:
                 # (therouteexchange.com pages its "Sold Routes" list only:
                 # pages 2-10 = ~720 sold routes, 0 for sale). Stop rather than
                 # walk it; page 1's sold cards are kept as before.
+                _drain = False
                 if (page_num > 1 and new
                         and all(c.get("status") == "sold" for c in new)):
-                    print(f"   🏁 page {page_num}: all {len(new)} new cards are sold "
-                          f"- sold archive, stopping")
-                    stop_reason = f"sold_only p{page_num}"
-                    break
-                unique_cards.extend(new)
+                    # Sold archive. When the page states a total (which may
+                    # include the sold cards) and the archive is short, read
+                    # on WITHOUT keeping the cards, only so the sold ones are
+                    # counted: for-sale = stated total - sold cards read
+                    # (indianabusinessadvisors.com: 125 items, pages 6-11 all
+                    # sold; stopping at page 6 left the total unusable).
+                    _stated_known = getattr(self, "_displayed", None) is not None \
+                        and self._displayed._cands is not None
+                    if _stated_known and sold_drained < SOLD_DRAIN_MAX_PAGES:
+                        _drain = True
+                        sold_drained += 1
+                    else:
+                        print(f"   🏁 page {page_num}: all {len(new)} new cards are sold "
+                              f"- sold archive, stopping")
+                        stop_reason = f"sold_only p{page_num}"
+                        break
+                if not _drain:
+                    unique_cards.extend(new)
                 seen_ids |= page_ids
                 # Displayed count: only pages accepted as new content (a page
                 # that repeats page 1 would double the card count).
-                self._dc_page(cur_html, sold=sum(
+                self._dc_page(cur_html, cards=len(new), sold=sum(
                     1 for c in page_cards if not _is_forsale_row(c)),
                     active=(len({c["id"] for c in new if _is_forsale_row(c)})
                             if (card_layout(urlparse(url).netloc) or {}).get("count_from_cards")

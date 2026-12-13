@@ -241,11 +241,17 @@ def handler_rv_dealrelations(url, html, broker_name, fetcher):
     rows = rows_from_cards(cards, url, broker_name, domain)
     pp = info["pager_pages"]
     if info["complete"]:
-        displayed, text = len(cards), f"pager: {pp} page(s), all read ({src})"
+        # for-sale + pending cards only (2026-12-11): the cards on the pager
+        # include the broker's SOLD ones (tericraft 53 cards = 9 + 44 sold).
+        fs = _w3.forsale_count(rows)
+        _w3.note_displayed(domain, fs, f"pager: {pp} page(s), all read ({src})",
+                           f"{info['pages_seen']} page(s) read; {len(cards)} cards, "
+                           f"{len(cards) - fs} sold/non-active excluded",
+                           source="counted", active_only=True)
     else:
         displayed = max(pp * (info["per_page"] or len(cards)), len(cards) + 1)
         text = f"pager shows {pp} page(s); {info['stop']} ({src}); count is an upper bound"
-    _w3.note_displayed(domain, displayed, text, f"{info['pages_seen']} page(s) read; {len(cards)} cards")
+        _w3.note_displayed(domain, displayed, text, f"{info['pages_seen']} page(s) read; {len(cards)} cards")
     for c in cards:
         if re.search(r"NNN Lease|investment property", c["title"], re.I):
             _w3.SCOPE_LOG.setdefault(domain, []).append(
@@ -395,11 +401,11 @@ def handler_dr_feed_table(url, html, broker_name, fetcher):
             for_sale += 1
         out.append(row)
     if info["complete"]:
-        # The verdict compares this to every row we emit (sold rows included, as
-        # rv_dealrelations/brgbrokers do), so state the table's row count; the
-        # for-sale figure is in the text.
-        _w3.note_displayed(domain, len(out), f"feed table: {len(rows)} rows over {info['pages_seen']} "
-                           f"page(s), {for_sale} for sale", f"feed {feed_url}")
+        # The for-sale count only (2026-12-11): sold rows are the broker's sold
+        # cards. The crawl compares it against active rows.
+        _w3.note_displayed(domain, for_sale, f"feed table: {len(rows)} rows over {info['pages_seen']} "
+                           f"page(s), {for_sale} for sale", f"feed {feed_url}; {len(rows) - for_sale} "
+                           f"sold/non-active excluded", source="counted", active_only=True)
     else:
         _w3.note_displayed(domain, max(for_sale, len(rows)) + 1,
                            f"feed walk stopped: {info['stop']}; count is an upper bound", f"feed {feed_url}")

@@ -135,8 +135,10 @@ _OTHER_SECTIONS = {
     "new_listing": r"new\s+listings?",
 }
 
+# "Sold Price: $10,600,000" is a sold card's label, not a for-sale card
+# (abausa.com: 67 of its 73 "Price:" labels are on its Businesses Sold shelf).
 _PRICE_LABEL = re.compile(
-    r"\b(?:asking\s+|list(?:ing)?\s+|sale\s+|purchase\s+)?price\s*(?::|(?=\$\s?\d))", re.I)
+    r"(?<!sold )(?<!sold\xa0)\b(?:asking\s+|list(?:ing)?\s+|sale\s+|purchase\s+)?price\s*(?::|(?=\$\s?\d))", re.I)
 _CTA_LABEL = re.compile(
     r"\b(?:more\s+info|view\s+listing|view\s+details|view\s+business|"
     r"listing\s+details|see\s+details)\b", re.I)
@@ -550,9 +552,22 @@ class DisplayedCountTracker:
         # card count is the broker's for-sale count (rjcforbusiness.com
         # "17 Opportunities" = 13 businesses + 3 property + 1 lease, 2026-12-09).
         self.cards_over_weak_stated = False
+        # A handler-made for-sale count (feed_forsale): stated total minus the
+        # sold cards, or active cards tallied. Beats every page-level figure.
+        self.handler_forsale: dict | None = None
+        self.cards_read = 0          # distinct cards the crawler read on the pages fed (kept or not)
+        self._total_incl_sold: dict | None = None  # stated total set aside because sold cards were read
+
+    def feed_forsale(self, count: int, source: str = "counted",
+                     text: str | None = None, note: str | None = None) -> None:
+        """An API / feed handler's own for-sale count (sold cards excluded).
+        The crawl must compare it against active rows only (see
+        compare_excludes_sold)."""
+        self.handler_forsale = {"count": int(count), "source": source or "counted",
+                                "text": text, "note": note}
 
     def add_page(self, page_html: str, count: bool = True, sold: int = 0,
-                 active: int | None = None) -> None:
+                 active: int | None = None, cards: int | None = None) -> None:
         """count=False: look for a stated count only (a page that will be
         fed again, e.g. V6's first fetch before a Playwright re-render).
         sold: cards on this page the crawler classified sold/closed. The
@@ -577,6 +592,7 @@ class DisplayedCountTracker:
             self.paged = self.paged or has_pager(page_html)
             c = count_cards(page_html)
             self.sold_total += max(int(sold or 0), 0)
+            self.cards_read += max(int(cards or 0), 0)
             if active is not None and count:
                 # the caller read each card's status (a layout flagged
                 # count_from_cards): the active cards ARE the for-sale count
@@ -639,7 +655,7 @@ class DisplayedCountTracker:
         pages (sold cards were seen): the caller must compare it against its
         active listings, not all emitted rows. A handler-fed count
         (feed_displayed) is not touched: it counts what it emitted."""
-        return bool(self.facet or self.card_active_pages or (self.sold_total and (self._cands is not None or self.counted_pages)))
+        return bool(self.handler_forsale or self.facet or self.card_active_pages or (self.sold_total and (self._cands is not None or self.counted_pages)))
 
     def result(self, seen: int | None = None) -> dict | None:
         """seen: listings the crawl emitted, as one more plausibility signal."""
@@ -650,6 +666,9 @@ class DisplayedCountTracker:
             except Exception:        # never break a crawl over a count
                 pass
         self.dropped_total = None
+        self._total_incl_sold = None
+        if self.handler_forsale:
+            return dict(self.handler_forsale)
         if self.stated and self.sold_total and self._cands is not None:
             # The page lists sold cards. Only a sectioned "For Sale (N)" count
             # is for-sale-only; "N Results" / "Showing N" / "1-12 of N" may
@@ -659,6 +678,7 @@ class DisplayedCountTracker:
                 self.dropped_total = (f"stated {self.stated['count']} "
                                       f"('{self.stated.get('text')}') not used: page lists "
                                       f"{self.sold_total} sold/off-market card(s), total may include them")
+                self._total_incl_sold = self.stated
                 self.stated = None
         if self.facet:
             return dict(self.facet)
@@ -680,6 +700,22 @@ class DisplayedCountTracker:
             return {"count": self.card_active, "source": "counted", "text": None,
                     "note": f"active cards by per-card status over {self.card_active_pages} page(s); "
                             f"{self.sold_total} sold/non-active card(s) excluded"}
+        t = self._total_incl_sold
+        covered = max(seen or 0, self.cards_read)   # cards the crawl read, kept or not
+        if (t and not self.counted_pages and not self.early_stop and covered and self.sold_total
+                and t["count"] >= self.sold_total
+                and LOW_RATIO * t["count"] <= covered <= HIGH_RATIO * t["count"]):
+            # The stated total counts the sold cards (clandbiz "153 Results
+            # Found" = 116 for sale + 37 sold; indianabusinessadvisors "124
+            # item(s) found" = 29 + sold). The crawl ended on its own and the
+            # rows we hold match that total, so the total covers every card we
+            # read: the for-sale count is the total minus the sold cards read
+            # on the same pages (2026-12-11).
+            n = t["count"] - self.sold_total
+            return {"count": n, "source": "counted", "text": t.get("text"),
+                    "note": f"stated total {t['count']} ('{t.get('text')}') includes "
+                            f"{self.sold_total} sold/non-active card(s) read on the same "
+                            f"full crawl ({covered} cards read); for-sale count = total - sold"}
         if self.counted_pages and self.early_stop:
             # A figure we counted from the pages we crawled can only ever
             # equal what we crawled: after an early stop (sold-archive stop,

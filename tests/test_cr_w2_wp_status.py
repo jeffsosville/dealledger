@@ -114,9 +114,19 @@ def test_arthurberry_rows():
 # ── synergybb: stated total includes sold ───────────────────────────────────
 def test_compared_count():
     ls = [{"status": "active"}] * 3 + [{"status": "sold"}] * 4 + [{"status": "inactive"}]
-    assert rs._compared_count("wp_synergybb_com", ls)[0] == 7
-    assert "stated total includes sold" in rs._compared_count("wp_synergybb_com", ls)[1]
-    assert rs._compared_count("wp_other_com", ls) == (3, "")   # every other broker: active only
+    # 2026-12-11: always the active rows (the displayed count is for-sale only)
+    assert rs._compared_count("wp_synergybb_com", ls) == (3, "")
+    assert rs._compared_count("wp_other_com", ls) == (3, "")
+
+
+def test_forsale_displayed_synergybb():
+    ls = [{"status": "active"}] * 136 + [{"status": "sold"}] * 226
+    dc = {"count": 359, "source": "stated", "text": "Showing 20 of 359 businesses"}
+    out = rs._forsale_displayed("wp_synergybb_com", dc, ls)
+    assert out["count"] == 133 and out["source"] == "counted"
+    assert "226 sold" in out["note"]
+    assert rs._forsale_displayed("wp_other_com", dc, ls) is dc      # other brokers untouched
+    assert rs._forsale_displayed("wp_synergybb_com", dc, [{"status": "active"}] * 5) is dc  # no sold rows read
 
 
 # ── practicetransitionsgroup: BOM in front of the REST body ─────────────────
