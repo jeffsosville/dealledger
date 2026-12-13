@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script id="sr-consent-state">/* v5 head seed. Only first-party click measurement is on before a choice. */
+(function (w, d) {
+  'use strict';
+  var failed = false, pageChoice = null;
+  function readState() {
+    var gpc = navigator.globalPrivacyControl === true;
+    var analytics = false, marketing = false;
+    if (!failed && !gpc) {
+      try {
+        var cookies = d.cookie.split(/;\s*/).filter(function (s) { return s.startsWith('cc_cookie='); });
+        if (!cookies.length) marketing = true;
+        if (cookies.length === 1 && cookies[0].length <= 4096) {
+          var c = JSON.parse(decodeURIComponent(cookies[0].slice('cc_cookie='.length)));
+          if (c && c.revision === 1 && Array.isArray(c.categories) && c.categories.includes('necessary') &&
+              typeof c.consentId === 'string' && /^[0-9a-f-]{36}$/i.test(c.consentId) &&
+              Number.isFinite(Date.parse(c.consentTimestamp))) {
+            analytics = c.categories.includes('analytics');
+            marketing = c.categories.includes('marketing');
+          }
+        }
+      } catch (_) { /* Storage errors do not grant permission. */ }
+    }
+    // Never grant analytics based on transient library defaults. A local denial
+    // still wins if the browser silently refuses to write the updated cookie.
+    if (pageChoice) {
+      analytics = analytics && pageChoice.analytics;
+      marketing = marketing && pageChoice.marketing;
+    }
+    return { analytics: analytics, marketing: marketing, visitorIdentification: false, gpc: gpc };
+  }
+  function update(choice) {
+    if (choice) pageChoice = choice;
+    var s = readState();
+    var old = w.srConsent;
+    w.srConsent = s;
+    w.__searidgeTrackingAllowed = false;
+    if (!old || ['analytics', 'marketing', 'gpc'].some(function (k) { return old[k] !== s[k]; })) {
+      d.dispatchEvent(new CustomEvent('sr:consent', { detail: s }));
+    }
+    return s;
+  }
+  // Keep the already-shipped PF capture and CSS-gated loader's bridge name.
+  w.srCcV4 = {
+    update: update,
+    allows: function (category) { return !!(w.srConsent && w.srConsent[category] && readState()[category]); },
+    block: function () { failed = true; update(); },
+    ready: function () { failed = false; update(); }
+  };
+  update();
+}(window, document));
+</script>
+<style id="sr-cookie-consent-vars">#cc-main,.sr-cookie-settings{--sr-cc-btn:#132F27;--sr-cc-btn-hover:#0B1F19;--sr-cc-link:#1A6B5A}</style>
+<link rel="stylesheet" id="sr-cookie-consent-css" href="https://behavioralhealthbusinessbroker.com/wp-content/mu-plugins/sr-cookie-consent/cookieconsent.css?ver=3.1.0" media="print" onload="this.media='all';window.srCcCss=1" onerror="window.srCcCss=-1;if(window.srCcV4)window.srCcV4.block()">
+<link rel="stylesheet" id="sr-cookie-consent-theme-css" href="https://behavioralhealthbusinessbroker.com/wp-content/mu-plugins/sr-cookie-consent/consent-theme-v5.css?ver=v5-62e2898e3c3e" media="print" onload="this.media='all'">
+        <script id="sr-fvl-click">window.srFvlAdRoutes=[["\/valuation","elementor-pro","val2-form-widget","222"],["\/contact","elementor-pro","contact-form-widget","12"]];/* Shared Form Vault browser hook; inlined without an extra request. */
+(function (w, d) {
+  'use strict';
+  var IDs = ['gclid', 'gbraid', 'wbraid', 'msclkid'];
+  var age = 90 * 86400 * 1000, key = 'sr_ad_click_v1';
+  var validId = /^[A-Za-z0-9_-]{1,256}$/;
+  var landing = w.location.origin + w.location.pathname + w.location.search;
+  var at = new Date().toISOString();
+  var captured = false;
+
+  function allowed() {
+    return !!(w.location.protocol === 'https:' && w.srCcV4 && w.srCcV4.allows('marketing') &&
+      navigator.globalPrivacyControl !== true);
+  }
+  function drop() {
+    try { d.cookie = key + '=; Path=/; Max-Age=0; SameSite=Lax; Secure'; } catch (_) {}
+  }
+  function read() {
+    if (!allowed()) return null;
+    try {
+      var matches = d.cookie.split(/;\s*/).filter(function (s) { return s.startsWith(key + '='); });
+      if (matches.length !== 1 || matches[0].length > 1500) return null;
+      var v = JSON.parse(decodeURIComponent(matches[0].slice(key.length + 1)));
+      if (!v || Array.isArray(v) || typeof v.at !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v.at)) return null;
+      var t = Date.parse(v.at), now = Date.now();
+      if (!Number.isFinite(t) || new Date(t).toISOString() !== v.at || t > now + 60000 || t <= now - age) return null;
+      var present = Object.keys(v).filter(function (k) { return k !== 'at'; });
+      return present.length && present.every(function (k) {
+        return IDs.includes(k) && typeof v[k] === 'string' && validId.test(v[k]);
+      }) ? v : null;
+    } catch (_) { return null; }
+  }
+  function sync() {
+    if (!allowed()) { drop(); return; }
+    if (captured || landing !== w.location.origin + w.location.pathname + w.location.search) return;
+    var params = new URLSearchParams(w.location.search), tagged = { at: at };
+    IDs.forEach(function (k) {
+      var v = params.getAll(k);
+      if (v.length === 1 && validId.test(v[0])) tagged[k] = v[0];
+    });
+    if (Object.keys(tagged).length === 1) return;
+    var prior = read();
+    if (prior && Date.parse(prior.at) >= Date.parse(at)) { captured = true; return; }
+    try {
+      var seconds = Math.floor((Date.parse(at) + age - Date.now()) / 1000);
+      if (seconds <= 0) return;
+      d.cookie = key + '=' + encodeURIComponent(JSON.stringify(tagged)) +
+        '; Path=/; Max-Age=' + seconds + '; Secure; SameSite=Lax';
+      captured = read()?.at === at;
+    } catch (_) { /* A no-ID form must still work. */ }
+  }
+  function scrub(raw) {
+    if (!raw) return '';
+    try {
+      var u = new URL(raw, w.location.origin);
+      if (!/^https?:$/.test(u.protocol) || u.username || u.password) return '';
+      for (var k of [...u.searchParams.keys()]) {
+        if (IDs.includes(k.toLowerCase())) u.searchParams.delete(k);
+      }
+      // Some campaign links put identifiers in the hash or double-encode the key.
+      // Reject the residual URL instead of forwarding an ambiguous click parameter.
+      var test = u.href;
+      for (var i = 0; i < 3; i++) {
+        if (/(?:[?&#;])(?:gclid|gbraid|wbraid|msclkid)\s*=/i.test(test)) return '';
+        try { var decoded = decodeURIComponent(test); if (decoded === test) break; test = decoded; }
+        catch (_) { break; }
+      }
+      return u.href;
+    } catch (_) { return ''; }
+  }
+  function eligible(form) {
+    if (!form || !Array.isArray(w.srFvlAdRoutes)) return false;
+    var path = w.location.pathname.replace(/\/$/, '');
+    var input = function (name) {
+      return form.querySelector('input[name="' + name + '"]')?.value;
+    };
+    return w.srFvlAdRoutes.some(function (route) {
+      if (route[0] !== path) return false;
+      if (route[1] === 'contact-form-7') {
+        return form.classList.contains('wpcf7-form') && input('_wpcf7') === route[2] &&
+          input('_wpcf7_container_post') === route[3];
+      }
+      if (route[1] === 'elementor-pro') {
+        return form.classList.contains('elementor-form') && input('form_id') === route[2] && input('post_id') === route[3];
+      }
+      if (route[1] === 'admin-post' && input('action') === route[2]) {
+        try {
+          var u = new URL(form.getAttribute('action') || '', w.location.href);
+          return u.origin === w.location.origin && u.pathname === '/wp-admin/admin-post.php' &&
+            !u.search && !u.hash && form.method.toLowerCase() === 'post';
+        } catch (_) {}
+      }
+      return false;
+    });
+  }
+  function cleanInputs(form) {
+    ['sr_ad_click_at'].concat(IDs.map(function (k) { return 'sr_ad_' + k; })).forEach(function (k) {
+      form.querySelectorAll('input[name="' + k + '"],input[name="form_fields[' + k + ']"]').forEach(function (e) { e.remove(); });
+    });
+  }
+  function stage(event) {
+    var f = event.target;
+    if (!f || f.tagName !== 'FORM') return;
+    cleanInputs(f);
+    if (!eligible(f) || !allowed()) return;
+    sync();
+    var a = read();
+    if (!a) return;
+    Object.keys(a).forEach(function (k) {
+      var e = d.createElement('input');
+      e.type = 'hidden';
+      var name = k === 'at' ? 'sr_ad_click_at' : 'sr_ad_' + k;
+      e.name = f.classList.contains('elementor-form') ? 'form_fields[' + name + ']' : name;
+      e.value = a[k]; f.appendChild(e);
+    });
+  }
+  d.addEventListener('submit', stage, true);
+  d.addEventListener('sr:consent', function () {
+    if (!allowed()) {
+      drop();
+      d.querySelectorAll('form').forEach(cleanInputs);
+    } else sync();
+  });
+  w.addEventListener('pageshow', function () { sync(); });
+  w.srFvlAdUrls = { scrub: scrub };
+  sync();
+}(window, document));
+</script>
+    <title>Behavioral Health Businesses for Sale | Behavioral Health Business Broker</title>
+<meta name="description" content="Browse active behavioral health business opportunities for qualified buyers. Availability changes. Listing-specific details and access continue through SeaRidge Advisory.">
+<meta name='robots' content='index, follow, max-image-preview:large' />
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Behavioral Health Business Broker">
+<meta property="og:url" content="https://behavioralhealthbusinessbroker.com/listings/">
+<meta property="og:title" content="Behavioral Health Businesses for Sale | Behavioral Health Business Broker">
+<meta property="og:description" content="Browse active behavioral health business opportunities for qualified buyers. Availability changes. Listing-specific details and access continue through SeaRidge Advisory.">
+<meta property="og:image" content="https://behavioralhealthbusinessbroker.com/wp-content/uploads/2026/04/bhbb-og.svg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Behavioral Health Businesses for Sale | Behavioral Health Business Broker">
+<meta name="twitter:description" content="Browse active behavioral health business opportunities for qualified buyers. Availability changes. Listing-specific details and access continue through SeaRidge Advisory.">
+<meta name="twitter:image" content="https://behavioralhealthbusinessbroker.com/wp-content/uploads/2026/04/bhbb-og.svg">
+<link rel="preload" href="https://behavioralhealthbusinessbroker.com/wp-content/mu-plugins/bhbb-site/fonts/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script id="bhbb-wp-i18n-guard-20260718">window.wp=window.wp||{};window.wp.i18n=window.wp.i18n||{setLocaleData:function(){}};</script><link rel="alternate" type="application/rss+xml" title="Behavioral Health Business Broker &raquo; Feed" href="https://behavioralhealthbusinessbroker.com/feed/" />
+<link rel="alternate" title="oEmbed (JSON)" type="application/json+oembed" href="https://behavioralhealthbusinessbroker.com/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fbehavioralhealthbusinessbroker.com%2Flistings%2F" />
+<link rel="alternate" title="oEmbed (XML)" type="text/xml+oembed" href="https://behavioralhealthbusinessbroker.com/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fbehavioralhealthbusinessbroker.com%2Flistings%2F&#038;format=xml" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Behavioral Health Business Broker","url":"https://behavioralhealthbusinessbroker.com/","description":"Behavioral Health Business Broker is a specialized M&A advisory firm representing behavioral health practice owners through confidential sales.","parentOrganization":{"@type":"Organization","@id":"https://www.searidgeadvisory.com/#organization","name":"SeaRidge Advisory","url":"https://www.searidgeadvisory.com/","sameAs":["https://www.linkedin.com/company/searidge-advisory-inc/"],"legalName":"SeaRidge Advisory Inc.","telephone":"+1-619-786-7378"},"founder":[{"@type":"Person","name":"Dave Carlson","jobTitle":"Co-Founder"},{"@type":"Person","name":"Matt Lowd","jobTitle":"Co-Founder"}],"areaServed":"US","telephone":"+1-619-786-7378","contactPoint":{"@type":"ContactPoint","telephone":"+1-619-786-7378","contactType":"sales","areaServed":"US","availableLanguage":"English"}}</script>
+<style id="wp-img-auto-sizes-contain-inline-css">
+img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
+/*# sourceURL=wp-img-auto-sizes-contain-inline-css */
+</style>
+<style id="wp-emoji-styles-inline-css">
+
+	img.wp-smiley, img.emoji {
+		display: inline !important;
+		border: none !important;
+		box-shadow: none !important;
+		height: 1em !important;
+		width: 1em !important;
+		margin: 0 0.07em !important;
+		vertical-align: -0.1em !important;
+		background: none !important;
+		padding: 0 !important;
+	}
+/*# sourceURL=wp-emoji-styles-inline-css */
+</style>
+<style id="safe-svg-svg-icon-style-inline-css">
+.wp-block-safe-svg-svg-icon a{align-self:center}.safe-svg-cover{text-align:center}.safe-svg-cover .safe-svg-inside{display:inline-block;max-width:100%}.safe-svg-cover svg{fill:currentColor;height:100%;max-height:100%;max-width:100%;width:100%}
+
+/*# sourceURL=https://behavioralhealthbusinessbroker.com/wp-content/plugins/safe-svg/dist/safe-svg-block-frontend.css */
+</style>
+<style id="global-styles-inline-css">
+:root{--wp--preset--aspect-ratio--square: 1;--wp--preset--aspect-ratio--4-3: 4/3;--wp--preset--aspect-ratio--3-4: 3/4;--wp--preset--aspect-ratio--3-2: 3/2;--wp--preset--aspect-ratio--2-3: 2/3;--wp--preset--aspect-ratio--16-9: 16/9;--wp--preset--aspect-ratio--9-16: 9/16;--wp--preset--color--black: #000000;--wp--preset--color--cyan-bluish-gray: #abb8c3;--wp--preset--color--white: #ffffff;--wp--preset--color--pale-pink: #f78da7;--wp--preset--color--vivid-red: #cf2e2e;--wp--preset--color--luminous-vivid-orange: #ff6900;--wp--preset--color--luminous-vivid-amber: #fcb900;--wp--preset--color--light-green-cyan: #7bdcb5;--wp--preset--color--vivid-green-cyan: #00d084;--wp--preset--color--pale-cyan-blue: #8ed1fc;--wp--preset--color--vivid-cyan-blue: #0693e3;--wp--preset--color--vivid-purple: #9b51e0;--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple: linear-gradient(135deg,rgb(6,147,227) 0%,rgb(155,81,224) 100%);--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan: linear-gradient(135deg,rgb(122,220,180) 0%,rgb(0,208,130) 100%);--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange: linear-gradient(135deg,rgb(252,185,0) 0%,rgb(255,105,0) 100%);--wp--preset--gradient--luminous-vivid-orange-to-vivid-red: linear-gradient(135deg,rgb(255,105,0) 0%,rgb(207,46,46) 100%);--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray: linear-gradient(135deg,rgb(238,238,238) 0%,rgb(169,184,195) 100%);--wp--preset--gradient--cool-to-warm-spectrum: linear-gradient(135deg,rgb(74,234,220) 0%,rgb(151,120,209) 20%,rgb(207,42,186) 40%,rgb(238,44,130) 60%,rgb(251,105,98) 80%,rgb(254,248,76) 100%);--wp--preset--gradient--blush-light-purple: linear-gradient(135deg,rgb(255,206,236) 0%,rgb(152,150,240) 100%);--wp--preset--gradient--blush-bordeaux: linear-gradient(135deg,rgb(254,205,165) 0%,rgb(254,45,45) 50%,rgb(107,0,62) 100%);--wp--preset--gradient--luminous-dusk: linear-gradient(135deg,rgb(255,203,112) 0%,rgb(199,81,192) 50%,rgb(65,88,208) 100%);--wp--preset--gradient--pale-ocean: linear-gradient(135deg,rgb(255,245,203) 0%,rgb(182,227,212) 50%,rgb(51,167,181) 100%);--wp--preset--gradient--electric-grass: linear-gradient(135deg,rgb(202,248,128) 0%,rgb(113,206,126) 100%);--wp--preset--gradient--midnight: linear-gradient(135deg,rgb(2,3,129) 0%,rgb(40,116,252) 100%);--wp--preset--font-size--small: 13px;--wp--preset--font-size--medium: 20px;--wp--preset--font-size--large: 36px;--wp--preset--font-size--x-large: 42px;--wp--preset--spacing--20: 0.44rem;--wp--preset--spacing--30: 0.67rem;--wp--preset--spacing--40: 1rem;--wp--preset--spacing--50: 1.5rem;--wp--preset--spacing--60: 2.25rem;--wp--preset--spacing--70: 3.38rem;--wp--preset--spacing--80: 5.06rem;--wp--preset--shadow--natural: 6px 6px 9px rgba(0, 0, 0, 0.2);--wp--preset--shadow--deep: 12px 12px 50px rgba(0, 0, 0, 0.4);--wp--preset--shadow--sharp: 6px 6px 0px rgba(0, 0, 0, 0.2);--wp--preset--shadow--outlined: 6px 6px 0px -3px rgb(255, 255, 255), 6px 6px rgb(0, 0, 0);--wp--preset--shadow--crisp: 6px 6px 0px rgb(0, 0, 0);}.wp-block-button{--wp--preset--dimension--25: 25%;--wp--preset--dimension--50: 50%;--wp--preset--dimension--75: 75%;--wp--preset--dimension--100: 100%;}:root { --wp--style--global--content-size: 800px;--wp--style--global--wide-size: 1200px; }:where(body) { margin: 0; }.wp-site-blocks > .alignleft { float: left; margin-right: 2em; }.wp-site-blocks > .alignright { float: right; margin-left: 2em; }.wp-site-blocks > .aligncenter { justify-content: center; margin-left: auto; margin-right: auto; }:where(.wp-site-blocks) > * { margin-block-start: 24px; margin-block-end: 0; }:where(.wp-site-blocks) > :first-child { margin-block-start: 0; }:where(.wp-site-blocks) > :last-child { margin-block-end: 0; }:root { --wp--style--block-gap: 24px; }:root :where(.is-layout-flow) > :first-child{margin-block-start: 0;}:root :where(.is-layout-flow) > :last-child{margin-block-end: 0;}:root :where(.is-layout-flow) > *{margin-block-start: 24px;margin-block-end: 0;}:root :where(.is-layout-constrained) > :first-child{margin-block-start: 0;}:root :where(.is-layout-constrained) > :last-child{margin-block-end: 0;}:root :where(.is-layout-constrained) > *{margin-block-start: 24px;margin-block-end: 0;}:root :where(.is-layout-flex){gap: 24px;}:root :where(.is-layout-grid){gap: 24px;}.is-layout-flow > .alignleft{float: left;margin-inline-start: 0;margin-inline-end: 2em;}.is-layout-flow > .alignright{float: right;margin-inline-start: 2em;margin-inline-end: 0;}.is-layout-flow > .aligncenter{margin-left: auto !important;margin-right: auto !important;}.is-layout-constrained > .alignleft{float: left;margin-inline-start: 0;margin-inline-end: 2em;}.is-layout-constrained > .alignright{float: right;margin-inline-start: 2em;margin-inline-end: 0;}.is-layout-constrained > .aligncenter{margin-left: auto !important;margin-right: auto !important;}.is-layout-constrained > :where(:not(.alignleft):not(.alignright):not(.alignfull)){max-width: var(--wp--style--global--content-size);margin-left: auto !important;margin-right: auto !important;}.is-layout-constrained > .alignwide{max-width: var(--wp--style--global--wide-size);}body .is-layout-flex{display: flex;}.is-layout-flex{flex-wrap: wrap;align-items: center;}.is-layout-flex > :is(*, div){margin: 0;}body .is-layout-grid{display: grid;}.is-layout-grid > :is(*, div){margin: 0;}body{padding-top: 0px;padding-right: 0px;padding-bottom: 0px;padding-left: 0px;}:root :where(.wp-element-button, .wp-block-button__link){background-color: #32373c;border-width: 0;color: #fff;font-family: inherit;font-size: inherit;font-style: inherit;font-weight: inherit;letter-spacing: inherit;line-height: inherit;padding-top: calc(0.667em + 2px);padding-right: calc(1.333em + 2px);padding-bottom: calc(0.667em + 2px);padding-left: calc(1.333em + 2px);text-decoration: none;text-transform: inherit;}.has-black-color{color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-color{color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-color{color: var(--wp--preset--color--white) !important;}.has-pale-pink-color{color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-color{color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-color{color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-color{color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-color{color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-color{color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-color{color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-color{color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-color{color: var(--wp--preset--color--vivid-purple) !important;}.has-black-background-color{background-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-background-color{background-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-background-color{background-color: var(--wp--preset--color--white) !important;}.has-pale-pink-background-color{background-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-background-color{background-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-background-color{background-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-background-color{background-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-background-color{background-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-background-color{background-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-background-color{background-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-background-color{background-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-background-color{background-color: var(--wp--preset--color--vivid-purple) !important;}.has-black-border-color{border-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-border-color{border-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-border-color{border-color: var(--wp--preset--color--white) !important;}.has-pale-pink-border-color{border-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-border-color{border-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-border-color{border-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-border-color{border-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-border-color{border-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-border-color{border-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-border-color{border-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-border-color{border-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-border-color{border-color: var(--wp--preset--color--vivid-purple) !important;}.has-vivid-cyan-blue-to-vivid-purple-gradient-background{background: var(--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple) !important;}.has-light-green-cyan-to-vivid-green-cyan-gradient-background{background: var(--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan) !important;}.has-luminous-vivid-amber-to-luminous-vivid-orange-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange) !important;}.has-luminous-vivid-orange-to-vivid-red-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-orange-to-vivid-red) !important;}.has-very-light-gray-to-cyan-bluish-gray-gradient-background{background: var(--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray) !important;}.has-cool-to-warm-spectrum-gradient-background{background: var(--wp--preset--gradient--cool-to-warm-spectrum) !important;}.has-blush-light-purple-gradient-background{background: var(--wp--preset--gradient--blush-light-purple) !important;}.has-blush-bordeaux-gradient-background{background: var(--wp--preset--gradient--blush-bordeaux) !important;}.has-luminous-dusk-gradient-background{background: var(--wp--preset--gradient--luminous-dusk) !important;}.has-pale-ocean-gradient-background{background: var(--wp--preset--gradient--pale-ocean) !important;}.has-electric-grass-gradient-background{background: var(--wp--preset--gradient--electric-grass) !important;}.has-midnight-gradient-background{background: var(--wp--preset--gradient--midnight) !important;}.has-small-font-size{font-size: var(--wp--preset--font-size--small) !important;}.has-medium-font-size{font-size: var(--wp--preset--font-size--medium) !important;}.has-large-font-size{font-size: var(--wp--preset--font-size--large) !important;}.has-x-large-font-size{font-size: var(--wp--preset--font-size--x-large) !important;}
+:root :where(.wp-block-icon svg){width: 24px;}
+:root :where(.wp-block-pullquote){font-size: 1.5em;line-height: 1.6;}
+/*# sourceURL=global-styles-inline-css */
+</style>
+<style id="srals-inline-css">
+.srals{--srals-navy:#164e43;--srals-blue:#1a6b5a;--srals-ink:#1a2732;--srals-muted:#566470;--srals-line:#d6dde2;max-width:1120px;margin:0 auto;padding:clamp(3rem,6vw,5rem) clamp(1rem,3vw,2rem)}.srals__intro{max-width:780px;margin:0 0 2.2rem;text-align:left}.srals__eyebrow{margin:0 0 .65rem!important;color:var(--srals-blue)!important;font-size:.76rem!important;font-weight:900!important;letter-spacing:.13em;text-transform:uppercase}.srals__intro h2,.srals-detail__summary h2{margin:0 0 .85rem;color:var(--srals-navy);font-size:clamp(1.9rem,3vw,2.7rem);line-height:1.12}.srals__intro>p:last-child{margin:0;color:var(--srals-muted);font-size:1.04rem;line-height:1.7}.srals__grid{display:grid;grid-template-columns:repeat(2,minmax(0,360px));gap:1.5rem;align-items:stretch}.srals__card{display:flex;overflow:hidden;flex-direction:column;border:1px solid var(--srals-line);border-radius:10px;background:#fff;box-shadow:0 18px 44px rgba(22,78,67,.11)}.srals__media{display:block;aspect-ratio:1/1;overflow:hidden;background:#eef3f5}.srals .srals__media img,.srals .srals-detail__media img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}.srals__body{display:flex;min-width:0;flex:1;flex-direction:column;padding:1.45rem}.srals__status{align-self:flex-start;margin-bottom:.8rem;border-radius:999px;background:#f5ede3;padding:.34rem .62rem;color:#1a6b5a;font-size:.7rem;font-weight:850;letter-spacing:.06em;text-transform:uppercase}.srals__body h3{margin:0;font-size:1.35rem;line-height:1.25}.srals__body h3 a{color:var(--srals-navy);text-decoration:none}.srals__body h3 a:hover{text-decoration:underline}.srals__location{margin:.65rem 0 0!important;color:var(--srals-muted)!important;font-size:.92rem!important}.srals__facts{margin:1.25rem 0}.srals__facts div{border-top:1px solid var(--srals-line);padding-top:.65rem}.srals__facts dt{color:var(--srals-muted);font-size:.76rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.srals__facts dd{margin:.2rem 0 0;color:var(--srals-ink);font-weight:800;overflow-wrap:anywhere}.srals__facts--index{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}.srals__button{display:inline-flex;min-height:48px;align-items:center;justify-content:center;margin-top:auto;border-radius:6px;background:var(--srals-navy);padding:.8rem 1.15rem;color:#fff!important;text-align:center;text-decoration:none;font-weight:800}.srals__button:hover,.srals__button:focus-visible{background:#0d3b32;color:#fff}.srals__button:focus-visible{outline:3px solid #d4a24c;outline-offset:3px}.srals__alternative,.srals__state{max-width:760px;margin:2rem 0 0}.srals__alternative a,.srals__state a{font-weight:800}.srals__state{border:1px solid var(--srals-line);border-left:5px solid var(--srals-blue);border-radius:8px;background:#f7fafb;padding:1.5rem}.srals__state p{margin:0}.srals--detail{padding-top:0}.srals-detail__grid{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:clamp(2rem,5vw,4.5rem);align-items:start}.srals-detail__media{aspect-ratio:1/1;overflow:hidden;border-radius:10px;background:#eef3f5;box-shadow:0 20px 48px rgba(22,78,67,.14)}.srals-detail__summary{padding-top:.3rem}.srals-detail__blurb{color:var(--srals-muted);font-size:1.03rem;line-height:1.78}.srals__facts--detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.srals__button--primary{width:100%;background:var(--srals-blue)}.srals__access-note{margin:.8rem 0 0;color:var(--srals-muted);font-size:.86rem;line-height:1.55}@media(max-width:780px){.srals-detail__grid{grid-template-columns:1fr}.srals-detail__media{max-width:560px}.srals__grid{grid-template-columns:1fr}.srals__card{max-width:520px}}@media(max-width:480px){.srals__facts--detail,.srals__facts--index{grid-template-columns:1fr}.srals__button{width:100%}}@media(prefers-reduced-motion:reduce){.srals *{scroll-behavior:auto!important;transition:none!important}}
+/*# sourceURL=srals-inline-css */
+</style>
+<link rel='stylesheet' id='edac-sr-only-format-css' href='https://behavioralhealthbusinessbroker.com/wp-content/plugins/accessibility-checker/build/css/srOnlyFormat.css?ver=1.51.0' media='all' />
+<link rel='stylesheet' id='e-sticky-css' href='https://behavioralhealthbusinessbroker.com/wp-content/plugins/elementor-pro/assets/css/modules/sticky.min.css?ver=4.3.1' media='all' />
+<link rel='stylesheet' id='elementor-frontend-css' href='https://behavioralhealthbusinessbroker.com/wp-content/plugins/elementor/assets/css/frontend.min.css?ver=4.4.2' media='all' />
+<style id="elementor-frontend-inline-css">
+.e-heading-base a, .e-paragraph-base a { all: unset; cursor: pointer; }.elementor :where(.e-svg-base) { width: var(--e-svg-width, 65px); height: var(--e-svg-height, 65px); }form[data-element_type="e-form"].form-state-success [data-element_type="e-form-success-message"],form[data-element_type="e-form"].form-state-error [data-element_type="e-form-error-message"]{ display: block; }.elementor-edit-mode [data-element_type="e-form-success-message"]:is(.elementor-element-editable, :has(.elementor-element-editable), :has(> .elementor-empty-view)),.elementor-edit-mode [data-element_type="e-form-error-message"]:is(.elementor-element-editable, :has(.elementor-element-editable), :has(> .elementor-empty-view)){ display: block; }.e-background-video { position: relative; overflow: hidden; }.e-background-video__media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 0; }.e-background-video__content { position: relative; z-index: 1; flex: 1 1 auto; }.elementor-edit-mode .e-background-video__content.e-atomic-element:has(> .elementor-empty-view) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }.elementor-edit-mode .e-background-video__content.e-atomic-element:has(> .elementor-empty-view) > .elementor-empty-view.elementor-empty-view { position: relative; flex: 1 1 auto; min-height: 120px; height: auto; width: 100%; }.elementor-edit-mode .e-background-video__content.e-atomic-element:has(> .elementor-empty-view) > .elementor-empty-view > .elementor-first-add { position: absolute; inset: 0; width: 100%; height: 100%; }.e-background-video__controls { z-index: 2; }.e-background-video__play, .e-background-video__pause { appearance: none; -webkit-appearance: none; }.e-background-video.e-background-video--playing .e-background-video__play { display: none; }.e-background-video.e-background-video--paused .e-background-video__pause { display: none; }.e-background-video:not(.e-background-video--playing):not(.e-background-video--paused) .e-background-video__controls,.e-background-video:not(.e-background-video--playing):not(.e-background-video--paused) .e-background-video__play,.e-background-video:not(.e-background-video--playing):not(.e-background-video--paused) .e-background-video__pause { display: none; }.e-accordion-item-header-base { list-style: none; }.e-accordion-item-header-base::-webkit-details-marker { display: none; }.e-accordion-item-base { interpolate-size: allow-keywords; }.e-accordion-item-base::details-content {block-size: 0; overflow: hidden;transition: block-size .3s ease, content-visibility .3s ease allow-discrete;}.e-accordion-item-base[open]::details-content { block-size: auto; }.e-accordion-item-icon-base, .e-accordion-item-icon-open-base { --e-svg-width: auto; --e-svg-height: 100%; }:where(.e-accordion-item-icon-base, .e-accordion-item-icon-open-base) .e-svg-base { max-width: 100%; }.e-accordion-item-icon-base.e-accordion-item-icon-base .e-svg-base svg, .e-accordion-item-icon-open-base.e-accordion-item-icon-open-base .e-svg-base svg { width: auto !important; }.e-accordion-item-icon-base svg, .e-accordion-item-icon-open-base svg { transition: transform .3s ease; }.e-accordion-item-base:not([open]) > summary :is(.e-accordion-item-icon-base, .e-accordion-item-icon-open-base) svg { transform: rotate(var(--e-accordion-icon-rotation-closed)); }.e-accordion-item-base[open] > summary :is(.e-accordion-item-icon-base, .e-accordion-item-icon-open-base) svg { transform: rotate(var(--e-accordion-icon-rotation, 180deg)); }.e-accordion-item-header-base.e-accordion-item-header-base:has(> .e-accordion-item-icon-open-base) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }.e-accordion-item-header-base:has(> .e-accordion-item-icon-open-base) > .e-accordion-item-title-base { grid-column: 1; grid-row: 1; }.e-accordion-item-header-base:has(> .e-accordion-item-icon-open-base) > :is(.e-accordion-item-icon-base, .e-accordion-item-icon-open-base) { grid-column: 2; grid-row: 1; }.e-accordion-item-base .e-accordion-item-icon-open-base.e-accordion-item-icon-open-base { visibility: hidden; }.e-accordion-item-base[open] > summary .e-accordion-item-icon-open-base { visibility: visible; }.e-accordion-item-base[open] > summary:has(.e-accordion-item-icon-open-base) .e-accordion-item-icon-base { visibility: hidden; }.e-list-item-marker-base { --e-svg-width: 0.6em; --e-svg-height: 0.6em; }:where(.e-list-item-marker-base) .e-svg-base { flex-shrink: 0; }.e-list-item-marker-base .e-svg-base svg { display: block; }
+.e-form-textarea-base:not([data-resizable]) { resize: none; } .e-form-submit-button-base { cursor: pointer; box-sizing: border-box; }
+/*# sourceURL=elementor-frontend-inline-css */
+</style>
+<link rel='stylesheet' id='widget-divider-css' href='https://behavioralhealthbusinessbroker.com/wp-content/plugins/elementor/assets/css/widget-divider.min.css?ver=4.4.2' media='all' />
+<link rel='stylesheet' id='base-desktop-css' href='https://behavioralhealthbusinessbroker.com/wp-content/uploads/elementor/css/base-desktop.css?ver=6b0e238033c44' media='all' />
+<link rel='stylesheet' id='base-mobile-css' href='https://behavioralhealthbusinessbroker.com/wp-content/uploads/elementor/css/base-mobile.css?ver=6b0e238033c44' media='(max-width:767px)' />
+<link rel='stylesheet' id='bhbb-v2-css' href='https://behavioralhealthbusinessbroker.com/wp-content/mu-plugins/bhbb-site/v3.css?v=2026.11.16.4.ovf1' media='all' />
+<script id="breeze-prefetch-js-extra">
+var breeze_prefetch = {"local_url":"https://behavioralhealthbusinessbroker.com","ignore_remote_prefetch":"1","ignore_list":["wp-admin","wp-login.php"]};
+//# sourceURL=breeze-prefetch-js-extra
+</script>
+<script id="breeze-prefetch-js" src="https://behavioralhealthbusinessbroker.com/wp-content/plugins/breeze/assets/js/js-front-end/breeze-prefetch-links.min.js?ver=2.6.1"></script>
+<script id="jquery-core-js" src="https://behavioralhealthbusinessbroker.com/wp-includes/js/jquery/jquery.min.js?ver=3.7.1"></script>
+<link rel="https://api.w.org/" href="https://behavioralhealthbusinessbroker.com/wp-json/" /><link rel="alternate" title="JSON" type="application/json" href="https://behavioralhealthbusinessbroker.com/wp-json/wp/v2/pages/451" /><link rel="EditURI" type="application/rsd+xml" title="RSD" href="https://behavioralhealthbusinessbroker.com/xmlrpc.php?rsd" />
+<meta name="generator" content="WordPress 7.1.5" />
+<link rel="canonical" href="https://behavioralhealthbusinessbroker.com/listings/" />
+<link rel='shortlink' href='https://behavioralhealthbusinessbroker.com/?p=451' />
+<meta name="generator" content="Elementor 4.4.2; features: e_font_icon_svg, additional_custom_breakpoints; settings: css_print_method-external, google_font-enabled, font_display-swap">
+			<style>
+				.e-con.e-parent:nth-of-type(n+4):not(.e-lazyloaded):not(.e-no-lazyload),
+				.e-con.e-parent:nth-of-type(n+4):not(.e-lazyloaded):not(.e-no-lazyload) * {
+					background-image: none !important;
+				}
+				@media screen and (max-height: 1024px) {
+					.e-con.e-parent:nth-of-type(n+3):not(.e-lazyloaded):not(.e-no-lazyload),
+					.e-con.e-parent:nth-of-type(n+3):not(.e-lazyloaded):not(.e-no-lazyload) * {
+						background-image: none !important;
+					}
+				}
+				@media screen and (max-height: 640px) {
+					.e-con.e-parent:nth-of-type(n+2):not(.e-lazyloaded):not(.e-no-lazyload),
+					.e-con.e-parent:nth-of-type(n+2):not(.e-lazyloaded):not(.e-no-lazyload) * {
+						background-image: none !important;
+					}
+				}
+			</style>
+			<style id="bhbb-utility-widgets-css">
+#cookie-notice{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;box-shadow:0 -10px 28px rgba(16,34,52,.14)!important;z-index:100000!important}#cookie-notice .cookie-notice-container{padding:10px 54px 10px 20px!important}#cookie-notice #cn-notice-text{font-size:13px!important;line-height:1.45!important}#cookie-notice .cn-button{border-radius:999px!important;padding:7px 15px!important;font-size:12px!important;font-weight:850!important;text-transform:uppercase!important;letter-spacing:.04em!important}@media(max-width:700px){#cookie-notice .cookie-notice-container{padding:9px 48px 9px 12px!important}#cookie-notice #cn-notice-text{display:block!important;font-size:12px!important;line-height:1.35!important;max-width:calc(100vw - 110px)!important;text-align:left!important}#cookie-notice #cn-notice-buttons{position:absolute!important;right:42px!important;top:50%!important;transform:translateY(-50%)!important}}
+</style>
+<script type="application/ld+json" id="sr-listings-schema">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://behavioralhealthbusinessbroker.com/listings/#webpage","url":"https://behavioralhealthbusinessbroker.com/listings/","name":"Behavioral Health Businesses for Sale | Behavioral Health Business Broker","description":"Browse active behavioral health business opportunities for qualified buyers. Availability changes. Listing-specific details and access continue through SeaRidge Advisory.","mainEntity":{"@id":"https://behavioralhealthbusinessbroker.com/listings/#active-listings"}},{"@type":"BreadcrumbList","@id":"https://behavioralhealthbusinessbroker.com/listings/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://behavioralhealthbusinessbroker.com/"},{"@type":"ListItem","position":2,"name":"Buy","item":"https://behavioralhealthbusinessbroker.com/buy/"},{"@type":"ListItem","position":3,"name":"Listings","item":"https://behavioralhealthbusinessbroker.com/listings/"}]},{"@type":"ItemList","@id":"https://behavioralhealthbusinessbroker.com/listings/#active-listings","name":"Current Behavioral Health Business Listings","numberOfItems":2,"itemListOrder":"https://schema.org/ItemListOrderAscending","itemListElement":[{"@type":"ListItem","position":1,"name":"Growing Outpatient Psychotherapy Practice, Limited Owner Dependence","item":"https://behavioralhealthbusinessbroker.com/listings/growing-outpatient-psychotherapy-practice/"},{"@type":"ListItem","position":2,"name":"Absentee Owned Therapy Practice for Sale","item":"https://behavioralhealthbusinessbroker.com/listings/absentee-owned-therapy-practice/"}]}]}</script>
+<link rel="icon" href="https://behavioralhealthbusinessbroker.com/wp-content/uploads/2026/08/favicon-512-32x32.png" sizes="32x32" />
+<link rel="icon" href="https://behavioralhealthbusinessbroker.com/wp-content/uploads/2026/08/favicon-512-192x192.png" sizes="192x192" />
+<link rel="apple-touch-icon" href="https://behavioralhealthbusinessbroker.com/wp-content/uploads/2026/08/favicon-512-180x180.png" />
+<meta name="msapplication-TileImage" content="https://behavioralhealthbusinessbroker.com/wp-content/uploads/2026/08/favicon-512-300x300.png" />
+    <style id="bhbb-accessibility-remediation-css">
+        .bhbb-accessibility-skip-link {
+            position: fixed;
+            top: 8px;
+            left: 8px;
+            z-index: 1000000;
+            padding: 12px 16px;
+            border: 3px solid #1b374e;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #1b374e;
+            font: 800 16px/1.25 "Plus Jakarta Sans", system-ui, sans-serif;
+            text-decoration: underline;
+            transform: translateY(-160%);
+            transition: transform .15s ease;
+        }
+        .bhbb-accessibility-skip-link:focus {
+            transform: translateY(0);
+        }
+        body .bhbb-byline,
+        body .bhbb-bio-card .bio-title,
+        body .bhbb-buy-step .step-num,
+        body .bhbb-contact-card .step-num,
+        body .bhbb-conf-stage .stage-label,
+        body .bhbb-sell-step .step-num,
+        body .bhbb-val-step .snum,
+        body .elementor-element-contact-form-note > p {
+            color: #1a6b5a !important;
+        }
+        body .elementor-element-contact-trust-body > p,
+        body .elementor-element-val2-form-note > p {
+            color: #666666 !important;
+        }
+        body main p a,
+        body main li a,
+        body main td a {
+            color: #1a6b5a !important;
+            text-decoration: underline !important;
+            text-decoration-thickness: .1em !important;
+            text-underline-offset: .18em !important;
+        }
+        body .elementor-element-about-cta-body a[href$="/valuation/"] {
+            background: #1a6b5a !important;
+            border-color: #1a6b5a !important;
+            color: #ffffff !important;
+        }
+        body main table th {
+            color: #ffffff !important;
+        }
+        body main table th[style*="background:#f0f4f8"],
+        body main table th[style*="background: #f0f4f8"] {
+            color: #1b374e !important;
+        }
+        body .elementor-location-footer a[href="/"] {
+            color: #f5ede3 !important;
+        }
+        body .elementor-element-ftr-brand-email a {
+            max-width: 100% !important;
+            overflow-wrap: anywhere !important;
+            word-break: break-word !important;
+        }
+        body main .bhbb-pt a[href="/"] {
+            color: #f5ede3 !important;
+            text-decoration: underline !important;
+        }
+        html body .elementor-location-footer .elementor-element-ftr-legal-links a,
+        html body footer a.bhbb-accessibility-footer-link {
+            display: inline-flex !important;
+            align-items: center !important;
+            min-height: 44px !important;
+            color: #a8d5c4 !important;
+            text-decoration: underline !important;
+            text-decoration-thickness: .1em !important;
+            text-underline-offset: .18em !important;
+        }
+        body .captcha-reload {
+            min-width: 44px !important;
+            min-height: 44px !important;
+            padding: 8px !important;
+            box-sizing: border-box !important;
+        }
+        @media (max-width: 360px) {
+            body #cookie-notice,
+            body #cookie-notice .cookie-notice-container {
+                width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100vw !important;
+                box-sizing: border-box !important;
+            }
+            body #cookie-notice .cookie-notice-container {
+                padding-left: 10px !important;
+                padding-right: 10px !important;
+            }
+        }
+        body .bhbb-accessibility-scroll-region:focus,
+        body .bhbb-accessibility-skip-link:focus,
+        body a:focus-visible,
+        body button:focus-visible,
+        body input:focus-visible,
+        body select:focus-visible,
+        body textarea:focus-visible,
+        body summary:focus-visible,
+        body [tabindex="0"]:focus-visible {
+            outline: 3px solid #d4b16f !important;
+            outline-offset: 3px !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto !important;
+            }
+            body *,
+            body *::before,
+            body *::after,
+            .bhbb-accessibility-skip-link {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+            }
+        }
+        @media (forced-colors: active) {
+            .bhbb-accessibility-skip-link,
+            body a,
+            body button,
+            body input,
+            body select,
+            body textarea,
+            body summary {
+                forced-color-adjust: auto;
+            }
+        }
+    </style>
+        <style id="sr-approved-logo-bhbb-20260814">
+      .elementor-element-bhbb-logo-widget a{display:block!important;position:relative!important;max-width:100%!important}
+      .elementor-element-bhbb-logo-widget a:before{content:''!important;position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%)!important;width:260px!important;height:74px!important;background:url('/wp-content/uploads/sr-brand-20260814/bhbb-header-reversed.svg') left center/contain no-repeat!important;pointer-events:none!important}
+      .elementor-element-bhbb-logo-widget img{opacity:0!important}
+      @media(max-width:767px){.elementor-element-bhbb-logo-widget a:before{width:225px!important;height:64px!important}}
+    </style>
+        <style id="sr-buy-listings-dropdown-fix">
+    @media (min-width: 1025px) {
+      /* Shared server-rendered Buy → Listings control. The visual breathing
+         room lives inside the submenu so the pointer never crosses a gap. */
+      header .sr-buy-nav > .sr-buy-submenu {
+        top: 100% !important;
+        margin-top: 0 !important;
+        padding: 16px 8px 8px !important;
+      }
+
+      /* Behavioral Health Business Broker: Elementor/SmartMenus native menu. */
+      header .elementor-element-bhbb-nav-widget .elementor-nav-menu--main .menu-item-228 {
+        position: relative !important;
+      }
+      header .elementor-element-bhbb-nav-widget .elementor-nav-menu--main .menu-item-228 > .sub-menu {
+        top: 100% !important;
+        margin-top: 0 !important;
+        min-width: 180px !important;
+        padding: 12px 8px 8px !important;
+        background: #fffaf3 !important;
+        border: 1px solid rgba(20, 83, 71, 0.16) !important;
+        border-radius: 0 0 8px 8px !important;
+        box-shadow: 0 12px 26px rgba(17, 54, 47, 0.18) !important;
+      }
+      header .elementor-element-bhbb-nav-widget .elementor-nav-menu--main .menu-item-228:hover > .sub-menu,
+      header .elementor-element-bhbb-nav-widget .elementor-nav-menu--main .menu-item-228:focus-within > .sub-menu {
+        display: block !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+      }
+      header .elementor-element-bhbb-nav-widget .elementor-nav-menu--main .menu-item-228 > .sub-menu > li > a.elementor-sub-item {
+        padding: 10px 14px !important;
+        color: #176f5f !important;
+        background: transparent !important;
+        font-weight: 700 !important;
+      }
+      header .elementor-element-bhbb-nav-widget .elementor-nav-menu--main .menu-item-228 > .sub-menu > li > a.elementor-sub-item:hover,
+      header .elementor-element-bhbb-nav-widget .elementor-nav-menu--main .menu-item-228 > .sub-menu > li > a.elementor-sub-item:focus {
+        color: #12594d !important;
+        background: #f5ede2 !important;
+      }
+
+      /* Med Spa Business Broker: native WordPress menu. */
+      header .msbb-desktop-nav .menu-item-29 > .sub-menu {
+        top: 100% !important;
+        margin-top: 0 !important;
+        padding: 16px 8px 8px !important;
+      }
+    }
+    @media (max-width: 1024px) {
+      /* Elementor's mobile submenu inherited a white panel and near-white
+         link, leaving an apparent blank row. Keep the nested item branded
+         and visibly subordinate to Buy. */
+      header .elementor-element-bhbb-nav-widget .elementor-nav-menu--dropdown .menu-item-228 > .sub-menu {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #176f5f !important;
+      }
+      header .elementor-element-bhbb-nav-widget .elementor-nav-menu--dropdown .menu-item-228 > .sub-menu > li > a.elementor-sub-item {
+        display: block !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        padding: 16px 40px !important;
+        color: #ffffff !important;
+        background: #176f5f !important;
+        font-size: 16px !important;
+        font-weight: 700 !important;
+        line-height: 1.25 !important;
+        text-align: left !important;
+      }
+      header .elementor-element-bhbb-nav-widget .elementor-nav-menu--dropdown .menu-item-228 > .sub-menu > li > a.elementor-sub-item:hover,
+      header .elementor-element-bhbb-nav-widget .elementor-nav-menu--dropdown .menu-item-228 > .sub-menu > li > a.elementor-sub-item:focus {
+        background: #145f52 !important;
+      }
+    }
+    </style>
+    <style id="sr-mobile-text-20261023">@media (max-width:767px){html body:not(#sr-mt1):not(#sr-mt2) .bb-card li,html body:not(#sr-mt1):not(#sr-mt2) .bb-card p,html body:not(#sr-mt1):not(#sr-mt2) .bb-meta-card span,html body:not(#sr-mt1):not(#sr-mt2) .bb-mobile-cards p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-buy-step p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-buy-type-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-buyer-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-contact-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-decision p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-diff-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-eval-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-factor-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-fit-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-list div,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-market-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-matter p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-mistake-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-mobile-multiple span,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-multiple-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-posts-grid p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-proof-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-proof-val-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-related-card span,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-routing-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-sell-step p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-specialist-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-trust-card p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-val-step p,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-who-card p,html body:not(#sr-mt1):not(#sr-mt2) .page-content li,html body:not(#sr-mt1):not(#sr-mt2) .page-content p,html body:not(#sr-mt1):not(#sr-mt2) .sr-listings-step p{font-size:16px!important}html body:not(#sr-mt1):not(#sr-mt2) .bhbb-final p.bhbb-final-note,html body:not(#sr-mt1):not(#sr-mt2) .bhbb-hero-copy p.bhbb-hero-note,html body:not(#sr-mt1):not(#sr-mt2) .srals-detail__summary p.srals__access-note{font-size:14px!important}}</style>
+<script type="application/ld+json" id="sr-entity-complete">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://behavioralhealthbusinessbroker.com/#website","url":"https://behavioralhealthbusinessbroker.com/","name":"Behavioral Health Business Broker","publisher":{"@id":"https://behavioralhealthbusinessbroker.com/#organization"}}]}</script>
+<style id="sr-legal-disclaimer-css">.legal .sr-legal-disclaimer{flex-basis:100%;margin:0;color:#A9C0B7;font-size:13.5px;line-height:1.7}@media (max-width:767px){.sr-legal-disclaimer{font-size:16px!important;line-height:1.5!important}}</style></head>
+<body class="wp-singular page-template page-template-elementor_header_footer page page-id-451 page-parent wp-embed-responsive wp-theme-hello-elementor bhbb-v2 bhbb-v3 hello-elementor-default elementor-default elementor-kit-168 elementor-page elementor-page-451">
+<a class="bhbb-accessibility-skip-link" href="#content">Skip to main content</a><header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="https://behavioralhealthbusinessbroker.com/"><img loading="lazy" src="https://behavioralhealthbusinessbroker.com/wp-content/mu-plugins/bhbb-site/icon.png?v=2026.11.16.4" alt="" width="44" height="44"><span><b>Behavioral Health Business Broker</b></span></a>
+    <nav class="nav" aria-label="Main">
+      <div><a href="https://behavioralhealthbusinessbroker.com/">Home</a></div><div><a href="https://behavioralhealthbusinessbroker.com/sell/">Sell</a><div class="sub"><div><a href="https://behavioralhealthbusinessbroker.com/sell/">How a Practice Sale Works</a><a href="https://behavioralhealthbusinessbroker.com/sell-aba-therapy-practice/">ABA Therapy Practices</a><a href="https://behavioralhealthbusinessbroker.com/sell-mental-health-practice/">Mental Health Practices</a><a href="https://behavioralhealthbusinessbroker.com/sell-psychiatry-practice/">Psychiatry Practices</a><a href="https://behavioralhealthbusinessbroker.com/sell-addiction-treatment-center/">Addiction Treatment Centers</a><a href="https://behavioralhealthbusinessbroker.com/sell-counseling-practice/">Counseling and Therapy Practices</a><a href="https://behavioralhealthbusinessbroker.com/sell-outpatient-behavioral-health-practice/">Outpatient Behavioral Health</a><a href="https://behavioralhealthbusinessbroker.com/sell-eating-disorder-practice/">Eating Disorder Practices</a><a href="https://behavioralhealthbusinessbroker.com/sell-pediatric-therapy-clinic/">Pediatric Therapy Clinics</a></div></div></div><div><a href="https://behavioralhealthbusinessbroker.com/valuation/">Valuation</a></div><div><a href="https://behavioralhealthbusinessbroker.com/buy/">Buy</a><div class="sub"><div><a href="https://behavioralhealthbusinessbroker.com/listings/">Listings</a></div></div></div><div><a href="https://behavioralhealthbusinessbroker.com/insights/">Insights</a></div><div><a href="https://behavioralhealthbusinessbroker.com/about/">About</a></div><div><a href="https://behavioralhealthbusinessbroker.com/contact/">Contact</a></div>    </nav>
+    <a class="btn btn-p" href="https://behavioralhealthbusinessbroker.com/valuation/#valuation-form">Free Business Valuation</a>
+    <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="b3-mnav"><i></i><i></i><i></i></button>
+  </div>
+  <nav class="mnav" id="b3-mnav" aria-label="Mobile">
+    <a href="https://behavioralhealthbusinessbroker.com/">Home</a><a href="https://behavioralhealthbusinessbroker.com/sell/">Sell</a><a class="subl" href="https://behavioralhealthbusinessbroker.com/sell/">How a Practice Sale Works</a><a class="subl" href="https://behavioralhealthbusinessbroker.com/sell-aba-therapy-practice/">ABA Therapy Practices</a><a class="subl" href="https://behavioralhealthbusinessbroker.com/sell-mental-health-practice/">Mental Health Practices</a><a class="subl" href="https://behavioralhealthbusinessbroker.com/sell-psychiatry-practice/">Psychiatry Practices</a><a class="subl" href="https://behavioralhealthbusinessbroker.com/sell-addiction-treatment-center/">Addiction Treatment Centers</a><a class="subl" href="https://behavioralhealthbusinessbroker.com/sell-counseling-practice/">Counseling and Therapy Practices</a><a class="subl" href="https://behavioralhealthbusinessbroker.com/sell-outpatient-behavioral-health-practice/">Outpatient Behavioral Health</a><a class="subl" href="https://behavioralhealthbusinessbroker.com/sell-eating-disorder-practice/">Eating Disorder Practices</a><a class="subl" href="https://behavioralhealthbusinessbroker.com/sell-pediatric-therapy-clinic/">Pediatric Therapy Clinics</a><a href="https://behavioralhealthbusinessbroker.com/valuation/">Valuation</a><a href="https://behavioralhealthbusinessbroker.com/buy/">Buy</a><a class="subl" href="https://behavioralhealthbusinessbroker.com/listings/">Listings</a><a href="https://behavioralhealthbusinessbroker.com/insights/">Insights</a><a href="https://behavioralhealthbusinessbroker.com/about/">About</a><a href="https://behavioralhealthbusinessbroker.com/contact/">Contact</a>    <a class="btn btn-p" href="https://behavioralhealthbusinessbroker.com/valuation/#valuation-form">Free Business Valuation</a>
+  </nav>
+</header>
+<main id="content">
+<div class="own">		<div data-elementor-type="wp-page" data-elementor-id="451" class="elementor elementor-451 elementor-bc-flex-widget" data-elementor-post-type="page">
+						<section class="elementor-section elementor-top-section elementor-element elementor-element-srlbhbb01 elementor-section-full_width elementor-section-height-default elementor-section-height-default" data-id="srlbhbb01" data-element_type="section" data-e-type="section">
+						<div class="elementor-container elementor-column-gap-no">
+					<div class="elementor-column elementor-col-100 elementor-top-column elementor-element elementor-element-srlbhbb02" data-id="srlbhbb02" data-element_type="column" data-e-type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-element-srlbhbb03 elementor-widget elementor-widget-html" data-id="srlbhbb03" data-element_type="widget" data-e-type="widget" data-widget_type="html.default">
+					<main id="content" class="sr-listings-page" tabindex="-1">
+<style id="sr-listings-page-css">
+.sr-listings-page{--sr-primary:#1A6B5A;--sr-accent:#D4A24C;--sr-soft:#F5EDE3;--sr-ink:#1a2732;--sr-muted:#566470;--sr-line:#d6dde2;background:#fff;color:var(--sr-ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden}
+.sr-listings-page *{box-sizing:border-box}.sr-listings-page a:focus-visible{outline:3px solid var(--sr-accent);outline-offset:4px}.sr-listings-wrap{width:min(1120px,calc(100% - 48px));margin:0 auto}.sr-listings-hero{padding:88px 0 78px;background:linear-gradient(135deg,var(--sr-primary),color-mix(in srgb,var(--sr-primary) 78%,#000));color:#fff}.sr-listings-breadcrumb{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px;font-size:13px;font-weight:750}.sr-listings-breadcrumb a{color:#fff!important;text-decoration:none}.sr-listings-kicker{margin:0 0 13px;color:#fff;font-size:12px;font-weight:850;letter-spacing:.15em;text-transform:uppercase}.sr-listings-page h1,.sr-listings-page h2,.sr-listings-page h3{margin:0;line-height:1.12}.sr-listings-page h1{max-width:900px;color:#fff;font-size:clamp(42px,5.5vw,68px)}.sr-listings-page h2{font-size:clamp(30px,4vw,46px);color:var(--sr-primary)}.sr-listings-page h3{font-size:21px;color:var(--sr-primary)}.sr-listings-lede{max-width:880px;margin:22px 0 0;color:rgba(255,255,255,.88);font-size:19px;line-height:1.68}.sr-listings-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.sr-listings-btn{display:inline-flex;min-height:50px;align-items:center;justify-content:center;padding:13px 20px;border:2px solid #fff;border-radius:5px;background:#fff;color:var(--sr-primary)!important;font-size:15px;font-weight:850;line-height:1.2;text-decoration:none}.sr-listings-btn.secondary{background:transparent;color:#fff!important}.sr-listings-section{padding:76px 0}.sr-listings-section.soft{background:var(--sr-soft)}.sr-listings-section p{color:var(--sr-muted);font-size:17px;line-height:1.7}.sr-listings-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:center;padding:38px;border:1px solid var(--sr-line);border-top:5px solid var(--sr-accent);border-radius:9px;background:#fff;box-shadow:0 16px 38px rgba(20,38,56,.08)}.sr-listings-panel-copy p{margin:14px 0 0}.sr-listings-panel-copy p:first-of-type{font-weight:700;color:var(--sr-ink)}.sr-listings-panel-actions{display:grid;gap:10px;min-width:250px}.sr-listings-panel-actions .sr-listings-btn{border-color:var(--sr-primary);background:var(--sr-primary);color:#fff!important}.sr-listings-panel-actions .sr-listings-btn.secondary{background:#fff;color:var(--sr-primary)!important}.sr-listings-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:34px;border-top:1px solid var(--sr-line);border-bottom:1px solid var(--sr-line)}.sr-listings-step{padding:27px;border-right:1px solid var(--sr-line)}.sr-listings-step:first-child{padding-left:0}.sr-listings-step:last-child{padding-right:0;border-right:0}.sr-listings-step span{display:block;margin-bottom:12px;color:var(--sr-accent);font-size:12px;font-weight:900;letter-spacing:.13em}.sr-listings-step p{margin:8px 0 0;font-size:15px}.sr-listings-boundary{margin-top:30px;padding:18px 20px;border-left:4px solid var(--sr-accent);background:#fff}.sr-listings-boundary p{margin:0;font-size:14px}.sr-listings-boundary a{color:var(--sr-primary)!important;font-weight:800}
+@media(max-width:800px){.sr-listings-panel{grid-template-columns:1fr}.sr-listings-panel-actions{min-width:0}.sr-listings-steps{grid-template-columns:1fr}.sr-listings-step{padding:23px 0;border-right:0;border-bottom:1px solid var(--sr-line)}.sr-listings-step:last-child{border-bottom:0}.sr-listings-btn{width:100%}}
+@media(max-width:600px){.sr-listings-wrap{width:min(100% - 32px,1120px)}.sr-listings-hero{padding:62px 0 56px}.sr-listings-section{padding:56px 0}.sr-listings-panel{padding:25px}.sr-listings-lede{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.sr-listings-page *{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<section class="sr-listings-hero"><div class="sr-listings-wrap"><nav class="sr-listings-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span>›</span><a href="/buy/">Buy</a><span>›</span><span>Listings</span></nav><p class="sr-listings-kicker">Marketplace</p><h1>Behavioral Health Businesses for Sale</h1><p class="sr-listings-lede">This is Behavioral Health Business Broker’s marketplace path for behavioral health and adjacent pediatric-therapy opportunities.</p><div class="sr-listings-actions"><a class="sr-listings-btn secondary" href="/buy/">Share Your Acquisition Criteria</a></div></div></section>
+<!-- SRALS:ACTIVE-LISTINGS:START --><section class="srals srals--index" data-srals-brand="BHBB" data-srals-state="ACTIVE_CURRENT" aria-labelledby="srals-heading">
+          <div class="srals__intro">
+            <p class="srals__eyebrow">Current Opportunities</p>
+            <h2 id="srals-heading">Current Behavioral Health Business Listings</h2>
+            <p>Explore active behavioral health business opportunities represented through Behavioral Health Business Broker. Select a listing for its public overview, key financial information, and next steps.</p>          </div>
+                      <div class="srals__grid">
+                              <article class="srals__card" data-srals-listing-id="cmsi4c90f0005jr04vxv3ofs1">
+                  <a class="srals__media" href="https://behavioralhealthbusinessbroker.com/listings/growing-outpatient-psychotherapy-practice/" aria-label="View Growing Outpatient Psychotherapy Practice, Limited Owner Dependence">
+                    <img loading="lazy" src="https://tupelo-crm.s3.us-east-2.amazonaws.com/public/orgs/cmndqpg2g0000jp5q1spsdzw8/listings/cmsi4c90f0005jr04vxv3ofs1/(TOsoCW3YnFo3CvSyJfv-Z)ChatGPT%20Image%20Jul%2027%202026%20at%2003_07_21%20PM.png" alt="Growing Outpatient Psychotherapy Practice, Limited Owner Dependence" width="720" height="720" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                  </a>
+                  <div class="srals__body">
+                    <span class="srals__status">Business for Sale</span>
+                    <h3><a href="https://behavioralhealthbusinessbroker.com/listings/growing-outpatient-psychotherapy-practice/">Growing Outpatient Psychotherapy Practice, Limited Owner Dependence</a></h3>
+                    <p class="srals__location">Philadelphia, Pennsylvania, United States</p>
+                    <dl class="srals__facts srals__facts--index">
+                      <div><dt>Revenue</dt><dd>$1,005,741</dd></div>
+                      <div><dt>Asking Price</dt><dd>$1,250,000</dd></div>
+                    </dl>
+                    <a class="srals__button" href="https://behavioralhealthbusinessbroker.com/listings/growing-outpatient-psychotherapy-practice/" aria-label="View listing: Growing Outpatient Psychotherapy Practice, Limited Owner Dependence">View Listing</a>
+                  </div>
+                </article>
+                              <article class="srals__card" data-srals-listing-id="cmpzybpm3002flg04jv2x1p2q">
+                  <a class="srals__media" href="https://behavioralhealthbusinessbroker.com/listings/absentee-owned-therapy-practice/" aria-label="View Absentee Owned Therapy Practice for Sale">
+                    <img loading="lazy" src="https://tupelo-crm.s3.us-east-2.amazonaws.com/public/orgs/cmndqpg2g0000jp5q1spsdzw8/listings/cmpzybpm3002flg04jv2x1p2q/(mky83TnfBoZ7LT3QatmiP)BETA%20Image.png" alt="Absentee Owned Therapy Practice for Sale" width="720" height="720" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                  </a>
+                  <div class="srals__body">
+                    <span class="srals__status">Business for Sale</span>
+                    <h3><a href="https://behavioralhealthbusinessbroker.com/listings/absentee-owned-therapy-practice/">Absentee Owned Therapy Practice for Sale</a></h3>
+                    <p class="srals__location">Boston, Massachusetts, United States</p>
+                    <dl class="srals__facts srals__facts--index">
+                      <div><dt>Revenue</dt><dd>$2,117,290</dd></div>
+                      <div><dt>Asking Price</dt><dd>$1,100,000</dd></div>
+                    </dl>
+                    <a class="srals__button" href="https://behavioralhealthbusinessbroker.com/listings/absentee-owned-therapy-practice/" aria-label="View listing: Absentee Owned Therapy Practice for Sale">View Listing</a>
+                  </div>
+                </article>
+                          </div>
+            <p class="srals__alternative">Looking for a behavioral health business that fits your criteria or a private opportunity? Visit <a href="/buy/">the Behavioral Health Business Broker buyer page</a>.</p>
+                  </section><!-- SRALS:ACTIVE-LISTINGS:END -->
+<section class="sr-listings-section soft"><div class="sr-listings-wrap"><h2>How Access Works</h2><div class="sr-listings-steps"><article class="sr-listings-step"><span>01</span><h3>Browse Public Summaries</h3><p>Review active behavioral health opportunities on this page and open a listing for its branded public overview.</p></article><article class="sr-listings-step"><span>02</span><h3>Complete Access Requirements</h3><p>Additional information may require opportunity-specific confidentiality and qualification steps.</p></article><article class="sr-listings-step"><span>03</span><h3>Use Buy for Private Matching</h3><p>Share acquisition criteria through this brand’s Buy page for possible private opportunities.</p></article></div><div class="sr-listings-boundary"><p>Listings shown above reflect current public availability. Additional or off-market opportunities may be matched through <a href="/buy/">Buy after you share acquisition criteria.</a></p></div></div></section>
+</main>				</div>
+					</div>
+		</div>
+					</div>
+		</section>
+				</div>
+		</div></main>
+<footer class="ftr">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="https://behavioralhealthbusinessbroker.com/"><img loading="lazy" src="https://behavioralhealthbusinessbroker.com/wp-content/mu-plugins/bhbb-site/icon.png?v=2026.11.16.4" alt="" width="40" height="40"><span><b>Behavioral Health Business Broker</b></span></a>
+        <p style="margin-top:20px;max-width:360px">Confidential M&amp;A advisory for behavioral health business owners. Helping owners exit with confidence.</p>
+        <a href="mailto:info@behavioralhealthbusinessbroker.com">info@behavioralhealthbusinessbroker.com</a>
+      </div>
+      <div>
+        <p class="fh">Quick Links</p>
+        <a href="https://behavioralhealthbusinessbroker.com/sell/">Sell a Behavioral Health Business</a>
+        <a href="https://behavioralhealthbusinessbroker.com/best-behavioral-health-business-brokers/">How to Choose an Advisor</a>
+        <a href="https://behavioralhealthbusinessbroker.com/valuation/#valuation-form">Free Business Valuation</a>
+        <a href="https://behavioralhealthbusinessbroker.com/buy/">Buy a Behavioral Health Business</a>
+        <a href="https://behavioralhealthbusinessbroker.com/listings/">Listings</a>
+        <a href="https://behavioralhealthbusinessbroker.com/insights/">Insights</a>
+        <a href="https://behavioralhealthbusinessbroker.com/about/">About</a>
+        <a href="https://behavioralhealthbusinessbroker.com/contact/">Contact</a>
+      </div>
+      <div>
+        <p class="fh">Ready to Exit?</p>
+        <p>Start with a free, confidential valuation. No pressure. No obligation.</p>
+        <a class="btn btn-p" style="display:inline-flex;background:var(--mint);color:var(--deep)" href="https://behavioralhealthbusinessbroker.com/valuation/#valuation-form">Free Business Valuation</a>
+      </div>
+    </div>
+    <div class="legal">
+      <span>© 2026 Behavioral Health Business Broker. A brand operated by SeaRidge Advisory Inc. · California DRE #02382677 · <a href="tel:+16197867378" style="margin:0">(619) 786-7378</a></span>
+      <span><a href="https://behavioralhealthbusinessbroker.com/privacy-policy/">Privacy Policy</a><a href="https://behavioralhealthbusinessbroker.com/terms-and-conditions/">Terms &amp; Conditions</a><a href="https://behavioralhealthbusinessbroker.com/accessibility/">Accessibility</a></span>
+    <p class="sr-legal-disclaimer">Content on this site is general information, not legal or tax advice. Rules vary by state and change. Confirm with your own attorney or CPA and the agency or payer involved.</p></div>
+  </div>
+</footer>
+<div class="mbar"><a class="btn btn-p" href="https://behavioralhealthbusinessbroker.com/valuation/#valuation-form">Free Business Valuation</a></div>
+<script>
+(function(){var b=document.querySelector('.burger'),n=document.getElementById('b3-mnav'),m=document.querySelector('.mbar');
+if(b&&n){b.addEventListener('click',function(){var o=n.classList.toggle('open');b.setAttribute('aria-expanded',o?'true':'false');});}
+if(m){var onForm=false,fs=document.querySelectorAll('.elementor-form');if('IntersectionObserver' in window&&fs.length){var seen=new Set();var io=new IntersectionObserver(function(es){es.forEach(function(e){e.isIntersecting?seen.add(e.target):seen.delete(e.target);});onForm=seen.size>0;sh();});fs.forEach(function(f){io.observe(f);});}var sh=function(){m.classList.toggle('show',!onForm&&(m.classList.contains('always')||scrollY>560));m.classList.toggle('onform',onForm);};sh();addEventListener('scroll',sh,{passive:true});}/* batch 2 (Dave msg 55019): the sticky valuation bar hides while a form is on screen; phones offer autofill on identity fields */document.querySelectorAll('.elementor-form').forEach(function(f){[['name','name'],['buyer_name','name'],['email','email'],['buyer_email','email'],['phone','tel'],['buyer_phone','tel'],['business','organization'],['buyer_org','organization']].forEach(function(a){var i=f.querySelector('[name="form_fields['+a[0]+']"]');if(i&&!i.getAttribute('autocomplete'))i.setAttribute('autocomplete',a[1]);});});
+var ig=document.querySelector('.v2-insights');if(ig){var cards=[].slice.call(ig.querySelectorAll('.v2-post-card')),per=+ig.dataset.per||9,pg=1,cat='',q='',inp=ig.querySelector('input'),nav=ig.querySelector('.v2-insights-pages'),emp=ig.querySelector('.v2-insights-empty');
+function draw(){var hit=cards.filter(function(c){return(!cat||(' '+c.dataset.cats+' ').indexOf(' '+cat+' ')>-1)&&(!q||c.dataset.q.indexOf(q)>-1);}),n=Math.max(1,Math.ceil(hit.length/per));if(pg>n)pg=n;
+cards.forEach(function(c){c.hidden=true;});hit.slice((pg-1)*per,pg*per).forEach(function(c){c.hidden=false;});emp.hidden=hit.length>0;nav.innerHTML='';if(n>1){
+var mk=function(l,p,on,dis){var x=document.createElement('button');x.type='button';x.textContent=l;if(on)x.className='on';if(dis)x.disabled=true;x.addEventListener('click',function(){pg=p;draw();ig.scrollIntoView({behavior:'smooth',block:'start'});});nav.appendChild(x);};
+mk('← Previous',pg-1,false,pg===1);for(var i=1;i<=n;i++)mk(String(i),i,i===pg,false);mk('Next →',pg+1,false,pg===n);}}
+inp.addEventListener('input',function(){q=inp.value.trim().toLowerCase();pg=1;draw();});
+[].slice.call(ig.querySelectorAll('.v2-insights-chips button')).forEach(function(x,_,all){x.addEventListener('click',function(){all.forEach(function(y){y.classList.remove('on');});x.classList.add('on');cat=x.dataset.cat;pg=1;draw();});});draw();}
+var t=document.querySelector('.pside .v2-toc details');if(t){var wide=matchMedia('(min-width:1180px)');if(!matchMedia('(min-width:641px)').matches)t.removeAttribute('open');
+t.querySelector('summary').addEventListener('click',function(e){if(wide.matches)e.preventDefault();});
+var ls=[].slice.call(t.querySelectorAll('a')),hs=ls.map(function(a){return document.getElementById(decodeURIComponent(a.hash.slice(1)));});
+if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var i=hs.indexOf(e.target);ls.forEach(function(a,j){a.classList.toggle('on',j===i);});}});},{rootMargin:'-20% 0px -70% 0px'});hs.forEach(function(h){if(h)io.observe(h);});}}})();
+</script>
+<script type="speculationrules">
+{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/wp-*.php","/wp-admin/*","/wp-content/uploads/*","/wp-content/*","/wp-content/plugins/*","/wp-content/themes/hello-elementor/*","/*\\?(.+)"]}},{"not":{"selector_matches":"a[rel~=\"nofollow\"]"}},{"not":{"selector_matches":".no-prefetch, .no-prefetch a"}}]},"eagerness":"conservative"}]}
+</script>
+<style>.sr-honeypot,.elementor-field-group-sr_website{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important}.sr-required-mark{color:#b91c1c;margin-left:.2em}</style><script>document.querySelectorAll("form").forEach(function(form){if(!form.querySelector("[name=sr_website]")){var wrap=document.createElement("div");wrap.className="sr-honeypot";wrap.setAttribute("aria-hidden","true");wrap.innerHTML="<input type=\"text\" name=\"sr_website\" tabindex=\"-1\" autocomplete=\"off\">";form.appendChild(wrap);}form.querySelectorAll("textarea[name*=message],textarea[name*=criteria],textarea[name*=notes]").forEach(function(field){field.required=true;});});document.querySelectorAll("form input[required],form select[required],form textarea[required]").forEach(function(field){var label=field.closest("label,fieldset,.elementor-field-group");if(label&&!label.querySelector(".sr-required-mark")){var mark=document.createElement("span");mark.className="sr-required-mark";mark.setAttribute("aria-hidden","true");mark.textContent="*";label.appendChild(mark);}});</script>			<script>
+				( () => {
+					const lazyloadRunObserver = () => {
+						const lazyloadBackgrounds = document.querySelectorAll( `.e-con.e-parent:not(.e-lazyloaded)` );
+						const lazyloadBackgroundObserver = new IntersectionObserver( ( entries ) => {
+							entries.forEach( ( entry ) => {
+								if ( entry.isIntersecting ) {
+									let lazyloadBackground = entry.target;
+									if( lazyloadBackground ) {
+										lazyloadBackground.classList.add( 'e-lazyloaded' );
+									}
+									lazyloadBackgroundObserver.unobserve( entry.target );
+								}
+							});
+						}, { rootMargin: '200px 0px 200px 0px' } );
+						lazyloadBackgrounds.forEach( ( lazyloadBackground ) => {
+							lazyloadBackgroundObserver.observe( lazyloadBackground );
+						} );
+					};
+					const events = [
+						'DOMContentLoaded',
+						'elementor/lazyload/observe',
+					];
+					events.forEach( ( event ) => {
+						document.addEventListener( event, lazyloadRunObserver );
+					} );
+				} )();
+			</script>
+			<script id="wp-hooks-js" src="https://behavioralhealthbusinessbroker.com/wp-includes/js/dist/hooks.min.js?ver=f0f188028580e8dc1255"></script>
+<script id="wp-i18n-js" src="https://behavioralhealthbusinessbroker.com/wp-includes/js/dist/i18n.min.js?ver=1dfe7db3940c23ea9216"></script>
+<script id="wp-i18n-js-after">
+wp.i18n.setLocaleData( { 'text direction\u0004ltr': [ 'ltr' ] } );
+//# sourceURL=wp-i18n-js-after
+</script>
+<script id="edac-frontend-fixes-js-extra">
+var edac_frontend_fixes = [];
+//# sourceURL=edac-frontend-fixes-js-extra
+</script>
+<script id="edac-frontend-fixes-js" src="https://behavioralhealthbusinessbroker.com/wp-content/plugins/accessibility-checker/build/frontendFixes.bundle.js?ver=1.51.0"></script>
+<script id="hello-theme-frontend-js" src="https://behavioralhealthbusinessbroker.com/wp-content/themes/hello-elementor/assets/js/hello-frontend.js?ver=3.5.1"></script>
+<script id="smartmenus-js" src="https://behavioralhealthbusinessbroker.com/wp-content/plugins/elementor-pro/assets/lib/smartmenus/jquery.smartmenus.min.js?ver=1.2.1"></script>
+<script id="e-sticky-js" src="https://behavioralhealthbusinessbroker.com/wp-content/plugins/elementor-pro/assets/lib/sticky/jquery.sticky.min.js?ver=4.3.1"></script>
+<script id="elementor-webpack-runtime-js" src="https://behavioralhealthbusinessbroker.com/wp-content/plugins/elementor/assets/js/webpack.runtime.min.js?ver=4.4.2"></script>
+<script id="elementor-frontend-modules-js" src="https://behavioralhealthbusinessbroker.com/wp-content/plugins/elementor/assets/js/frontend-modules.min.js?ver=4.4.2"></script>
+<script id="jquery-ui-core-js-before">
+jQuery.uiBackCompat = true;
+//# sourceURL=jquery-ui-core-js-before
+</script>
+<script id="jquery-ui-core-js" src="https://behavioralhealthbusinessbroker.com/wp-includes/js/jquery/ui/core.min.js?ver=1.14.2"></script>
+<script id="elementor-frontend-js-before">
+var elementorFrontendConfig = {"environmentMode":{"edit":false,"wpPreview":false,"isScriptDebug":false},"i18n":{"shareOnFacebook":"Share on Facebook","shareOnX":"Share on X","pinIt":"Pin it","download":"Download","downloadImage":"Download image","fullscreen":"Fullscreen","zoom":"Zoom","share":"Share","playVideo":"Play Video","previous":"Previous","next":"Next","close":"Close","a11yCarouselPrevSlideMessage":"Previous slide","a11yCarouselNextSlideMessage":"Next slide","a11yCarouselFirstSlideMessage":"This is the first slide","a11yCarouselLastSlideMessage":"This is the last slide","a11yCarouselPaginationBulletMessage":"Go to slide"},"is_rtl":false,"breakpoints":{"xs":0,"sm":480,"md":768,"lg":1025,"xl":1440,"xxl":1600},"responsive":{"breakpoints":{"mobile":{"label":"Mobile Portrait","value":767,"default_value":767,"direction":"max","is_enabled":true},"mobile_extra":{"label":"Mobile Landscape","value":880,"default_value":880,"direction":"max","is_enabled":false},"tablet":{"label":"Tablet Portrait","value":1024,"default_value":1024,"direction":"max","is_enabled":true},"tablet_extra":{"label":"Tablet Landscape","value":1200,"default_value":1200,"direction":"max","is_enabled":false},"laptop":{"label":"Laptop","value":1366,"default_value":1366,"direction":"max","is_enabled":false},"widescreen":{"label":"Widescreen","value":2400,"default_value":2400,"direction":"min","is_enabled":false}},"hasCustomBreakpoints":false},"version":"4.4.2","is_static":false,"experimentalFeatures":{"e_font_icon_svg":true,"additional_custom_breakpoints":true,"container":true,"e_optimized_markup":true,"theme_builder_v2":true,"hello-theme-header-footer":true,"e_mcp_revision_snapshots":true,"nested-elements":true,"e_atomic_elements":true,"e_opt_in_v4":true,"import-export-customization":true,"e_pro_atomic_form":true,"e_pro_collection_loop":true,"mega-menu":true},"urls":{"assets":"https:\/\/behavioralhealthbusinessbroker.com\/wp-content\/plugins\/elementor\/assets\/","ajaxurl":"https:\/\/behavioralhealthbusinessbroker.com\/wp-admin\/admin-ajax.php","uploadUrl":"https:\/\/behavioralhealthbusinessbroker.com\/wp-content\/uploads"},"nonces":{"floatingButtonsClickTracking":"ad132a4950","atomicFormsSendForm":"c101306f58"},"swiperClass":"swiper","settings":{"page":[],"editorPreferences":[]},"kit":{"active_breakpoints":["viewport_mobile","viewport_tablet"],"global_image_lightbox":"yes","lightbox_enable_counter":"yes","lightbox_enable_fullscreen":"yes","lightbox_enable_zoom":"yes","lightbox_enable_share":"yes","lightbox_title_src":"title","lightbox_description_src":"description","hello_header_logo_type":"title","hello_header_menu_layout":"horizontal","hello_footer_logo_type":"logo"},"post":{"id":451,"title":"Behavioral%20Health%20Businesses%20for%20Sale%20%7C%20Behavioral%20Health%20Business%20Broker","excerpt":"","featuredImage":false}};
+//# sourceURL=elementor-frontend-js-before
+</script>
+<script id="elementor-frontend-js" src="https://behavioralhealthbusinessbroker.com/wp-content/plugins/elementor/assets/js/frontend.min.js?ver=4.4.2"></script>
+<script id="elementor-pro-frontend-js-before">
+var ElementorProFrontendConfig = {"ajaxurl":"https:\/\/behavioralhealthbusinessbroker.com\/wp-admin\/admin-ajax.php","nonce":"ac64ea4e12","urls":{"assets":"https:\/\/behavioralhealthbusinessbroker.com\/wp-content\/plugins\/elementor-pro\/assets\/","rest":"https:\/\/behavioralhealthbusinessbroker.com\/wp-json\/"},"settings":{"lazy_load_background_images":true},"popup":{"hasPopUps":false},"shareButtonsNetworks":{"facebook":{"title":"Facebook","has_counter":true},"twitter":{"title":"Twitter"},"linkedin":{"title":"LinkedIn","has_counter":true},"pinterest":{"title":"Pinterest","has_counter":true},"reddit":{"title":"Reddit","has_counter":true},"vk":{"title":"VK","has_counter":true},"odnoklassniki":{"title":"OK","has_counter":true},"tumblr":{"title":"Tumblr"},"digg":{"title":"Digg"},"skype":{"title":"Skype"},"stumbleupon":{"title":"StumbleUpon","has_counter":true},"mix":{"title":"Mix"},"telegram":{"title":"Telegram"},"pocket":{"title":"Pocket","has_counter":true},"xing":{"title":"XING","has_counter":true},"whatsapp":{"title":"WhatsApp"},"email":{"title":"Email"},"print":{"title":"Print"},"x-twitter":{"title":"X"},"threads":{"title":"Threads"}},"facebook_sdk":{"lang":"en_US","app_id":""},"lottie":{"defaultAnimationUrl":"https:\/\/behavioralhealthbusinessbroker.com\/wp-content\/plugins\/elementor-pro\/modules\/lottie\/assets\/animations\/default.json"}};
+//# sourceURL=elementor-pro-frontend-js-before
+</script>
+<script id="elementor-pro-frontend-js" src="https://behavioralhealthbusinessbroker.com/wp-content/plugins/elementor-pro/assets/js/frontend.min.js?ver=4.3.1"></script>
+<script id="pro-elements-handlers-js" src="https://behavioralhealthbusinessbroker.com/wp-content/plugins/elementor-pro/assets/js/elements-handlers.min.js?ver=4.3.1"></script>
+<script id="wp-emoji-settings" type="application/json">
+{"baseUrl":"https://s.w.org/images/core/emoji/17.0.2/72x72/","ext":".png","svgUrl":"https://s.w.org/images/core/emoji/17.0.2/svg/","svgExt":".svg","source":{"concatemoji":"https://behavioralhealthbusinessbroker.com/wp-includes/js/wp-emoji-release.min.js?ver=7.1.5"}}
+</script>
+<script type="module">
+/*! This file is auto-generated */
+var e="script#wp-emoji-settings",t=document.querySelector(e);if(!(t instanceof HTMLScriptElement))throw new Error("Element missing: "+e);const r=JSON.parse(t.text),s=(window._wpemojiSettings=r,"wpEmojiSettingsSupports"),o=["flag","emoji"];function i(e){try{var t={supportTests:e,timestamp:(new Date).valueOf()};sessionStorage.setItem(s,JSON.stringify(t))}catch(e){}}function c(e,t,n){e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(t,0,0);t=new Uint32Array(e.getImageData(0,0,e.canvas.width,e.canvas.height).data);e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(n,0,0);const r=new Uint32Array(e.getImageData(0,0,e.canvas.width,e.canvas.height).data);return t.every((e,t)=>e===r[t])}function p(e,t){e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(t,0,0);var n=e.getImageData(16,16,1,1);for(let e=0;e<n.data.length;e++)if(0!==n.data[e])return!1;return!0}function u(e,t,n,r){switch(t){case"flag":return n(e,"\ud83c\udff3\ufe0f\u200d\u26a7\ufe0f","\ud83c\udff3\ufe0f\u200b\u26a7\ufe0f")?!1:!n(e,"\ud83c\udde8\ud83c\uddf6","\ud83c\udde8\u200b\ud83c\uddf6")&&!n(e,"\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f","\ud83c\udff4\u200b\udb40\udc67\u200b\udb40\udc62\u200b\udb40\udc65\u200b\udb40\udc6e\u200b\udb40\udc67\u200b\udb40\udc7f");case"emoji":return!r(e,"\ud83e\u1fac8")}return!1}function f(e,t,n,r){let a;const s=(a="undefined"!=typeof WorkerGlobalScope&&self instanceof WorkerGlobalScope?new OffscreenCanvas(300,150):document.createElement("canvas")).getContext("2d",{willReadFrequently:!0}),o=(s.textBaseline="top",s.font="600 32px Arial",{});return e.forEach(e=>{o[e]=t(s,e,n,r)}),o}function a(e){var t=document.createElement("script");t.src=e,t.defer=!0,document.head.appendChild(t)}r.supports={everything:!0,everythingExceptFlag:!0},new Promise(t=>{let n=function(){try{var e=JSON.parse(sessionStorage.getItem(s));if("object"==typeof e&&"number"==typeof e.timestamp&&(new Date).valueOf()<e.timestamp+604800&&"object"==typeof e.supportTests)return e.supportTests}catch(e){}return null}();if(!n){if("undefined"!=typeof Worker&&"undefined"!=typeof OffscreenCanvas&&"undefined"!=typeof URL&&URL.createObjectURL&&"undefined"!=typeof Blob)try{var e="postMessage("+f.toString()+"("+[JSON.stringify(o),u.toString(),c.toString(),p.toString()].join(",")+"));",r=new Blob([e],{type:"text/javascript"});const a=new Worker(URL.createObjectURL(r),{name:"wpTestEmojiSupports"});return void(a.onmessage=e=>{i(n=e.data),a.terminate(),t(n)})}catch(e){}i(n=f(o,u,c,p))}t(n)}).then(e=>{for(const n in e)r.supports[n]=e[n],r.supports.everything=r.supports.everything&&r.supports[n],"flag"!==n&&(r.supports.everythingExceptFlag=r.supports.everythingExceptFlag&&r.supports[n]);var t;r.supports.everythingExceptFlag=r.supports.everythingExceptFlag&&!r.supports.flag,r.supports.everything||((t=r.source||{}).concatemoji?a(t.concatemoji):t.wpemoji&&t.twemoji&&(a(t.twemoji),a(t.wpemoji)))});
+//# sourceURL=https://behavioralhealthbusinessbroker.com/wp-includes/js/wp-emoji-loader.min.js
+</script>
+    <script id="bhbb-accessibility-remediation-js">
+    (() => {
+        const main = document.querySelector('main');
+        if (main && !main.hasAttribute('tabindex')) {
+            main.setAttribute('tabindex', '-1');
+        }
+
+        const setHeadingLevel = (selector, tagName) => {
+            document.querySelectorAll(selector).forEach((heading) => {
+                const replacement = document.createElement(tagName);
+                [...heading.attributes].forEach((attribute) => {
+                    replacement.setAttribute(attribute.name, attribute.value);
+                });
+                replacement.innerHTML = heading.innerHTML;
+                heading.replaceWith(replacement);
+            });
+        };
+        setHeadingLevel('.bhbb-specialist-card > h4, .bhbb-trust-card > h4, .bhbb-market-card > h4', 'h3');
+        setHeadingLevel('.elementor-location-footer h6.elementor-heading-title', 'h3');
+
+        const removeInvalidTabAttributes = () => {
+            document.querySelectorAll('.elementor-tab-title[role="button"][aria-selected]').forEach((tab) => {
+                tab.removeAttribute('aria-selected');
+            });
+        };
+        removeInvalidTabAttributes();
+        window.setTimeout(removeInvalidTabAttributes, 250);
+        window.setTimeout(removeInvalidTabAttributes, 1000);
+        const tabObserver = new MutationObserver(removeInvalidTabAttributes);
+        tabObserver.observe(document.documentElement, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['aria-selected']
+        });
+
+        document.querySelectorAll('main table').forEach((table, index) => {
+            if (table.scrollWidth <= table.clientWidth) return;
+            if (!table.hasAttribute('tabindex')) table.setAttribute('tabindex', '0');
+            table.setAttribute('role', 'region');
+            table.classList.add('bhbb-accessibility-scroll-region');
+            if (!table.hasAttribute('aria-label')) {
+                const caption = table.querySelector('caption');
+                const section = table.closest('section, article, main');
+                const heading = section ? section.querySelector('h2, h3') : null;
+                const label = caption?.textContent.trim() || heading?.textContent.trim() || `Data table ${index + 1}`;
+                table.setAttribute('aria-label', `${label}. Scroll horizontally to view the full table.`);
+            }
+        });
+
+        document.querySelectorAll('.c-reload').forEach((wrapper) => {
+            wrapper.removeAttribute('role');
+            wrapper.removeAttribute('tabindex');
+            wrapper.removeAttribute('aria-label');
+            const control = wrapper.querySelector('a.captcha-reload');
+            if (control) {
+                control.setAttribute('aria-label', 'Refresh CAPTCHA');
+                const image = control.querySelector('img');
+                if (image) image.setAttribute('alt', '');
+            }
+        });
+
+        const legal = document.querySelector('.elementor-element-ftr-legal-links p');
+        if (legal && !legal.querySelector('a[href="/accessibility/"]')) {
+            const accessibility = document.createElement('a');
+            accessibility.href = '/accessibility/';
+            accessibility.textContent = 'Accessibility';
+            accessibility.className = 'bhbb-accessibility-footer-link';
+            accessibility.style.marginLeft = '16px';
+            legal.appendChild(accessibility);
+        }
+
+        const exposeFormFeedback = (form, isError) => {
+            if (!form) return;
+            form.querySelectorAll('[aria-invalid="true"]').forEach((control, index) => {
+                const wrap = control.closest('.wpcf7-form-control-wrap');
+                const tip = wrap ? wrap.querySelector('.wpcf7-not-valid-tip') : null;
+                if (!tip) return;
+                const tipId = control.getAttribute('aria-describedby') || `bhbb-form-error-${index + 1}`;
+                tip.id = tipId;
+                tip.removeAttribute('aria-hidden');
+                control.setAttribute('aria-describedby', tipId);
+            });
+            const response = form.querySelector('.wpcf7-response-output');
+            if (response) {
+                response.removeAttribute('aria-hidden');
+                response.setAttribute('role', isError ? 'alert' : 'status');
+                response.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+            }
+            if (isError) {
+                const firstInvalid = form.querySelector('[aria-invalid="true"]');
+                if (firstInvalid) firstInvalid.focus({ preventScroll: false });
+            }
+        };
+        document.addEventListener('wpcf7invalid', (event) => {
+            window.setTimeout(() => exposeFormFeedback(event.target, true), 0);
+        });
+        ['wpcf7mailsent', 'wpcf7mailfailed', 'wpcf7spam'].forEach((eventName) => {
+            document.addEventListener(eventName, (event) => {
+                window.setTimeout(() => exposeFormFeedback(event.target, eventName !== 'wpcf7mailsent'), 0);
+            });
+        });
+    })();
+    </script>
+    <script>(function(){var s='input[name="sr_website"],input[name="form_fields[sr_website]"],.sr-honeypot input,.elementor-field-group-sr_website input';function g(){document.querySelectorAll(s).forEach(function(i){i.readOnly=true;i.tabIndex=-1;i.setAttribute("autocomplete","off");i.setAttribute("aria-hidden","true");});}g();document.addEventListener("DOMContentLoaded",g);window.addEventListener("load",g);if(window.jQuery){jQuery(document).on("elementor/popup/show",g);}})();</script><script type="text/javascript">window.addEventListener("DOMContentLoaded",(e=>{document.querySelectorAll('img[loading="lazy"]').forEach((e=>{e.getBoundingClientRect().top<=window.innerHeight&&(e.loading="eager")}))}));</script><script id="sr-visit-count">(function(){try{var n=navigator,d=document;if(n.webdriver||n.globalPrivacyControl===true)return;function go(){try{var l=location,q=new URLSearchParams(l.search),r='';try{r=d.referrer?new URL(d.referrer).hostname:''}catch(e){}var b=JSON.stringify({p:l.pathname,r:r,s:q.get('utm_source')||'',m:q.get('utm_medium')||'',c:q.get('utm_campaign')||'',d:matchMedia('(max-width: 767px)').matches?'m':'d'}),u='/?sr_vc=1';if(n.sendBeacon&&n.sendBeacon(u,b))return;fetch(u,{method:'POST',body:b,keepalive:true,credentials:'omit'}).catch(function(){})}catch(e){}}function later(){setTimeout(go,0)}d.addEventListener('click',function(e){try{var a=e.target&&e.target.closest?e.target.closest('a[href^="tel:"],a[href^="mailto:"]'):null;if(!a)return;var k=/^tel:/i.test(a.getAttribute('href'))?'tel':'mail',w=a.closest('.sr-company-phone-alt,form')?'form':a.closest('footer,.elementor-location-footer,[class*="footer"]')?'footer':a.closest('header,.elementor-location-header,nav')?'header':'page',b=JSON.stringify({k:k,w:w,p:location.pathname,d:matchMedia('(max-width: 767px)').matches?'m':'d'});if(!(n.sendBeacon&&n.sendBeacon('/?sr_vc=1',b)))fetch('/?sr_vc=1',{method:'POST',body:b,keepalive:true,credentials:'omit'}).catch(function(){})}catch(x){}},true);if(d.prerendering){d.addEventListener('prerenderingchange',later,{once:true})}else if(d.readyState==='complete'){later()}else{addEventListener('load',later,{once:true})}}catch(e){}})();</script>
+        <script>
+    (function(){
+      var keys = ['utm_source','utm_medium','utm_campaign','utm_term','utm_content'];
+      var params = new URLSearchParams(window.location.search || '');
+      var root = window.location.origin;
+      function setCookie(name, value) {
+        if (!value) return;
+        try { document.cookie = name + '=' + encodeURIComponent(value) + '; path=/; max-age=' + (60*60*24*90) + '; SameSite=Lax'; } catch (_) {}
+      }
+      function getCookie(name) {
+        try {
+          var found = document.cookie.split(/;\s*/).find(function(row){ return row.indexOf(name + '=') === 0; });
+          return found ? decodeURIComponent(found.slice(name.length + 1)) : '';
+        } catch (_) { return ''; }
+      }
+
+      function scrubUrl(raw) {
+        if (window.srFvlAdUrls) return window.srFvlAdUrls.scrub(raw);
+        // If the early capture hook is unavailable, never forward any query or fragment.
+        return raw ? String(raw).split(/[?#]/)[0] : '';
+      }
+      ['sr_landing_page','sr_referrer'].forEach(function(name){
+        var old = getCookie(name), cleaned = scrubUrl(old);
+        if (old && old !== cleaned) {
+          try { document.cookie = name + '=; path=/; max-age=0; SameSite=Lax'; } catch (_) {}
+          setCookie(name, cleaned);
+        }
+      });
+      if (!getCookie('sr_landing_page')) setCookie('sr_landing_page', scrubUrl(window.location.href));
+      if (document.referrer && document.referrer.indexOf(root) !== 0 && !getCookie('sr_referrer')) setCookie('sr_referrer', scrubUrl(document.referrer));
+      keys.forEach(function(key){ if (params.get(key)) setCookie('sr_' + key, params.get(key)); });
+
+      function addHidden(form, name, value) {
+        if (!value) value = '';
+        var input = form.querySelector('input[name="form_fields[' + name + ']"], input[name="' + name + '"]');
+        if (!input) {
+          input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = form.classList.contains('elementor-form') ? 'form_fields[' + name + ']' : name;
+          form.appendChild(input);
+        }
+        input.value = value;
+      }
+      function submissionId(form) {
+        var existing = form.getAttribute('data-sr-submission-id');
+        if (existing && form.getAttribute('data-sr-in-flight') === '1') return existing;
+        var value = '';
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') value = window.crypto.randomUUID();
+        else value = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0,v=c==='x'?r:(r&3|8);return v.toString(16);});
+        form.setAttribute('data-sr-submission-id', value);
+        form.setAttribute('data-sr-in-flight', '1');
+        return value;
+      }
+      function resetSubmissionId(target) {
+        var form = target && target.tagName && target.tagName.toLowerCase() === 'form' ? target : (target && target.querySelector ? target.querySelector('form') : null);
+        if (!form) return;
+        form.removeAttribute('data-sr-submission-id');
+        form.removeAttribute('data-sr-in-flight');
+        var input = form.querySelector('input[name="form_fields[sr_submission_id]"], input[name="sr_submission_id"]');
+        if (input) input.value = '';
+      }
+      document.addEventListener('submit', function(e) {
+        var form = e.target;
+        if (!form || !form.tagName || form.tagName.toLowerCase() !== 'form') return;
+        var prev = '';
+        try { prev = sessionStorage.getItem('sr_previous_page') || ''; } catch(err) {}
+        addHidden(form, 'sr_landing_page', scrubUrl(getCookie('sr_landing_page') || window.location.href));
+        addHidden(form, 'sr_current_page', scrubUrl(window.location.href));
+        addHidden(form, 'sr_previous_page', scrubUrl(prev));
+        addHidden(form, 'sr_referrer', scrubUrl(getCookie('sr_referrer') || document.referrer || ''));
+        keys.forEach(function(key){ addHidden(form, 'sr_' + key, getCookie('sr_' + key) || params.get(key) || ''); });
+        addHidden(form, 'sr_device_width', String(window.innerWidth || ''));
+        addHidden(form, 'sr_submission_id', submissionId(form));
+      }, true);
+      ['wpcf7invalid','wpcf7spam','wpcf7mailfailed','wpcf7mailsent'].forEach(function(eventName){
+        document.addEventListener(eventName,function(event){ resetSubmissionId(event.target); });
+      });
+      document.addEventListener('reset',function(event){ setTimeout(function(){ resetSubmissionId(event.target); },0); },true);
+      if (window.jQuery) window.jQuery(document).on('submit_success submit_error',function(event){ resetSubmissionId(event.target); });
+      try { sessionStorage.setItem('sr_previous_page', scrubUrl(window.location.href)); } catch(err) {}
+    })();
+    </script>
+    <script type="application/json" id="sr-consent-config">{"gtm":"GTM-T963K5L7","privacyUrl":"/privacy-policy/","email":"info@behavioralhealthbusinessbroker.com","copy":{"barTitle":"Cookie choices","barBody":"Analytics runs only if you allow it. If you came from one of our ads, we note which ad unless you choose Essential only.","gpcBody":"Your browser's privacy signal is on, so analytics and ad click measurement are off.","privacy":"Privacy Policy","essential":"Essential only","settings":"Settings","settingsTitle":"Cookie settings","footerSettings":"Cookie Settings","save":"Save choices","close":"Close","intro":"Choose which tools run on this site. Analytics is off unless you turn it on. Ad click measurement is on unless you turn it off. You can change this anytime with the Cookie Settings link in the footer. If your browser sends a Global Privacy Control signal, both stay off.","necessary":"Strictly necessary","necessaryBody":"Needed for the site to work, keep it secure, remember your privacy choice and note the page you arrived on, so a form you send reaches the right team. These stay on our site and are not shared for advertising. Always on.","analytics":"Analytics","analyticsBody":"Google Analytics and Google Tag Manager. Helps us understand which pages are useful. Off unless you turn it on.","marketing":"Ad click measurement","marketingBody":"If you arrived from one of our Google or Microsoft ads, we save that ad's click ID on our site and send it with any form you submit, so we can see which ads bring real inquiries. No Google or Microsoft advertising cookies are used. On unless you turn it off.","more":"More information","see":"See our","emailConnector":"or email","allowAnalytics":"Allow analytics"}}</script>
+<script id="sr-cookie-consent-loader">(function(){var d=document,w=window,src="https://behavioralhealthbusinessbroker.com/wp-content/mu-plugins/sr-cookie-consent/consent-v5.js?ver=v5-6a2509de09e6",l=d.getElementById('sr-cookie-consent-css'),go=false,re=false,v=w.srCcV4;if(!v)w.srConsent={analytics:false,marketing:false,gpc:!!(w.srConsent&&w.srConsent.gpc)};function ok(){var p=d.createElement('div');p.id='cc-main';p.style.visibility='hidden';d.body.appendChild(p);var f=getComputedStyle(p).position==='fixed';d.body.removeChild(p);return f}function run(){if(go)return;go=true;var s=d.createElement('script');s.type='module';s.id='sr-cookie-consent';s.src=src;if(v){s.addEventListener('load',v.ready);s.addEventListener('error',v.block)}d.body.appendChild(s)}function retry(){if(v)v.block();if(re||go||!l)return;re=true;setTimeout(function(){var r=d.createElement('link');r.rel='stylesheet';r.id='sr-cookie-consent-css-retry';r.href=l.href+(l.href.indexOf('?')<0?'?':'&')+'retry=1';r.onload=function(){check(10)};d.head.appendChild(r)},3000)}function check(n){if(ok())return run();if(n>0)requestAnimationFrame(function(){check(n-1)});else retry()}if(!l)return;if(window.srCcCss===1)check(10);else if(window.srCcCss===-1)retry();else{l.addEventListener('load',function(){check(10)});l.addEventListener('error',retry)}})();</script>
+    </body>
+</html>
+
+<!-- Cache served by breeze CACHE (Desktop) - Last modified: Fri, 11 Dec 2026 15:04:56 GMT -->
+
+<!-- plugin=object-cache-pro client=phpredis metric#hits=2298 metric#misses=21 metric#hit-ratio=99.1 metric#bytes=1313406 metric#prefetches=96 metric#store-reads=18 metric#store-writes=7 metric#store-hits=102 metric#store-misses=3 metric#sql-queries=11 metric#ms-total=1678.57 metric#ms-cache=32.76 metric#ms-cache-avg=1.3650 metric#ms-cache-ratio=2.0 sample#redis-hits=159290 sample#redis-misses=10665 sample#redis-hit-ratio=93.7 sample#redis-ops-per-sec=65 sample#redis-evicted-keys=0 sample#redis-used-memory=137833424 sample#redis-used-memory-rss=150491136 sample#redis-memory-fragmentation-ratio=1.1 sample#redis-connected-clients=2 sample#redis-tracking-clients=0 sample#redis-rejected-connections=0 sample#redis-keys=976 -->

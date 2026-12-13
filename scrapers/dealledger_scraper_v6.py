@@ -1867,6 +1867,10 @@ def is_listing_element(element, base_url=""):
     has_price = any(v >= 1_000 for v in parse_all_prices(text))
     if has_price or has_detail_link(element, base_url):
         return True
+    # CARD_LAYOUT_DOMAINS "unpriced_ok": the layout's own card selector is the listing and
+    # the broker prints neither a price nor a link (legacyadvisors.info ContentCards).
+    if (card_layout(urlparse(base_url).netloc) or {}).get("unpriced_ok"):
+        return True
     # WRAPPER_LINK_DOMAINS: the card's link sits on a wrapper, so a card with
     # no parseable price ("Make Offer", "79,000", "$120,00O") was dropped -
     # 8 of restaurantrealty.com's 124 listings on every crawl (2026-11-11).
@@ -2000,6 +2004,12 @@ ID_KEY_RULES = {
     # drwp-link (2026-12-09): stored link now keeps ?json_url=; ids stay on the bare path
     "cbiteam.com": (re.compile(r"/deal-listing/([^/?#]+)"),
                     "https://cbiteam.com/deal-listing/{}/"),
+    # J5 2026-12-12: DealRelations feed hosts read first (DR_FEED_FIRST). The feed's own links
+    # carry ?item_id=N&from=listing_feeds#top_registration_form; the slug is the identity.
+    "seilertucker.dealrelations.com": (re.compile(r"/listings/([^/?#]+)"),
+                                       "https://seilertucker.dealrelations.com/listings/{}"),
+    "cfbb.dealrelations.com": (re.compile(r"/listings/([^/?#]+)"),
+                               "https://cfbb.dealrelations.com/listings/{}"),
     # rv-cards-b: same BBCRM backend as restaurantrealty.com. The link is
     # /listing/?listing=<number>-<title>; a retitle made a new url and a new id.
     "number1businessbroker.com": (re.compile(r"[?&]listing=(\d+)"),
@@ -3029,6 +3039,116 @@ CARD_LAYOUT_DOMAINS = {
         "fields": {"asking_price": "span.rem-price-amount"},
         "skip": ("div.property-type", r"property-only"),
     },
+    # thenybbgroup.com (J5, 2026-12-12): one div.list-post per listing (22 on 2026-12-12; 15
+    # in scope). The generic path read the labelled "Revenue: $X" line as the ASKING PRICE on
+    # every card that prints no price (17 held rows, e.g. Nassau HVAC $1,141,941 = revenue,
+    # the page's own price is $950,000). Price = the card's own p.list-pri when it has one, else
+    # the detail page's "Price: $X" byline ("detail_price"); revenue / cash flow = their labelled
+    # lines. A card whose "price" never appears stays unpriced, never revenue. Out of scope by
+    # title: the Virginia home-health-agency LICENSE (no operating business) and the "Chuck
+    # Lager Franchise" offering (a franchise concept, no running unit). Under Contract / LOI
+    # cards stay active with the broker's words; SOLD cards are stored sold.
+    "thenybbgroup.com": {
+        "card": "div.clearfix.list-post",
+        "title": "h2 a",
+        "link": "h2 a",
+        "fields": {"asking_price": "p.list-pri",
+                   "revenue": "p.list-cfl:-soup-contains('Revenue')",
+                   "cash_flow": "p.list-cfl:-soup-contains('Cash Flow')"},
+        "detail_price": r"(?<![A-Za-z])Price\s*:\s*\$\s*([\d,]+)",
+        "skip_title": (r"\bhome\s+health\s+agency\s+licen[cs]e\b", r"\bfranchise\s*$"),
+        "count_from_cards": True,
+    },
+    # behavioralhealthbusinessbroker.com (J5, 2026-12-12): Tupelo-CRM "srals" cards, one
+    # <article class="srals__card"> per listing with a <dl> of Revenue / Asking Price. The
+    # generic detector found no pattern (NO_PATTERN every week); the two held rows came from
+    # an older crawl and carry REVENUE as the price (Therapy Practice $2,117,290 = revenue,
+    # asking $1,100,000). Price = the "Asking Price" row only.
+    "behavioralhealthbusinessbroker.com": {
+        "card": "article.srals__card",
+        "title": "h3 a",
+        "link": "h3 a",
+        "fields": {"asking_price": "dl div:has(dt:-soup-contains('Asking')) dd",
+                   "revenue": "dl div:has(dt:-soup-contains('Revenue')) dd"},
+        "count_from_cards": True,
+    },
+    # legacyadvisors.info (J5, 2026-12-12): GoDaddy builder ContentCards, no detail links, no
+    # prices. The first h4 is the title (the other two are hidden carousel copies). The
+    # generic path emitted the page heading ("Current listings", "Listings") and the
+    # GoDaddy builder link as listings. Out by title: the liquor licence (licence, no business)
+    # and the horse farm / buildings (land). Identity = title + location (no_link).
+    "legacyadvisors.info": {
+        "card": "div[data-ux='ContentCard']",
+        "title": "h4",
+        "no_link": True,
+        "no_location": True,
+        "skip_title": (r"\bliquor\s+licen[cs]e\b", r"\bhorse\s+farm\b"),
+        "unpriced_ok": True,
+        "count_from_cards": True,
+    },
+    # seilertucker.dealrelations.com (J5, 2026-12-12): the DealRelations "listing_feeds" embed
+    # on seilertucker.com (DR_FEED_FIRST): one <li class="element_rowN"> per listing, 15 a
+    # page over 4 pages (53 cards), each with a PRICE / REVENUE / EBITDA / LISTING # table.
+    # The generic reader took the largest $ as the price, so any card whose revenue exceeds
+    # its price stored REVENUE as the asking price (Hair Salon $4,620,367, price $2,226,967).
+    # Price = the PRICE row only ("Undisclosed" -> the broker's own non-disclosure).
+    "seilertucker.dealrelations.com": {
+        "card": "ul.listings > li",
+        "title": "h4 a",
+        "link": "h4 a",
+        "fields": {"asking_price": "tr:has(td.listing-field:-soup-contains('PRICE')) td.value",
+                   "revenue": "tr:has(td.listing-field:-soup-contains('REVENUE')) td.value",
+                   "cash_flow": "tr:has(td.listing-field:-soup-contains('EBITDA')) td.value"},
+        "price_text": "tr:has(td.listing-field:-soup-contains('PRICE')) td.value",
+        "count_from_cards": True,
+    },
+    # cfbb.dealrelations.com (J5, 2026-12-12): Central Florida Business Brokerage's DealRelations
+    # feed (cfbb.biz is a JS shell now; DR_FEED_FIRST reads listing_feeds/5415, two pages, 18
+    # rows). A table: Status | Title | Price | Revenue | Profits. The generic reader took the
+    # largest $ as the price (REVENUE: Spartanburg $708,263 for a $550,000 ask), prefixed the
+    # detail <title> ("Central Florida Business Brokers | ...") and the page-1 cards carry no
+    # price at all on a "Call for Price" row. Price = the Price column only; status = column 1.
+    "cfbb.dealrelations.com": {
+        "card": "tr[class*='element_row']",
+        "title": "td.listings-link-title a",
+        "link": "td.listings-link-title a",
+        "fields": {"asking_price": "td.listings-price",
+                   "revenue": "td.listings-revenue",
+                   "cash_flow": "td.listings-profits"},
+        "status": "td:first-child",
+        "count_from_cards": True,
+    },
+    # earnedexits.com (J5, 2026-12-12): Kadence query grid, one li.kb-query-item per listing, 6 a
+    # page over 3 pages (18 cards on 2026-12-12: 12 Sold, 4 Under Contract, 2 Active). The
+    # status is the post's tag chip (Active / Under Contract / Sold); the figure printed is
+    # "Asking Price: $X" only - the titles' "$465k SDE" / "$4.1M SDE" are cash flow, and the
+    # generic path stored them as revenue (and cash flow) on 9 rows. Price from the Asking
+    # Price line; no revenue / cash flow from the card. Out by title: the charter-school
+    # enrollment SOFTWARE company (digital, out of scope Nov 8).
+    "earnedexits.com": {
+        "card": "li.kb-query-item",
+        "title": "h2",
+        "link": "a.kb-advanced-heading-link",
+        "fields": {"asking_price": "div.wp-block-kadence-advancedheading:-soup-contains('Asking Price')"},
+        "status": "div.taxonomy-post_tag a",
+        "price_text": "div.wp-block-kadence-advancedheading:-soup-contains('Asking Price')",
+        "skip_title": (r"\bsoftware\s+for\b",),
+        "count_from_cards": True,
+    },
+    # wesellstations.com (MSI Business Brokers, J5, 2026-12-12): WordPress WP-Listings
+    # shortcode, one div.listing-wrap per station (6 on 2026-12-12: Madras Shell for sale,
+    # five with a span.listing-status.sold). Detection picked a wrapper, collapsing 7 cards to
+    # ONE row (Madras) that took another card's status (sold) and price ($600,000 for a
+    # $2,900,000 listing). Price = span.listing-price; status = span.listing-status.
+    "wesellstations.com": {
+        "card": "div.listing-wrap",
+        "title": "h3.listing-title a",
+        "link": "h3.listing-title a",
+        "fields": {"asking_price": "span.listing-price"},
+        "bare_numbers": True,
+        "status": "span.listing-status",
+        "count_from_cards": True,
+    },
 }
 
 
@@ -3039,6 +3159,15 @@ TITLE_SKIP_DOMAINS = {
     # Embroidered & Printed Apparel"); 29 for-sale cards -> 27 in scope.
     "indianabusinessadvisors.com": (r"\be-?commerce\b",),
 }
+
+
+# DealRelations feed-first (J5, 2026-12-12). domain -> the feed URL, or None = the page's own
+# <iframe src=".../listing_feeds/N">. Read the feed before the generic detector looks at the page.
+DR_FEED_FIRST = {
+    "seilertucker.com": None,
+    "cfbb.biz": "https://cfbb.dealrelations.com/listing_feeds/5415",   # item_id=5415 in the stored links; hosted /listings page 2 is Cloudflare-challenged
+}
+_DR_FEED_IFRAME_RE = re.compile(r"https://[a-z0-9-]+\.dealrelations\.com/listing_feeds/\d+", re.I)
 
 
 def card_layout(domain):
@@ -3459,6 +3588,8 @@ SPECIALIZED_DOMAINS = {
     "naz-business.com",              # NazBusinessScraper (run_specialized key naz-business)
     "svnmarinas.com",                # SvnMarinasScraper (Buildout inventory.json; run_specialized key svnmarinas)
     "sanbornandcompany.com",         # SanbornScraper (run_specialized key sanborn; J7 2026-12-11)
+    "unitedmedcarecapital.com",      # UnitedMedcareScraper (run_specialized key unitedmedcare; J5 2026-12-12)
+    "dakinbusinessgroup.com",        # DakinScraper (run_specialized key dakin; J5 2026-12-12)
     "restaurantsbarsforsale.com",    # alias of Sanborn & Company (brokers_clean row crawled its Sold/Leased search)
     "thefirmadv.com",                # TheFirmAdvScraper (run_specialized key thefirmadv): showAll POST, 61 cards
 }
@@ -4935,6 +5066,14 @@ class ListingExtractor:
                 _m = re.search(_rx, _blk, re.I)
                 if _m and not listing.get(_f):
                     listing[_f] = positive_or_none(_m.group(1).replace(",", ""))
+        # CARD_LAYOUT_DOMAINS "detail_price": the asking price printed only on the detail
+        # page, as a labelled "Price: $X" byline (thenybbgroup.com). Only when the card had
+        # no price element of its own; the page's Revenue / Cash Flow lines never count.
+        _dp = (card_layout(listing.get("broker_domain")) or {}).get("detail_price")
+        if _dp and not listing.get("asking_price"):
+            _m = re.search(_dp, full_text)
+            if _m:
+                listing["asking_price"] = positive_or_none(_m.group(1).replace(",", ""))
         # Two shapes a detail page produces that the card check would have
         # caught, and nothing else: one figure read under both labels, and a
         # weekly figure read as annual revenue. commercialroutesforsale.com's
@@ -7478,6 +7617,31 @@ class DealLedgerScraper:
                 self.stats["detail_pages_fetched"] += 0
                 _cr_w3.feed_displayed(self._displayed, url)   # the handler's own broker count
                 return api_listings
+
+            # ── DealRelations feed first (DR_FEED_FIRST) ──────────────────
+            # The broker's own page holds the feed only as an iframe / lives on the feed host
+            # (seilertucker.com: popup overlays outscored the iframe, so the "cards" were
+            # YouTube embeds and case studies; cfbb.biz: a JS shell, the feed is
+            # cfbb.dealrelations.com/listings). Read the feed itself; rows keep the feed host and
+            # crawl_run alias rows tie them to the registry domain (_record_alias_domain_runs).
+            _bd = _bare(domain)
+            if _bd in DR_FEED_FIRST:
+                _feed = DR_FEED_FIRST[_bd]
+                if not _feed:
+                    _m = _DR_FEED_IFRAME_RE.search(html or "")
+                    _feed = _m.group(0) if _m else None
+                if _feed:
+                    try:
+                        _fh, _ = self.fetcher.fetch(_feed, use_proxy=False)
+                    except Exception as _e:
+                        _fh = None
+                        print(f"   ⚠️  DealRelations feed fetch failed: {type(_e).__name__}: {str(_e)[:100]}")
+                    if _fh and re.search(r"class=[\"']element_row", _fh):
+                        html, method, url = _fh, "iframe", _feed
+                        print(f"   🖼️  DealRelations feed first: {_feed} ({len(_fh):,} bytes)")
+                        self._dc_page(html, count=False)
+                        self.embed_brokers.append(
+                            {"broker": name, "url": broker["url"], "iframe": _feed, "provider": "feed"})
 
             # ── Pattern detection ─────────────────────────────────────────
             forced_card = card_selector_override(domain)

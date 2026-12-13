@@ -60,6 +60,7 @@ from inline_teaser_scraper import InlineTeaserScraper
 from svnmarinas_scraper import SvnMarinasScraper
 from thefirmadv_scraper import TheFirmAdvScraper
 from sanborn_scraper import SanbornScraper
+from textblock_scraper import UnitedMedcareScraper, DakinScraper
 from dental_ads_scraper import DentalADSScraper
 from dental_choice_scraper import DentalChoiceScraper
 try:                                    # same id-reuse mechanism V6 uses (principle 15)
@@ -609,6 +610,22 @@ BROKERS["sanborn"] = {
     "fn": lambda: SanbornScraper().scrape("sanborn"),
     "displayed": lambda: SanbornScraper.last_displayed,
     "sold_updates_only": True,
+}
+# J5 2026-12-12: text-block pages (heading + paragraph, no card / link / price field).
+BROKERS["unitedmedcare"] = {
+    "domain": "unitedmedcarecapital.com",
+    "account": "unitedmedcare",
+    "display_name": "United MedCare Capital",
+    "fn": lambda: UnitedMedcareScraper().scrape("unitedmedcare"),
+    "displayed": lambda: UnitedMedcareScraper.last_displayed,
+    "sold_updates_only": True,
+}
+BROKERS["dakin"] = {
+    "domain": "dakinbusinessgroup.com",
+    "account": "dakin",
+    "display_name": "Dakin Business Group",
+    "fn": lambda: DakinScraper().scrape("dakin"),
+    "displayed": lambda: DakinScraper.last_displayed,
 }
 
 
