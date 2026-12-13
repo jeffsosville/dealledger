@@ -142,6 +142,7 @@ Independent projects using DealLedger's public data:
 
 - **[ListingLedge](https://listingledge.com/restaurant-market-snapshot)**: a hospitality marketplace that publishes a daily restaurant market snapshot, with national and state-level asking prices, built on DealLedger's broker-direct listings.
 - **[Akwii](https://akwii.com)**: helps buyers find, evaluate and fund business acquisitions in one platform, using DealLedger's broker-direct listings.
+- **[Laplace Capital](https://laplacecap.com)**: an operator-led evergreen holding company that acquires or joint ventures with tech-enabled businesses to build durable, cash-flow positive companies.
 
 Using DealLedger data in something public? Email info@dealledger.org and we'll add you here.
 
