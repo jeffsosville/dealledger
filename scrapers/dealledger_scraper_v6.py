@@ -2482,6 +2482,7 @@ def canonical_url(url):
 # larger Gross Sales/Revenue figure, or print no price at all (acctsales.com:
 # "Gross Revenue: $300,000" only). The largest-$ rule stored revenue as price.
 LABELLED_PRICE_DOMAINS = {"calhouncompanies.com", "jennessey.com",
+                          "valhallabrokers.com", "kingnewton.com",   # 2026-12-12 (j8d3)
                           # 2026-12-12 (j8d): dental/vet practice brokers whose pages print
                           # collections / "Annual Gross" and never an asking price; the
                           # largest-$ rule stored collections (or a "$850k" in the title) as price
@@ -2605,6 +2606,74 @@ def labelled_asking_price(text, skip_qualified=False, allow_purchase=False, doll
 # Sold Routes - and its pager (?listpage=N&instance=3) pages the SOLD list only.
 # "status" is read from the record's own status field (SOLD -> sold).
 CARD_LAYOUT_DOMAINS = {
+    # --- J8d3 (2026-12-12): small counted firms from Dot pass 3 part D ---
+    # cpointadvisors.com: Wix repeater, one item per mandate (2): codename + descriptive title,
+    # labelled Revenue ("Approximately $3 Million"); no asking price. Detail links
+    # /business-sale-listings/<slug>.
+    "cpointadvisors.com": {
+        "card": ".wixui-repeater__item:has(a[href*='/business-sale-listings/'])",
+        "title": ".comp-mqvbpfoj",
+        "fields": {"revenue": ".comp-mqvbrwxe"},
+        "million_words": True,
+        "count_from_cards": True,
+    },
+    # drakebusinessbrokers.com: Kallyas portfolio grid; the card's only link is the buyer-profile
+    # NDA form (all cards share it), so identity = name (no_link). 1 card, Load More disabled.
+    "drakebusinessbrokers.com": {
+        "card": "li.kl-ptfsortable-item",
+        "title": ".name",
+        "no_link": True,
+        "count_from_cards": True,
+    },
+    # kingnewton.com: CRE/auction firm; the Properties page lists every property in a table cell
+    # (link + one-line description; "- SOLD" / "- FOR LEASE" in the label). Only the operating business (plumbing) is a sale.
+    "kingnewton.com": {
+        "card": "td:has(> center > a[href*='/properties/'])",
+        "skip_title": [r"-\s*sold\b", r"for lease"],
+        "count_from_cards": True,
+    },
+    # valhalla: Next.js cards, one <a href="/listings/<slug>/"> per deal: status pill (For Sale /
+    # Under Contract), labelled Revenue / Cash Flow or EBITDA, no asking price printed.
+    "valhallabrokers.com": {
+        "card": "a[href^='/listings/']:has(h3)",
+        "title": "h3",
+        "status": "span.rounded-full",
+        "fields": {"revenue": "p:-soup-contains('Revenue') + p",
+                   "cash_flow": "p:-soup-contains('Cash Flow') + p, p:-soup-contains('EBITDA') + p"},
+        "count_from_cards": True,
+    },
+    # alliancebusinessbroker.com: Elementor image-box cards (2 deals); the index url itself and
+    # the footer tagline were read as listings. Prices live on the detail page.
+    "alliancebusinessbroker.com": {
+        "card": ".elementor-widget-image-box",
+        "title": "h2",
+        # detail page prints the figure BEFORE its label: "$980,000 Asking Price ... $1,250,000
+        # Annual Revenue" / "$595,000 Asking Price $520,000 2025 Revenue"
+        "fields": {"asking_price": ".j8d3-none"},
+        "detail_price": r"\$\s*([\d,]+)\s*Asking Price",
+        "detail_labels": {"revenue": r"\$\s*([\d,]+)\s*(?:20\d\d\s+|Annual\s+)Revenue"},
+        "count_from_cards": True,
+    },
+    # fbbatlanta.com: Wix repeater, status pill first ("Sold" / "Active"), price second
+    # ("$65,000.00" or "Private"); 3 of 4 cards are Sold.
+    "fbbatlanta.com": {
+        "card": ".wixui-repeater__item",
+        "title": ".N8MGzv:not([class*='comp-mgiasqd56'])",
+        "status": ".comp-mgiasqd5",
+        "fields": {"asking_price": ".comp-mgiasqd56"},
+        "count_from_cards": True,
+    },
+    # inixbiz.com (listings.inixbiz.com): <a class="card"> per mandate; chip = Sold / Offer
+    # Pending / Coming Soon; labelled Asking Price / Revenue / Cash Flow stats.
+    "listings.inixbiz.com": {
+        "card": "a.card",
+        "title": "h2.card-title",
+        "status": ".chip",
+        "fields": {"asking_price": ".stat:has(.stat-label:-soup-contains('Asking Price')) .stat-value",
+                   "revenue": ".stat:has(.stat-label:-soup-contains('Revenue')) .stat-value",
+                   "cash_flow": ".stat:has(.stat-label:-soup-contains('Cash Flow')) .stat-value"},
+        "count_from_cards": True,
+    },
     # vantage-business-brokerage.com (2026-12-12, j8d2): WordPress theme cards on /listings/,
     # div.apartment-two__single, 10 offers (title + category only; no price, no status
     # on the card; the SOLD LISTINGS section is a separate blog list). Each /property/<slug>/
