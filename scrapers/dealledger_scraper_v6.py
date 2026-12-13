@@ -839,6 +839,20 @@ def _best_detail_link(element, base_url=""):
         candidates.append(href)
     if not candidates:
         return None
+    # WordPress blog-post cards (<article class="post hentry"> or the theme's
+    # div.entry-container): the post's own permalink is its title link
+    # (.entry-title a / rel=bookmark). Without this the category chip
+    # (/category/listings/, matches the "listing" token) won and every card was
+    # stored under the index URL (restaurantbrokersnyc.com, 2026-12-12).
+    _cls = element.get("class") or []
+    if (element.name == "article" and ("hentry" in _cls or "post" in _cls)) \
+            or "entry-container" in _cls or "post-wrapper" in _cls:
+        for sel in ("h1.entry-title a[href]", "h2.entry-title a[href]",
+                    "h3.entry-title a[href]", ".entry-title a[href]",
+                    "a[rel~=bookmark][href]"):
+            el = element.select_one(sel)
+            if el and (el.get("href") or "").strip() and not el["href"].startswith("#"):
+                return el["href"].strip()
     # An image file is a lightbox/thumbnail link, not a detail page, even when
     # its path matches a detail token: benchmarkbusinessgroup.com's card links
     # /businesses/<id>/image1/.../Photo_A.jpg BEFORE /business-for-sale/<slug>
@@ -1280,6 +1294,48 @@ def title_status(title, domain=None):
     return max(hits, key=lambda h: _TM_RANK[h[0]])
 
 
+# Deal Studio "listing-details" pages (J3 2026-12-12, griffinbusinessbrokers.com): every field is a
+# <div class="listing-field"><strong>Label:</strong> value</div> - Price (digits), Cash Flow, Total Sales,
+# Status (Active / Sold), Description. The generic reader took the page chrome (nav + footer) as the
+# description and found no price, so the 4 rows sat in needs_review with no price. Opt-in per domain.
+LISTING_FIELD_DOMAINS = frozenset({"griffinbusinessbrokers.com"})
+
+
+def read_listing_fields(soup):
+    fields = {}
+    for div in soup.select("div.listing-field"):
+        strong = div.find("strong")
+        if not strong:
+            continue
+        label = strong.get_text(" ", strip=True).rstrip(":").strip().lower()
+        val = div.get_text(" ", strip=True)[len(strong.get_text(" ", strip=True)):].strip()
+        fields.setdefault(label, val)
+    if not fields or "price" not in fields:
+        return None
+
+    def num(k):
+        m = re.fullmatch(r"\$?\s*([\d,]+(?:\.\d+)?)", fields.get(k, "").strip())
+        v = float(m.group(1).replace(",", "")) if m else 0.0
+        return v if v > 0 else None
+
+    out = {"asking_price": num("price"), "cash_flow": num("cash flow"), "revenue": num("total sales")}
+    if fields.get("description"):
+        out["description"] = fields["description"][:1000]
+    m = re.search(r",\s*([A-Z]{2})\b\.?\s*$", fields.get("location", ""))
+    if m:
+        out["state"] = m.group(1)
+    st = (fields.get("status") or "").strip()
+    if st:
+        hit = _ls_lookup(st) if _ls_lookup is not None else (("sold", st) if st.lower() == "sold" else None)
+        status, label = (hit[0], hit[1]) if hit else ("active", None)
+        if status != _LS_DROP:
+            out["status"] = status
+            out["_status_from_field"] = True
+            if label:
+                out["broker_status_text"] = label
+    return out
+
+
 # Per-domain extra badge elements (rv-tbx-label, 2026-11-24). tbxllc.com marks
 # 6 of its 29 index cards <div class="contractButton">UNDER CONTRACT</div>;
 # "contractButton" matches none of the generic badge/ribbon/status/label/flag/
@@ -1298,13 +1354,23 @@ def _extra_badge_selector(domain):
     return BADGE_EXTRA_SELECTORS.get((domain or "").lower().removeprefix("www."))
 
 
+# gillagency.co (J3 2026-12-12): every card carries <span class="sold position-absolute"> and only the
+# sold ones put the word SOLD inside it, so the bare class on an EMPTY span marked all 15 cards sold
+# (the 5 for-sale ones included). Opt-in per domain: other sites use empty class-only ribbons for real.
+EMPTY_SOLD_CLASS_IGNORE_DOMAINS = frozenset({"gillagency.co"})
+
+
 def badge_status(element, domain=None):
     """looks_sold()'s detection, returning (status, verbatim badge text) via
     listing_status instead of a bool; None when no badge/class/img marker."""
     if _ls_lookup is None:
         return ("sold", None) if looks_sold(element) else None
     hits = []
+    _skip_empty = (domain or "").lower().removeprefix("www.") in EMPTY_SOLD_CLASS_IGNORE_DOMAINS
     for el in [element, *element.find_all(True)]:
+        if (_skip_empty and el is not element and not el.get_text(strip=True)
+                and not el.find(True)):
+            continue          # empty marker span present on every card
         for c in el.get("class", []) or []:
             m = _SOLD_CLASS_RE.search(c)
             if m:
@@ -1782,6 +1848,13 @@ def is_listing_element(element, base_url=""):
     if _in_site_chrome(element):
         return False
 
+    # CARD_LAYOUT_DOMAINS "title": "slug" - the name is the URL slug, so the
+    # card's visible text (price h4, address) is not its title: a layout card
+    # with its own detail link is a listing (meridianbusinessbrokers, J2).
+    if ((card_layout(urlparse(base_url).netloc) or {}).get("title") == "slug"
+            and (has_detail_link(element, base_url)
+                 or (element.name == "a" and element.get("href")))):
+        return True
     title = best_card_title(element, base_url)
     if not title or is_junk_listing(title):
         return False
@@ -2399,6 +2472,9 @@ def canonical_url(url):
 # larger Gross Sales/Revenue figure, or print no price at all (acctsales.com:
 # "Gross Revenue: $300,000" only). The largest-$ rule stored revenue as price.
 LABELLED_PRICE_DOMAINS = {"calhouncompanies.com", "jennessey.com",
+                          # 2026-12-12 (j2b): detail prints "Key Money: $375,000 | Rent:
+                          # $5,200/Month"; the largest-$ rule read the rent as the price
+                          "restaurantbrokersnyc.com",
                           "midwaybb.com",   # Q1-A 2026-12-11: "Asking Price: $800,000" beside "Sales: $3.2M"
                           "acctsales.com", "armennazarian.com",
                           "bluegrassbusinessadvisors.com", "business-team.com",
@@ -2428,7 +2504,10 @@ LABELLED_PRICE_DOMAINS = {"calhouncompanies.com", "jennessey.com",
                           # 2026-11-30 audit: "Listed Price $165,000" beside a
                           # description quoting "$176,823 in annualized revenue";
                           # the largest-$ rule stored the revenue as the price
-                          "wcibroker.com"}
+                          "wcibroker.com",
+                          # J3 2026-12-12: cards print "2025 SDE: $247,039" / "2025 EBITDA" with
+                          # no price (stored as the ask) or "Price: $96MM" in the title
+                          "gillagency.co"}
 # Brokers whose detail page uses "Purchase Price" for the whole-business ask.
 PURCHASE_PRICE_DOMAINS = {"ctc-associates.com"}
 # "Purchase Price $539,000 (1/4 partnership for sale)" prices a stake, not the
@@ -2436,7 +2515,7 @@ PURCHASE_PRICE_DOMAINS = {"ctc-associates.com"}
 _PARTIAL_STAKE_RE = re.compile(
     r"^\s*\(?\s*(?:\d+\s*/\s*\d+|\d+(?:\.\d+)?\s*%)\s+(?:partnership|interest|stake|ownership)", re.I)
 _LABELLED_PRICE_RE = re.compile(
-    r"(?<![a-z])(?:asking\s+price(?:\s+for\s+(?:the\s+)?business(?:\s+and\s+real\s+estate)?)?"
+    r"(?<![a-z])(?:key\s+money|asking\s+price(?:\s+for\s+(?:the\s+)?business(?:\s+and\s+real\s+estate)?)?"
     r"|list\s+price|price)\s*:?\s*\$\s*"
     r"(\d[\d,]*(?:\.\d+)?)(?:\s?(million|mil|mm|m|k)(?![A-Za-z0-9]))?",
     re.I)
@@ -2496,6 +2575,63 @@ def labelled_asking_price(text, skip_qualified=False, allow_purchase=False):
 # Sold Routes - and its pager (?listpage=N&instance=3) pages the SOLD list only.
 # "status" is read from the record's own status field (SOLD -> sold).
 CARD_LAYOUT_DOMAINS = {
+    # ctrestaurantbrokers.com (2026-12-12, J2): Elementor, one div.card per
+    # restaurant (5 on 2026-12-11), facts as <div class="fact"><span>Asking
+    # </span><strong>$450,000</strong>. No per-listing link ("Contact broker"
+    # opens an NDA modal). Detection split each card into its title row and its
+    # figures row (10 rows for 5 cards, all with the page URL) and the lease
+    # gate dropped "Leased space, about 2,950 sq ft" (a building fact) as a
+    # lease card. Title + facts, gate on the h3 only; weekly Sales / Rent are
+    # never the price.
+    "ctrestaurantbrokers.com": {
+        "card": "div.card:has(.facts)",
+        "title": "h3",
+        "no_link": True,
+        "lease_gate": "h3",
+        "fields": {"asking_price": "div.fact:-soup-contains('Asking') strong"},
+        "count_from_cards": True,
+    },
+    # cpbusinesssales.com (2026-12-12, J2): Elementor loop grid of WooCommerce
+    # products, one div.type-product per deal (11 on 2026-12-11, 8 labelled
+    # Sold in <span class="sold-out"> inside the price). Detection + detail
+    # enrichment read the detail page's "related products" block: The Stoplight
+    # Lounge ($250,000) got the commercial building's $3,700,000 and a Sold
+    # label, and the nav "Services" page became a listing. Card figures and the
+    # card's own sold span only. Property-only cards (the building, apartment,
+    # spec homes) are out of scope.
+    "cpbusinesssales.com": {
+        "card": "div.type-product",
+        "fields": {"asking_price": ".price .woocommerce-Price-amount"},
+        "status": ".price .sold-out",
+        "skip_title": [r"real estate", r"apartment", r"spec homes"],
+        "count_from_cards": True,
+    },
+    # chicagodentalbroker.net (2026-12-12, J2): Squarespace accordion, one
+    # li.accordion-item per practice for sale ("307: Southwest Suburbs, IL -
+    # GP"); the "Sold / Under Contract" block under it is bare <p> lines (no
+    # card, no way to tell sold from pending), so only accordion items are
+    # listings. No link, no asking price (Annual Revenue only): identity from
+    # the title; the detector took the page's CTAs ("Become An Owner", "Free
+    # Valuation") as listings and the revenue as the price.
+    "chicagodentalbroker.net": {
+        "card": "li.accordion-item",
+        "title": ".accordion-item__title",
+        "no_link": True,
+        "fields": {"revenue": ".accordion-item__description li:first-child p"},
+        "count_from_cards": True,
+    },
+    # meridianbusinessbrokers.com (2026-12-12, J2): Luxury-Presence property
+    # grid, one <a class="properties-list-item"> per business (3 on 2026-12-11,
+    # broker filter header "0"). The card carries the address line, the price
+    # in an h4 and a truncated blurb; the name lives only in the image alt and
+    # the /properties/<slug> URL, so title = slug. "No displayed count": the
+    # count is the card count (all cards carry a For Sale tag).
+    "meridianbusinessbrokers.com": {
+        "card": "a.properties-list-item",
+        "title": "slug",
+        "fields": {"asking_price": "h4.properties-list-item__price"},
+        "count_from_cards": True,
+    },
     # bostonrestaurantgroup.com (2026-12-07): Avada post-cards grid, one
     # li.post-card per restaurant (19 on 2026-12-07). Each card prints labelled
     # rows - License / Size / Seats / Rent / Sales / Price - and its only link
@@ -2572,6 +2708,17 @@ CARD_LAYOUT_DOMAINS = {
                    "cash_flow":    ".row-metric:nth-of-type(2) .row-metric-value",
                    "asking_price": ".row-metric:nth-of-type(3) .row-metric-value"},
         "title": "h4.listing-row-name",
+    },
+    # businessresource.com (J3 2026-12-12): archive /listings/, one <article class="listing-card">
+    # per deal (Active | title | location | Gross Revenue / Cash Flow metrics | Asking Price |
+    # View Listing). 2 cards; the pattern learner found nothing (NO_PATTERN) on so few cards.
+    "businessresource.com": {
+        "card": "article.listing-card",
+        "title": "h2.listing-card-title",
+        "bare_numbers": True,        # "Gross Revenue: 1,888,134" prints without a $
+        "fields": {"asking_price": ".listing-card-price",
+                   "revenue": ".listing-card-metric:-soup-contains('Revenue') .listing-card-metric-value",
+                   "cash_flow": ".listing-card-metric:-soup-contains('Cash Flow') .listing-card-metric-value"},
     },
     # preferredbrokers.com (2026-12-04): WordPress posts, one <article> each with
     # an h1.entry-title link to the post. The cached selector was div.entry-content
@@ -3300,11 +3447,15 @@ SPECIALIZED_DOMAINS = {
     "dentalpracticetransitions.henryschein.com",  # DentalHsdptScraper
     "ddsmatch.com",                  # DentalDdsmatchScraper (subdomains too: endswith match)
     "adstransitions.com",            # DentalADSScraper
+    "triumphanttransitionpartners.com",  # TriumphantScraper (j2b 2026-12-12; run_specialized key triumphant)
     "commercialplus.com",            # CommercialPlusScraper (Q1 2026-12-11; run_specialized key commercialplus)
     "choicetransitions.com",         # DentalChoiceScraper (Q1-A2; run_specialized key choicetransitions)
     # Q1-A4 2026-12-11: one page, 3 for-sale cards above a bare "SOLD LISTINGS" divider
     "medicalpracticesusa.com",       # MedicalPracticesUsaScraper (run_specialized key medicalpracticesusa)
     # Q1-A round 2 2026-12-11: 81 server-rendered GoDaddy cards, ref-keyed; V6 generic kept 56
+    "abileneacquisitions.com",       # InlineTeaserScraper (J3 2026-12-12; run_specialized key abileneacquisitions)
+    "isellrestaurantsandbars.com",   # InlineTeaserScraper (J3; key isellrestaurantsandbars)
+    "nextstep-capital.com",          # InlineTeaserScraper (J3; key nextstep-capital)
     "naz-business.com",              # NazBusinessScraper (run_specialized key naz-business)
     "svnmarinas.com",                # SvnMarinasScraper (Buildout inventory.json; run_specialized key svnmarinas)
     "sanbornandcompany.com",         # SanbornScraper (run_specialized key sanborn; J7 2026-12-11)
@@ -4735,6 +4886,11 @@ class ListingExtractor:
         State is the most important field to gain here.
         """
         soup = BeautifulSoup(html, "html.parser")
+        if _bare(listing.get("broker_domain")) in LISTING_FIELD_DOMAINS:
+            got = read_listing_fields(soup)
+            if got:
+                listing.update(got)
+                return listing
         full_text = soup.get_text(separator=" ", strip=True)
 
         # Title
@@ -6005,6 +6161,15 @@ class PaginationHandler:
                     return urljoin(current_url, el["href"])
             except Exception:
                 pass
+
+        # <link rel="next"> in <head> (Yoast / WordPress archives that print no
+        # visible pager: restaurantbrokersnyc.com /category/listings/, 2026-12-12).
+        try:
+            for el in soup.find_all("link", href=True):
+                if "next" in [r.lower() for r in (el.get("rel") or [])] and ok(el["href"]):
+                    return urljoin(current_url, el["href"])
+        except Exception:
+            pass
 
         for a in soup.find_all("a", href=True):
             href = a["href"]

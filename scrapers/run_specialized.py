@@ -53,8 +53,10 @@ from financial_basis import financial_fields, policy_fields
 from dental_hsdpt_scraper import DentalHsdptScraper
 from commercialplus_scraper import CommercialPlusScraper
 from dental_ddsmatch_scraper import DentalDdsmatchScraper
+from triumphant_scraper import TriumphantScraper
 from medicalpracticesusa_scraper import MedicalPracticesUsaScraper
 from naz_business_scraper import NazBusinessScraper
+from inline_teaser_scraper import InlineTeaserScraper
 from svnmarinas_scraper import SvnMarinasScraper
 from thefirmadv_scraper import TheFirmAdvScraper
 from sanborn_scraper import SanbornScraper
@@ -528,6 +530,16 @@ BROKERS["ddsmatch"] = {
     "displayed": lambda: DentalDdsmatchScraper.last_displayed,
     "sold_updates_only": True,
 }
+# triumphanttransitionpartners.com (j2b): public JSON feed behind the /map/ practice finder;
+# count = items marked Active (the finder's default filter).
+BROKERS["triumphant"] = {
+    "domain": "triumphanttransitionpartners.com",
+    "account": "triumphant",
+    "display_name": "Triumphant Partners",
+    "fn": lambda: TriumphantScraper().scrape("triumphant"),
+    "displayed": lambda: TriumphantScraper.last_displayed,
+    "sold_updates_only": True,
+}
 # choicetransitions.com (Q1-A2): publishes an asking price on each detail page
 # (no price_policy); count = the index footer's "of N results".
 BROKERS["choicetransitions"] = {
@@ -551,6 +563,27 @@ BROKERS["naz-business"] = {
     "display_name": "Naz Business Group",
     "fn": lambda: NazBusinessScraper().scrape("naz-business"),
     "displayed": lambda: NazBusinessScraper.last_displayed,
+}
+BROKERS["abileneacquisitions"] = {
+    "domain": "abileneacquisitions.com",
+    "account": "abileneacquisitions",
+    "display_name": "Abilene Acquisitions",
+    "fn": lambda: InlineTeaserScraper().scrape("abilene", "abileneacquisitions"),
+    "displayed": lambda: InlineTeaserScraper.last_displayed.get("abilene"),
+}
+BROKERS["nextstep-capital"] = {
+    "domain": "nextstep-capital.com",
+    "account": "nextstep-capital",
+    "display_name": "Next Step Capital",
+    "fn": lambda: InlineTeaserScraper().scrape("nextstep", "nextstep-capital"),
+    "displayed": lambda: InlineTeaserScraper.last_displayed.get("nextstep"),
+}
+BROKERS["isellrestaurantsandbars"] = {
+    "domain": "isellrestaurantsandbars.com",
+    "account": "isellrestaurantsandbars",
+    "display_name": "I Sell Restaurants and Bars",
+    "fn": lambda: InlineTeaserScraper().scrape("isell", "isellrestaurantsandbars"),
+    "displayed": lambda: InlineTeaserScraper.last_displayed.get("isell"),
 }
 BROKERS["svnmarinas"] = {
     "domain": "svnmarinas.com",

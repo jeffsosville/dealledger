@@ -3264,6 +3264,13 @@ def wp_json_loads(raw):
 # leased / for_lease); the index cards show the same five labels (the match is
 # checked on every run in _apply_index and a mismatch is logged).
 WP_VERBATIM_LABEL_DOMAINS = frozenset({"thomashospitality.com"})
+# bbofsa.com (J3 2026-12-12): the REST post class says status-paused for "Established Association
+# Management Company" while the broker's own index card shows "For Sale" (REST is stale). On these
+# domains a single known label on the index card (For Sale / Paused / Sold) overrides the REST
+# status for a card that is on the index: the page is what the broker displays.
+WP_INDEX_LABEL_WINS = frozenset({"bbofsa.com"})
+_INDEX_LABELS = {"for sale": ("active", "For Sale"), "paused": ("inactive", "Paused"),
+                 "sold": ("sold", "Sold")}
 _THG_LABELS = {"for_sale": "For Sale", "sold": "Sold", "off_market": "Off Market",
                "leased": "Leased", "for_lease": "For Lease"}
 # Off Market scope: decided by Jeff 2026-11-27 -> "inactive".
@@ -3907,6 +3914,13 @@ class WPRestScraper:
                     l["status"], l["status_source"] = card["badge"], "index_badge"
                     l["broker_status_text"] = card["badge_text"]
                     counts["badge_" + card["badge"].lower()] += 1
+                elif self.domain in WP_INDEX_LABEL_WINS and len({
+                        x.lower() for x in card.get("strings") or [] if x.lower() in _INDEX_LABELS}) == 1:
+                    _lab = next(x for x in card["strings"] if x.lower() in _INDEX_LABELS)
+                    _st, _txt = _INDEX_LABELS[_lab.lower()]
+                    if _st != l["status"]:
+                        counts["index_label_override"] = counts.get("index_label_override", 0) + 1
+                    l["status"], l["status_source"], l["broker_status_text"] = _st, "index_label", _txt
                 elif card.get("label") and not l.get("broker_status_text"):
                     # "Status: Under Contract" (routeconsultant): carried
                     # verbatim; an under-contract route is still on the
