@@ -3307,6 +3307,8 @@ SPECIALIZED_DOMAINS = {
     # Q1-A round 2 2026-12-11: 81 server-rendered GoDaddy cards, ref-keyed; V6 generic kept 56
     "naz-business.com",              # NazBusinessScraper (run_specialized key naz-business)
     "svnmarinas.com",                # SvnMarinasScraper (Buildout inventory.json; run_specialized key svnmarinas)
+    "sanbornandcompany.com",         # SanbornScraper (run_specialized key sanborn; J7 2026-12-11)
+    "restaurantsbarsforsale.com",    # alias of Sanborn & Company (brokers_clean row crawled its Sold/Leased search)
     "thefirmadv.com",                # TheFirmAdvScraper (run_specialized key thefirmadv): showAll POST, 61 cards
 }
 

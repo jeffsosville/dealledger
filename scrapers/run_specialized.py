@@ -57,6 +57,7 @@ from medicalpracticesusa_scraper import MedicalPracticesUsaScraper
 from naz_business_scraper import NazBusinessScraper
 from svnmarinas_scraper import SvnMarinasScraper
 from thefirmadv_scraper import TheFirmAdvScraper
+from sanborn_scraper import SanbornScraper
 from dental_ads_scraper import DentalADSScraper
 from dental_choice_scraper import DentalChoiceScraper
 try:                                    # same id-reuse mechanism V6 uses (principle 15)
@@ -564,6 +565,17 @@ BROKERS["thefirmadv"] = {
     "display_name": "The Firm Advisors",
     "fn": lambda: TheFirmAdvScraper().scrape("thefirmadv"),
     "displayed": lambda: TheFirmAdvScraper.last_displayed,
+}
+# J7 2026-12-11: card "Price:" + "Reference Number:"; V6 read teaser figures as price
+# (gross sales, household income) and dropped priced "For Lease" businesses.
+# restaurantsbarsforsale.com is the same broker (alias, no separate crawl).
+BROKERS["sanborn"] = {
+    "domain": "www.sanbornandcompany.com",
+    "account": "sanborn",
+    "display_name": "Sanborn & Company",
+    "fn": lambda: SanbornScraper().scrape("sanborn"),
+    "displayed": lambda: SanbornScraper.last_displayed,
+    "sold_updates_only": True,
 }
 
 
