@@ -2483,6 +2483,7 @@ def canonical_url(url):
 # larger Gross Sales/Revenue figure, or print no price at all (acctsales.com:
 # "Gross Revenue: $300,000" only). The largest-$ rule stored revenue as price.
 LABELLED_PRICE_DOMAINS = {"calhouncompanies.com", "jennessey.com",
+                          "crestrealtyutah.com",   # 2026-12-12 (j8d4): "Sale Price:" label
                           "ocalabb.com",   # 2026-12-12 J8: Gross Sales beside Asking Price read as the price (tattoo 168,000 vs 45,000)
                           "acceleratedmfgbrokers.com",   # 2026-12-12 J8: detail "Annual Sales" read as the price; asking price is after NDA
                           "glasscitypartners.com",   # 2026-12-12 J8: Gross Revenue beside Asking Price
@@ -2610,6 +2611,24 @@ def labelled_asking_price(text, skip_qualified=False, allow_purchase=False, doll
 # Sold Routes - and its pager (?listpage=N&instance=3) pages the SOLD list only.
 # "status" is read from the record's own status field (SOLD -> sold).
 CARD_LAYOUT_DOMAINS = {
+    # --- J8d4 (2026-12-12): Dot pass 3 part D, larger firms ---
+    # okcorporate.com: Estatik list (div.properties per deal, 2 cards: 1 active glass service, 1 "SOLD!"
+    # electrical). Price in span.es-price; the "SOLD!" title marks the card sold.
+    "okcorporate.com": {
+        "card": ".es-listing .properties",
+        "title": "h2 a.es-property-link",
+        "fields": {"asking_price": ".es-col-view .es-price"},
+        "count_from_cards": True,
+    },
+    # crestrealtyutah.com: realty firm; /category/business-sale/ = a.card per business (2). The detail
+    # post prints "Sale Price: $X" (businesses only; the other categories are property and not read).
+    "crestrealtyutah.com": {
+        "card": ".cards a.card",
+        "title": "h2",
+        "detail_price": r"Sale\s+Price\s*:\s*\$\s*([\d,]+)",
+        "unpriced_ok": True,
+        "count_from_cards": True,
+    },
     # wincarwashadvisors.com (winbusinessadvisors.com redirects here; 2026-12-12, J8): GoDaddy
     # site-builder homepage "FEATURED" strip, one <h1 class="textheading1"> per deal with
     # its /slug link (3 on 2026-12-12: 2 SOLD!, 1 UNDER CONTRACT). Detection returned the
@@ -3892,6 +3911,15 @@ SPECIALIZED_DOMAINS = {
     "taitassociates.com",            # TaitScraper (own_roster_scrapers, j8d2)
     "naigllc.com",                   # NaigScraper (own_roster_scrapers, j8d2)
     "drebonline.com",                # DrebScraper (own_roster_scrapers, j8d2)
+    # J8d4 2026-12-12 (scrapers/j8d4_scrapers.py; run_specialized keys thearchcorporation / pageolson /
+    # thriveacquisition / bluestonebusinessgroup / calbrigerg)
+    "thearchcorporation.com",
+    "pageolson.com",
+    "thriveacquisition.com",
+    "bluestonebusinessgroup.com",    # roster lives on buyabusinesstoday.com (same firm)
+    "buyabusinesstoday.com",
+    "calbridgerealty.com",           # broker_sources key calbrigerg.com
+    "calbrigerg.com",
     "naz-business.com",              # NazBusinessScraper (run_specialized key naz-business)
     "svnmarinas.com",                # SvnMarinasScraper (Buildout inventory.json; run_specialized key svnmarinas)
     "sanbornandcompany.com",         # SanbornScraper (run_specialized key sanborn; J7 2026-12-11)

@@ -56,6 +56,7 @@ from dental_ddsmatch_scraper import DentalDdsmatchScraper
 from triumphant_scraper import TriumphantScraper
 from medicalpracticesusa_scraper import MedicalPracticesUsaScraper
 from naz_business_scraper import NazBusinessScraper
+from j8d4_scrapers import ArchScraper, PageOlsonScraper, ThriveAcquisitionScraper, BluestoneScraper, CalbridgeScraper
 from own_roster_scrapers import NatbizScraper, RlcBizBrokersScraper, SearidgeScraper, TaitScraper, NaigScraper, DrebScraper
 from northeast_bb_scraper import NortheastBBScraper
 from inline_teaser_scraper import InlineTeaserScraper
@@ -613,6 +614,43 @@ BROKERS["drebonline"] = {
     "display_name": "Denver Real Estate Brokers (DREB)",
     "fn": lambda: DrebScraper().scrape("drebonline"),
     "displayed": lambda: DrebScraper.last_displayed,
+}
+# J8d4 2026-12-12: broker-own rosters (scrapers/j8d4_scrapers.py). bluestone rows carry the roster host
+# buyabusinesstoday.com (Blue Stone's own branded roster); calbrigerg rows carry calbridgerealty.com.
+BROKERS["thearchcorporation"] = {
+    "domain": "thearchcorporation.com",
+    "account": "thearchcorporation",
+    "display_name": "The Arch Corporation",
+    "fn": lambda: ArchScraper().scrape("thearchcorporation"),
+    "displayed": lambda: ArchScraper.last_displayed,
+}
+BROKERS["pageolson"] = {
+    "domain": "pageolson.com",
+    "account": "pageolson",
+    "display_name": "Page Olson",
+    "fn": lambda: PageOlsonScraper().scrape("pageolson"),
+    "displayed": lambda: PageOlsonScraper.last_displayed,
+}
+BROKERS["thriveacquisition"] = {
+    "domain": "thriveacquisition.com",
+    "account": "thriveacquisition",
+    "display_name": "Thrive Acquisition",
+    "fn": lambda: ThriveAcquisitionScraper().scrape("thriveacquisition"),
+    "displayed": lambda: ThriveAcquisitionScraper.last_displayed,
+}
+BROKERS["bluestonebusinessgroup"] = {
+    "domain": "buyabusinesstoday.com",
+    "account": "bluestonebusinessgroup",
+    "display_name": "Blue Stone Business Group",
+    "fn": lambda: BluestoneScraper().scrape("bluestonebusinessgroup"),
+    "displayed": lambda: BluestoneScraper.last_displayed,
+}
+BROKERS["calbrigerg"] = {
+    "domain": "calbridgerealty.com",
+    "account": "calbrigerg",
+    "display_name": "California Bridge Realty",
+    "fn": lambda: CalbridgeScraper().scrape("calbrigerg"),
+    "displayed": lambda: CalbridgeScraper.last_displayed,
 }
 # J9 2026-12-12: one long WordPress homepage of ALL-CAPS price headings; strict operating-business
 # filter (land / lease / homes / asset-only / spaces out). Rows under northeastbusinessbrokers.com only;
