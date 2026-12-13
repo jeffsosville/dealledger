@@ -60,6 +60,7 @@ from inline_teaser_scraper import InlineTeaserScraper
 from svnmarinas_scraper import SvnMarinasScraper
 from thefirmadv_scraper import TheFirmAdvScraper
 from sanborn_scraper import SanbornScraper
+from therestaurantbrokers_scraper import TheRestaurantBrokersScraper
 from textblock_scraper import UnitedMedcareScraper, DakinScraper
 from dental_ads_scraper import DentalADSScraper
 from dental_choice_scraper import DentalChoiceScraper
@@ -610,6 +611,14 @@ BROKERS["sanborn"] = {
     "fn": lambda: SanbornScraper().scrape("sanborn"),
     "displayed": lambda: SanbornScraper.last_displayed,
     "sold_updates_only": True,
+}
+# J12 2026-12-12: one page, "$price. #id" paragraphs repeated per city section; restaurant spaces / licenses out.
+BROKERS["therestaurantbrokers"] = {
+    "domain": "www.therestaurantbrokers.com",
+    "account": "therestaurantbrokers",
+    "display_name": "The Restaurant Brokers",
+    "fn": lambda: TheRestaurantBrokersScraper().scrape("therestaurantbrokers"),
+    "displayed": lambda: TheRestaurantBrokersScraper.last_displayed,
 }
 # J5 2026-12-12: text-block pages (heading + paragraph, no card / link / price field).
 BROKERS["unitedmedcare"] = {
