@@ -336,3 +336,13 @@ def test_has_pager_ignores_css_js_and_head_shortlink():
                          "<style>nav.pagination{}</style><script>var a='load more';</script><body>x</body>")
     assert has_pager("<body><ul class='pagination'><li>1</li></ul></body>")
     assert has_pager("<body><a href='/l?paged=3'>3</a></body>")
+
+
+# ── status tabs: "All 573 Live 63 Exploring 510" (iconic.co, 2026-12-11) ──
+def test_live_tab_beats_all_range():
+    r = parse_stated_count(page("<nav>All 573 Live 63 Exploring 510</nav><p>Showing 1–16 of 573</p>"))
+    assert r["count"] == 63 and r["level"] == "live_tab"
+
+
+def test_all_tab_without_live_label_unchanged():
+    assert parse_stated_count(page("<p>Showing 1–16 of 573</p>"))["count"] == 573

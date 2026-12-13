@@ -255,6 +255,16 @@ def _candidates(page_html: str) -> tuple[list[tuple[str, list]], str, dict]:
     def ctx(m):
         return flat[max(0, m.start() - 50):m.end() + 30]
 
+    # 0. status tabs "All 573 Live 63 Exploring 510" (iconic.co): the Live tab
+    #    is the for-sale count; "Exploring" owners have not gone to market and
+    #    the paged "Showing 1-16 of 573" is the All tab (2026-12-11, q1a).
+    m = re.search(r"\bAll\s+" + _NUM + r"\s+(?:Live|For\s+Sale|Active|Available)\s+" + _NUM
+                  + r"\s+(?:Exploring|Off[\s-]*Market|Coming\s+Soon|Sold|Pending)\b", flat, re.I)
+    if m:
+        n = _int(m.group(2))
+        if n is not None:
+            levels.append(("live_tab", [(n, m.group(0), ctx(m))]))
+
     # 1. sectioned: for sale + under contract (decision 6)
     if fs and other:
         levels.append(("section", fs))

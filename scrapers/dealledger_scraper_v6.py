@@ -2084,7 +2084,9 @@ SYNTHETIC_URL_DOMAINS = frozenset({
 # Bucket (c): the broker-ref rule only. naz-business.com prints a 4-digit ref
 # on all 81 cards; 16 link out to BizBuySell (never stored - marketplace gate),
 # the rest have no link. A card with no ref keeps today's behaviour.
-BROKER_REF_ONLY_DOMAINS = frozenset({"naz-business.com"})
+# agency-broker.com (Q1-A5, 2026-12-11): MKL insurance-agency table, 196 rows, each printing
+# "#<id>" and no per-listing link (its only <a> is the NDA PDF); 196 rows collapsed to 2.
+BROKER_REF_ONLY_DOMAINS = frozenset({"naz-business.com", "agency-broker.com"})
 
 # Refs printed WITHOUT a label, per broker (the generic rule below never
 # guesses at a bare number). Each one checked against the live page 2026-11-12.
@@ -2099,6 +2101,9 @@ BROKER_REF_PATTERNS = {
     "dentalbroker.com": re.compile(r"\b(CDT\s*#?\s*\d{2,5})\b"),
     # confidential codes "ES-01", "HF-02", "TA-03"
     "selahdirective.com": re.compile(r"\b([A-Z]{2}-\d{2})\b"),
+    # MKL list id, printed "#120718" glued to the location ("Cnty, AZ#120718") so the
+    # generic hash rule's no-word-char lookbehind misses it; also the ID # column
+    "agency-broker.com": re.compile(r"#\s?(\d{6})\b"),
 }
 # Labelled refs, any enabled broker: a label, then one short alnum token.
 # "Listing #1088", "Listing No. 12", "Listing ID DS8887", "ID: 875354",
@@ -2757,6 +2762,19 @@ CARD_LAYOUT_DOMAINS = {
     # 926 E Main St, 306 W Lawrence St) are skipped. count_from_cards + skip: the
     # page total covers the skipped kinds, so the card count is the broker's
     # count (displayed_count: cards_over_weak_stated).
+    # agency-broker.com (Q1-A5, 2026-12-11): one <table class="available">, a <tr> per
+    # listing (186 Sold, 5 Pending, 5 unlabelled on 2026-12-11), columns Location /
+    # Industry / Segment / Sold-or-Pending / Description (carries "#<id>") / ID# / Cashflow.
+    # The generic path took the "Back to top" anchor as the title and the NDA PDF as
+    # the link; 196 rows collapsed to 2. Title = the Industry cell; identity = the
+    # "#<id>" ref (SYNTHETIC_URL_DOMAINS); status = the 4th cell (Sold / Pending).
+    "agency-broker.com": {
+        "card": "table.available tr:has(> td)",
+        "title": "td:nth-child(2)",
+        "no_link": True,
+        "status": "td:nth-child(4)",
+        "count_from_cards": True,
+    },
     "rjcforbusiness.com": {
         "card": "div.card.card-hover",
         "title": "a.card-title",
@@ -3240,6 +3258,8 @@ SPECIALIZED_DOMAINS = {
     "dentalpracticetransitions.henryschein.com",  # DentalHsdptScraper
     "ddsmatch.com",                  # DentalDdsmatchScraper (subdomains too: endswith match)
     "adstransitions.com",            # DentalADSScraper
+    # Q1-A4 2026-12-11: one page, 3 for-sale cards above a bare "SOLD LISTINGS" divider
+    "medicalpracticesusa.com",       # MedicalPracticesUsaScraper (run_specialized key medicalpracticesusa)
 }
 
 
@@ -5970,6 +5990,31 @@ class PaginationHandler:
                 return full
         return None
 
+    @classmethod
+    def infer_param_template(cls, soup, current_url):
+        """("param", name) when the page's numbered pager links are all
+        ?name=N with N equal to the link text (franchiseflippers.com's JS
+        pager shows only "1 2 3 ... 28 29", so page 4 has no link but
+        ?_listing_pagination=4 works). None otherwise (needs >= 2 such links)."""
+        host = _bare(urlparse(current_url).netloc)
+        names = {}
+        for a in soup.find_all("a", href=True):
+            txt = cls._norm_text(a.get_text(" ", strip=True))
+            if not txt.isdigit():
+                continue
+            pu = urlparse(urljoin(current_url, a["href"]))
+            if _bare(pu.netloc) != host:
+                continue
+            q = parse_qs(pu.query)
+            hit = [k for k, v in q.items() if v == [txt]]
+            if len(hit) == 1 and cls._in_pager(a):
+                names[hit[0]] = names.get(hit[0], 0) + 1
+        if names:
+            name, n = max(names.items(), key=lambda kv: kv[1])
+            if n >= 2:
+                return ("param", name)
+        return None
+
     _PAGER_HINT = re.compile(r"paginat|pager|page-numbers", re.I)
 
     @classmethod
@@ -7624,6 +7669,25 @@ class DealLedgerScraper:
                 if not nxt and not forced:
                     nxt = PaginationHandler.find_numbered_page(
                         soup, current_url, page_num + 1)
+                if nxt and canonical_url(nxt) in visited and not forced:
+                    # A "Next" link frozen on one URL (franchiseflippers.com
+                    # serves "Next »" = ?_listing_pagination=2 on every page,
+                    # 2026-12-11): the pager's own numbered link to the next
+                    # page is the better witness. Only a page not yet visited.
+                    alt = PaginationHandler.find_numbered_page(
+                        soup, current_url, page_num + 1)
+                    if alt and canonical_url(alt) not in visited:
+                        print(f"   ↪︎  'Next' link repeats a visited page - "
+                              f"following the numbered link to page {page_num + 1}")
+                        nxt = alt
+                    elif template and template[0] == "param":
+                        nxt = None          # keep paging by the inferred parameter
+                    else:
+                        tpl = PaginationHandler.infer_param_template(soup, current_url)
+                        if tpl:
+                            print(f"   ↪︎  'Next' link repeats a visited page - "
+                                  f"paging by the pager's own parameter {tpl[1]}=N")
+                            template, nxt = tpl, None
                 if nxt and canonical_url(nxt) in visited:
                     stop_reason = stalled or f"pager_loop p{page_num}"
                     break

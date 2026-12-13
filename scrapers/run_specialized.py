@@ -52,6 +52,7 @@ from broker_vertical import broker_default_vertical
 from financial_basis import financial_fields, policy_fields
 from dental_hsdpt_scraper import DentalHsdptScraper
 from dental_ddsmatch_scraper import DentalDdsmatchScraper
+from medicalpracticesusa_scraper import MedicalPracticesUsaScraper
 from dental_ads_scraper import DentalADSScraper
 try:                                    # same id-reuse mechanism V6 uses (principle 15)
     import cr_w2_wp_status_identity as _crw2
@@ -510,6 +511,13 @@ BROKERS["ddsmatch"] = {
     "fn": lambda: DentalDdsmatchScraper().scrape("ddsmatch"),
     "displayed": lambda: DentalDdsmatchScraper.last_displayed,
     "sold_updates_only": True,
+}
+BROKERS["medicalpracticesusa"] = {
+    "domain": "medicalpracticesusa.com",
+    "account": "medicalpracticesusa",
+    "display_name": "Medical Practices USA",
+    "fn": lambda: MedicalPracticesUsaScraper().scrape("medicalpracticesusa"),
+    "displayed": lambda: MedicalPracticesUsaScraper.last_displayed,
 }
 
 
