@@ -2169,7 +2169,8 @@ SYNTHETIC_URL_DOMAINS = frozenset({
 # the rest have no link. A card with no ref keeps today's behaviour.
 # agency-broker.com (Q1-A5, 2026-12-11): MKL insurance-agency table, 196 rows, each printing
 # "#<id>" and no per-listing link (its only <a> is the NDA PDF); 196 rows collapsed to 2.
-BROKER_REF_ONLY_DOMAINS = frozenset({"naz-business.com", "agency-broker.com"})
+BROKER_REF_ONLY_DOMAINS = frozenset({"naz-business.com", "agency-broker.com",
+                                     "glasscitypartners.com"})
 
 # Refs printed WITHOUT a label, per broker (the generic rule below never
 # guesses at a bare number). Each one checked against the live page 2026-11-12.
@@ -2482,6 +2483,9 @@ def canonical_url(url):
 # larger Gross Sales/Revenue figure, or print no price at all (acctsales.com:
 # "Gross Revenue: $300,000" only). The largest-$ rule stored revenue as price.
 LABELLED_PRICE_DOMAINS = {"calhouncompanies.com", "jennessey.com",
+                          "ocalabb.com",   # 2026-12-12 J8: Gross Sales beside Asking Price read as the price (tattoo 168,000 vs 45,000)
+                          "acceleratedmfgbrokers.com",   # 2026-12-12 J8: detail "Annual Sales" read as the price; asking price is after NDA
+                          "glasscitypartners.com",   # 2026-12-12 J8: Gross Revenue beside Asking Price
                           "valhallabrokers.com", "kingnewton.com",   # 2026-12-12 (j8d3)
                           # 2026-12-12 (j8d): dental/vet practice brokers whose pages print
                           # collections / "Annual Gross" and never an asking price; the
@@ -2606,6 +2610,79 @@ def labelled_asking_price(text, skip_qualified=False, allow_purchase=False, doll
 # Sold Routes - and its pager (?listpage=N&instance=3) pages the SOLD list only.
 # "status" is read from the record's own status field (SOLD -> sold).
 CARD_LAYOUT_DOMAINS = {
+    # wincarwashadvisors.com (winbusinessadvisors.com redirects here; 2026-12-12, J8): GoDaddy
+    # site-builder homepage "FEATURED" strip, one <h1 class="textheading1"> per deal with
+    # its /slug link (3 on 2026-12-12: 2 SOLD!, 1 UNDER CONTRACT). Detection returned the
+    # sold card and the "Buying" nav page and lost the Under Contract card; the sibling
+    # "COMING SOON" sign-up link is not a listing.
+    "wincarwashadvisors.com": {
+        "card": "h1.textheading1:has(a.link1)",
+        "count_from_cards": True,
+    },
+    # perservera-advisors.com (2026-12-12, J8): React /deals table, one grid row per mandate
+    # (5 on 2026-12-12). "Project Setpoint" etc. are the teaser names; Revenue / EBITDA are
+    # printed, no asking price anywhere: detection put the REVENUE in asking_price (4.6M,
+    # 10.2M) and took the category line as the title. "In preparation / Coming to market Q1
+    # 2027" rows are not on the market yet (Coming Soon rule): dropped. Under LOI stays.
+    "perservera-advisors.com": {
+        "card": "div.grid.items-center.px-6.py-4",
+        "title": ["span.font-display", "button > span:nth-of-type(2)"],
+        "skip": ("span.rounded-full", r"In preparation"),
+        "no_link": True,
+        "count_from_cards": True,     # "5 opportunities" counts the 2 not-yet-on-market rows
+        "fields": {"revenue": "span.text-sm:has(> span.md\\:hidden:-soup-contains('Revenue'))"},
+    },
+    # acceleratedmfgbrokers.com (2026-12-12, J8): Webflow collection, one div.w-dyn-item per
+    # engagement (11 on 2026-12-12: 9 For Sale, 1 Under LOI, 1 Coming Soon). The status chip
+    # (div.card_status) is the broker's own label: Coming Soon is not a listing (dropped),
+    # Under LOI stays active with the label. "Financials: After NDA and qualification" - the
+    # detail page's "Annual Sales" table was read as the asking price (4.4M on a teaser with no
+    # price), so price comes only from an "Asking Price" label (LABELLED_PRICE_DOMAINS).
+    "acceleratedmfgbrokers.com": {
+        "card": "div.w-dyn-item:has(.listing_card)",
+        "title": "h3.listing_card-title",
+        "status": ".card_status",
+        "fields": {"asking_price": ".spec_value:-soup-contains('Asking')"},
+        "count_from_cards": True,
+    },
+    # solutions4childcare.com (2026-12-12, J8): Elementor, one top-level section per
+    # child-care business (4 on 2026-12-12): h3 name, "Gross Revenue" / "EBITDA" h4s, then
+    # the price as a bare second h3 ("$2,625,000" or "Highest & Best Offer"). The only link
+    # is the shared buyer-registration form; detection kept 1 of 6 cards, URL = the form.
+    "solutions4childcare.com": {
+        "card": "section.elementor-top-section:has(h3.elementor-heading-title):has(h4:-soup-contains('Gross Revenue'))",
+        "title": "h3",
+        "no_link": True,
+        "fields": {"asking_price": "h3:-soup-contains('$')",
+                   "revenue": "h4:-soup-contains('Gross Revenue')"},
+        "price_text": "h3:-soup-contains('Highest')",
+        "count_from_cards": True,
+    },
+    # glasscitypartners.com (2026-12-12, J8): Weebly "platform element" boxes, one
+    # content-color-box-wrapper per FedEx Ground route package (12 on 2026-12-12, 3
+    # "(Sale Pending)" in the h2). Every card's only link is the shared "request info"
+    # form, so detection kept 2 of 12 and 12 shared one URL. Identity = the printed
+    # "ID: 2010543" (BROKER_REF_ONLY_DOMAINS); title = state line + ID. Price = the
+    # "Asking Price:" label (LABELLED_PRICE_DOMAINS): Gross Revenue / Cash Flow sit
+    # beside it and the card's largest $ is the revenue.
+    "glasscitypartners.com": {
+        "card": "div.content-color-box-wrapper:has(> div > h2.wsite-content-title)",
+        "title": "h2.wsite-content-title",
+        "title_ref": True,
+        "no_link": True,
+        "count_from_cards": True,
+    },
+    # advancedbrokersny.com (2026-12-12, J8 Dot pass 3; alias advancedlaundrysystems.com):
+    # WordPress "ListingThreeColumn" grid, 9 cards a page x 3 pages (26 on 2026-12-12,
+    # 4 badged SOLD in <div class="businessStatus">; the rest AVAILABLE). Titles on the
+    # detail pages are the template "Business for Sale Summary" and the card line alone
+    # ("Brooklyn, NY") is a bare region: title = category badge + location line.
+    "advancedbrokersny.com": {
+        "card": "div.listingInnerThreeColumn",
+        "title": [".Topic p", ".ListingContent .font20 p"],
+        "status": ".businessStatus",
+        "count_from_cards": True,
+    },
     # --- J8d3 (2026-12-12): small counted firms from Dot pass 3 part D ---
     # cpointadvisors.com: Wix repeater, one item per mandate (2): codename + descriptive title,
     # labelled Revenue ("Approximately $3 Million"); no asking price. Detail links
@@ -3379,6 +3456,9 @@ TITLE_SKIP_DOMAINS = {
     # Jeff 2026-12-11: drop e-commerce listings ("E-Commerce Business", "E-Commerce Custom
     # Embroidered & Printed Apparel"); 29 for-sale cards -> 27 in scope.
     "indianabusinessadvisors.com": (r"\be-?commerce\b",),
+    # J8 2026-12-12: the page's buyer-profile blurb links to a referral site (vequity.ai) and
+    # was emitted as a 8th card (broker shows 7)
+    "thewynngroupbrokers.com": (r"^Do you see any business listings",),
 }
 
 
@@ -4997,8 +5077,25 @@ class ListingExtractor:
                 return None
             title = slug_title
         elif title_rule:
-            t_el = element.select_one(title_rule)
-            t_txt = strip_dangling_sep(t_el.get_text(" ", strip=True)) if t_el else ""
+            if isinstance(title_rule, (list, tuple)):
+                # several selectors, joined: the name is split over elements
+                # (advancedbrokersny: category badge + "Brooklyn, NY" line)
+                _parts = []
+                for _sel in title_rule:
+                    _e = element.select_one(_sel)
+                    if _e is not None and _e.get_text(" ", strip=True):
+                        _parts.append(_e.get_text(" ", strip=True))
+                t_txt = strip_dangling_sep(" - ".join(_parts))
+            else:
+                t_el = element.select_one(title_rule)
+                t_txt = strip_dangling_sep(t_el.get_text(" ", strip=True)) if t_el else ""
+            # CARD_LAYOUT_DOMAINS "title_ref": the card's name is a bare region
+            # ("Florida" / "Texas"); append the broker's own printed ID so titles are
+            # distinct and publishable.
+            if t_txt and (card_layout(domain) or {}).get("title_ref"):
+                _tr = extract_broker_ref(text, domain)
+                if _tr and _tr not in t_txt:
+                    t_txt = f"{t_txt} (ID {_tr})"
             if t_txt and not is_junk_title(t_txt, broker_name):
                 # A name that reads like a price fragment to the junk gate
                 # ("$500K Gross Coastal Orange County, CA Optometry") falls
