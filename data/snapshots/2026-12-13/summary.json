@@ -1,0 +1,142 @@
+{
+  "started": "2026-12-13T10:25:37.516754+00:00",
+  "brokers_attempted": 740,
+  "brokers_success": 681,
+  "brokers_failed": 56,
+  "total_listings": 15709,
+  "listings_with_price": 14044,
+  "listings_with_cashflow": 6505,
+  "listings_with_state": 12758,
+  "detail_pages_fetched": 773,
+  "patterns_cached": 610,
+  "patterns_learned": 514,
+  "verticals": {
+    "restaurant": 3269,
+    "automotive": 1122,
+    "technology": 2092,
+    "other": 3504,
+    "manufacturing": 448,
+    "landscaping": 197,
+    "construction": 486,
+    "hvac": 358,
+    "healthcare": 1377,
+    "electrical": 189,
+    "plumbing": 251,
+    "retail": 1591,
+    "cleaning": 192,
+    "laundromat": 124,
+    "pest_control": 20,
+    "delivery_route": 135,
+    "roofing": 72,
+    "vending": 115,
+    "junk_removal": 6,
+    "pool_service": 41,
+    "dry_cleaner": 58,
+    "atm": 46,
+    "amusement": 8,
+    "pressure_washing": 8
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "NO_PATTERN": 39,
+    "TIMEOUT": 5,
+    "FETCH_ERROR": 4,
+    "HTTP_403": 6
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "Titan Business Brokers",
+      "domain": "titanbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.eael-entry-wrapper",
+      "healed_to": "li[class*=\"elementskit-mobile-builder-content\"]"
+    }
+  ],
+  "site_pages_dropped": 35,
+  "slowest_brokers": [
+    [
+      919,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      901,
+      "flightschools4sale.com",
+      0
+    ],
+    [
+      900,
+      "winbusinessadvisors.com",
+      0
+    ],
+    [
+      900,
+      "pacificrb.com",
+      0
+    ],
+    [
+      900,
+      "dental360advisors.com",
+      0
+    ],
+    [
+      880,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      460,
+      "legacyadvisors.info",
+      3
+    ],
+    [
+      427,
+      "pharmacybrokers.com",
+      0
+    ],
+    [
+      425,
+      "doctorsbroker.com",
+      0
+    ],
+    [
+      340,
+      "empiregbb.com",
+      3
+    ],
+    [
+      306,
+      "promed-financial.com",
+      4
+    ],
+    [
+      297,
+      "therockbridge.group",
+      8
+    ],
+    [
+      295,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      287,
+      "cchealthcareintermediary.com",
+      3
+    ],
+    [
+      287,
+      "canzell.com",
+      7
+    ]
+  ],
+  "seconds_total": 32385,
+  "completed": "2026-12-13T13:00:57.034029+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
