@@ -46,7 +46,7 @@ function resultCount(out: any): number | null {
 }
 
 function buildServer(client: string | null) {
-  const server = new McpServer({ name: 'dealledger', title: 'DealLedger', version: '1.3.1' });
+  const server = new McpServer({ name: 'dealledger', title: 'DealLedger', version: '1.3.2' });
   const sb = getSupabase();
 
   function logged<A>(tool: string, fn: (a: A) => Promise<any>) {
@@ -105,7 +105,7 @@ function buildServer(client: string | null) {
       description:
         'Search US businesses for sale in DealLedger’s public record (observed on brokers’ own websites). ' +
       'Each result gives price, cash flow, observed listing age with evidence, relist signal, broker and the permanent DealLedger URL. ' +
-      `total is the full number of matches; page with offset. Business types: ${TYPE_LIST}.`,
+      `total is the full number of matches; page with offset. Business types: ${TYPE_LIST}; niche slugs from dealledger.org (e.g. machine-shops, nail-salons, fedex-routes) also work.`,
       inputSchema: {
       state: z.string().optional().describe('US state, as a code ("TX") or name ("Texas")'),
       type: z.string().optional().describe('Business type, e.g. "laundromat", "restaurant"'),
