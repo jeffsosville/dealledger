@@ -1,0 +1,156 @@
+{
+  "started": "2026-12-14T10:25:58.026584+00:00",
+  "brokers_attempted": 668,
+  "brokers_success": 595,
+  "brokers_failed": 63,
+  "total_listings": 14324,
+  "listings_with_price": 12913,
+  "listings_with_cashflow": 5866,
+  "listings_with_state": 12361,
+  "detail_pages_fetched": 471,
+  "patterns_cached": 588,
+  "patterns_learned": 409,
+  "verticals": {
+    "restaurant": 3170,
+    "automotive": 1063,
+    "technology": 1618,
+    "other": 3371,
+    "manufacturing": 381,
+    "landscaping": 189,
+    "healthcare": 1112,
+    "cleaning": 190,
+    "construction": 425,
+    "dry_cleaner": 60,
+    "retail": 1502,
+    "electrical": 159,
+    "pest_control": 21,
+    "plumbing": 163,
+    "laundromat": 159,
+    "hvac": 320,
+    "roofing": 65,
+    "junk_removal": 5,
+    "vending": 114,
+    "pool_service": 42,
+    "atm": 45,
+    "delivery_route": 135,
+    "amusement": 7,
+    "pressure_washing": 8
+  },
+  "failure_types": {
+    "EMBED_BBS": 10,
+    "NO_PATTERN": 37,
+    "HTTP_403": 6,
+    "TIMEOUT": 6,
+    "FETCH_ERROR": 4
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "central coast business brokers",
+      "domain": "ccbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.x-el.x-el-div.c1-1.c1-2.c1-9y.c1-a5.c1-a6.c1-cf.c1-14.c1-41.c1-a8.c1-1x.c1-a9.c1-15.c1-b.c1-c.c1-cg.c1-ch.c1-ad.c1-ae.c1-ci.c1-ag.c1-d.c1-cj.c1-ck.c1-e.c1-f.c1-g",
+      "rejected": "div.x-el.x-el-div.c1-1.c1-2.c1-9w.c1-a3.c1-a4.c1-dj.c1-14.c1-41.c1-a6.c1-1x.c1-a7.c1-15.c1-b.c1-c.c1-dk.c1-dl.c1-ab.c1-ac.c1-dm.c1-ae.c1-d.c1-dn.c1-do.c1-e.c1-f.c1-g: 1 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "michael mitchell",
+      "domain": "brgbrokers.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    },
+    {
+      "broker": "terry espy",
+      "domain": "momentumprojects.com",
+      "event": "stale_cache",
+      "selector": "div.row.fl-post-image-beside-wrap",
+      "healed_to": "div.fl-post-text"
+    }
+  ],
+  "site_pages_dropped": 4,
+  "slowest_brokers": [
+    [
+      908,
+      "springfieldstrategies.com",
+      0
+    ],
+    [
+      907,
+      "bwbrokerage.com",
+      0
+    ],
+    [
+      905,
+      "legacyadvisors.info",
+      0
+    ],
+    [
+      901,
+      "birminghambusinessbroker.com",
+      0
+    ],
+    [
+      900,
+      "rockwaterme.com",
+      0
+    ],
+    [
+      900,
+      "nextwavecommercial.com",
+      0
+    ],
+    [
+      885,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      481,
+      "ocalabb.com",
+      39
+    ],
+    [
+      461,
+      "vistapoolroutes.com",
+      2
+    ],
+    [
+      352,
+      "empiregbb.com",
+      3
+    ],
+    [
+      301,
+      "promed-financial.com",
+      4
+    ],
+    [
+      297,
+      "therockbridge.group",
+      8
+    ],
+    [
+      295,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      293,
+      "www.usbizsell.com",
+      3
+    ],
+    [
+      293,
+      "acceleratedmfgbrokers.com",
+      10
+    ]
+  ],
+  "seconds_total": 32748,
+  "completed": "2026-12-14T13:25:00.371615+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
