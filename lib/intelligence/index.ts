@@ -10,7 +10,7 @@
 //   - Search results come from mv_seo_listings_v2, the same public set the site shows.
 import { getSupabase } from '../supabase';
 import { STATES, TYPES, displayTitle, stateFromSlug, typeFromSlug } from '../seo';
-import { firstNiche } from '../niches';
+import { NICHES, alertMatches, firstNiche, inNiche, nicheFromSlug, type Niche } from '../niches';
 import { titleStateConflict } from '../titleState';
 
 // A state is "inferred" unless it came from a location the broker states for the listing
@@ -51,10 +51,39 @@ export function toStateCode(s?: string | null): string | null {
   return stateFromSlug(t.toLowerCase().replace(/[^a-z]+/g, '-'));
 }
 export function toVertical(s?: string | null): string | null {
+  const r = resolveType(s);
+  return r?.kind === 'vertical' ? r.key : null;
+}
+
+// A business type as callers actually send it: a vertical key ("laundromat"), its slug
+// ("laundromats"), its label ("Roofing Companies"), a niche slug from the site
+// ("machine-shops"), or a near miss ("nail-salon", "med_spa", "insurance").
+export type TypeRef = { kind: 'vertical'; key: string } | { kind: 'niche'; niche: Niche };
+const NICHE_BY_LABEL = new Map(NICHES.map((n) => [n.label.toLowerCase(), n]));
+const VERTICAL_BY_LABEL = new Map(Object.entries(TYPES).map(([k, t]) => [t.label.toLowerCase(), k]));
+const ALL_SLUGS = [...Object.values(TYPES).map((t) => t.slug), ...NICHES.map((n) => n.slug)];
+export function resolveType(s?: string | null): TypeRef | null {
   if (!s) return null;
   const t = s.trim().toLowerCase();
-  if (TYPES[t]) return t;
-  return typeFromSlug(t.replace(/[\s_]+/g, '-'));
+  if (!t) return null;
+  if (TYPES[t]) return { kind: 'vertical', key: t };
+  if (VERTICAL_BY_LABEL.has(t)) return { kind: 'vertical', key: VERTICAL_BY_LABEL.get(t)! };
+  if (NICHE_BY_LABEL.has(t)) return { kind: 'niche', niche: NICHE_BY_LABEL.get(t)! };
+  const slug = t.replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (TYPES[slug.replace(/-/g, '_')]) return { kind: 'vertical', key: slug.replace(/-/g, '_') };
+  const bySlug = (x: string): TypeRef | null => {
+    const v = typeFromSlug(x);
+    if (v) return { kind: 'vertical', key: v };
+    const n = nicheFromSlug(x);
+    return n ? { kind: 'niche', niche: n } : null;
+  };
+  for (const x of [slug, `${slug}s`, `${slug}es`, slug.replace(/s$/, '')]) {
+    const hit = bySlug(x);
+    if (hit) return hit;
+  }
+  // "insurance" -> insurance-agencies, "restoration" -> restoration-companies: only when unambiguous.
+  const pre = ALL_SLUGS.filter((x) => x.startsWith(`${slug}-`));
+  return pre.length === 1 ? bySlug(pre[0]) : null;
 }
 // Accept 1166992202, "1166992202" or "https://dealledger.org/listing/1166992202".
 export function toListingNumber(v: unknown): number | null {
@@ -66,22 +95,28 @@ function state(s?: string | null) {
   if (s && !c) throw new ApiError(400, 'unknown_state', `Unknown state "${s}". Use a code ("TX") or name ("Texas").`);
   return c;
 }
-function vertical(s?: string | null) {
-  const v = toVertical(s);
-  if (s && !v) throw new ApiError(400, 'unknown_type', `Unknown business type "${s}". Use one of: ${Object.keys(TYPES).join(', ')}.`);
-  return v;
+function businessType(s?: string | null): TypeRef | null {
+  const r = resolveType(s);
+  if (s && !r) {
+    throw new ApiError(400, 'unknown_type',
+      `Unknown business type "${s}". Use a type (${Object.keys(TYPES).join(', ')}) or a niche slug such as ` +
+      `machine-shops or nail-salons; the full list is at ${SITE}/api/v1/reference.`);
+  }
+  return r;
 }
 function isoDate(s?: string | null, name = 'date') {
   if (!s) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new ApiError(400, 'bad_date', `${name} must be YYYY-MM-DD.`);
   return s;
 }
+// A limit above the maximum is capped (and said so in the answer) rather than refused:
+// callers asking for 1,000 rows want as many as they can get.
 function page(limit: unknown, offset: unknown, max: number, dflt: number) {
-  const l = limit == null || limit === '' ? dflt : Number(limit);
+  const asked = limit == null || limit === '' ? dflt : Number(limit);
   const o = offset == null || offset === '' ? 0 : Number(offset);
-  if (!Number.isInteger(l) || l < 1 || l > max) throw new ApiError(400, 'bad_limit', `limit must be 1–${max}.`);
+  if (!Number.isInteger(asked) || asked < 1) throw new ApiError(400, 'bad_limit', `limit must be a whole number from 1 to ${max}.`);
   if (!Number.isInteger(o) || o < 0) throw new ApiError(400, 'bad_offset', 'offset must be 0 or more.');
-  return { limit: l, offset: o };
+  return { limit: Math.min(asked, max), offset: o, capped: asked > max ? max : null };
 }
 function money(v: unknown, name: string) {
   if (v == null || v === '') return null;
@@ -180,10 +215,14 @@ export type Page<T> = {
   limit: number;
   offset: number;
   next_offset: number | null;
+  note?: string;
 };
-const pageOf = <T,>(results: T[], total: number | null, limit: number, offset: number): Page<T> => {
-  const t = total ?? results.length;
-  return { results, total: t, limit, offset, next_offset: offset + results.length < t ? offset + results.length : null };
+const pageOf = <T,>(results: T[], total: number | null, limit: number, offset: number, capped: number | null = null): Page<T> => {
+  const t = total ?? offset + results.length;
+  const out: Page<T> = { results, total: t, limit, offset, next_offset: offset + results.length < t ? offset + results.length : null };
+  if (capped) out.note = `limit capped at ${capped}; page with offset/next_offset for more.`;
+  else if (!results.length && offset > 0 && offset >= t) out.note = `offset ${offset} is past the last match (total ${t}).`;
+  return out;
 };
 
 // PostgREST returns at most 1,000 rows per request, so larger pages (CSV) are
@@ -195,6 +234,14 @@ async function fetchPage(build: (withCount: boolean) => any, offset: number, lim
   for (let from = offset; rows.length < limit; ) {
     const n = Math.min(CHUNK, limit - rows.length);
     const { data, error, count } = await build(total == null).range(from, from + n - 1);
+    // Paging past the last row (PostgREST 416, PGRST103) is an empty page, not a failure.
+    if (error && (error.code === 'PGRST103' || /range not satisfiable/i.test(error.message))) {
+      if (total == null) {
+        const { count: c } = await build(true).range(0, 0);
+        total = c ?? null;
+      }
+      break;
+    }
     if (error) throw new ApiError(500, 'query_failed', error.message);
     if (total == null) total = count ?? null;
     rows.push(...(data || []));
@@ -220,14 +267,20 @@ const SORTS: Record<string, [string, boolean]> = {
   age_desc: ['dom_days_eff', false],
 };
 export async function searchListings(a: ListingQuery, maxLimit = 100) {
-  const st = state(a.state), vt = vertical(a.type);
-  const { limit, offset } = page(a.limit, a.offset, maxLimit, 25);
+  const st = state(a.state), ty = businessType(a.type);
+  const vt = ty?.kind === 'vertical' ? ty.key : null;
+  const { limit, offset, capped } = page(a.limit, a.offset, maxLimit, 25);
   const sort = a.sort || 'newest';
   if (!SORTS[sort]) throw new ApiError(400, 'bad_sort', `sort must be one of: ${Object.keys(SORTS).join(', ')}.`);
   const minP = money(a.min_price, 'min_price'), maxP = money(a.max_price, 'max_price');
   const minCf = money(a.min_cash_flow, 'min_cash_flow'), minAge = money(a.min_age_days, 'min_age_days');
 
   const [col, asc] = SORTS[sort];
+  if (ty?.kind === 'niche') {
+    return nicheListings(ty.niche, st, { minP, maxP, minCf, minAge, relisted: a.relisted === 'true' || a.relisted === true,
+      broker: a.broker ? hostOf(`https://${String(a.broker)}`) ?? String(a.broker).toLowerCase() : null,
+      q: a.q ? String(a.q).trim().toLowerCase().slice(0, 80) : null }, col, asc, limit, offset, capped);
+  }
   const build = (withCount: boolean) => {
     let q = getSupabase().from('mv_seo_listings_v2').select(LISTING_COLS, withCount ? { count: 'exact' } : undefined);
     if (st) q = q.eq('state_code', st);
@@ -245,7 +298,39 @@ export async function searchListings(a: ListingQuery, maxLimit = 100) {
     return q.order(col, { ascending: asc, nullsFirst: false }).order('listing_number', { ascending: true });
   };
   const { rows: data, total: count } = await fetchPage(build, offset, limit);
-  return pageOf(data.map(listingSummary), count, limit, offset);
+  return pageOf(data.map(listingSummary), count, limit, offset, capped);
+}
+
+// Niches are title patterns, matched in memory against the same cached public set the
+// niche pages use (lib/niches), then the page's rows are read in full by listing number.
+async function nicheListings(
+  n: Niche, st: string | null,
+  f: { minP: number | null; maxP: number | null; minCf: number | null; minAge: number | null; relisted: boolean; broker: string | null; q: string | null },
+  col: string, asc: boolean, limit: number, offset: number, capped: number | null,
+) {
+  const rows = (await alertMatches(st, n.slug)).filter((x: any) =>
+    (f.minP == null || (x.price ?? -1) >= f.minP) &&
+    (f.maxP == null || (x.price != null && x.price <= f.maxP)) &&
+    (f.minCf == null || (x.cash_flow ?? -1) >= f.minCf) &&
+    (f.minAge == null || (['window', 'observed'].includes(x.dom_basis) && (x.dom_days_eff ?? -1) >= f.minAge)) &&
+    (!f.relisted || x.relisted) &&
+    (!f.broker || x.broker_domain === f.broker) &&
+    (!f.q || (x.title || '').toLowerCase().includes(f.q)));
+  rows.sort((x: any, y: any) => {
+    const a = x[col], b = y[col];
+    if (a == null || b == null) return a == null && b == null ? Number(x.listing_number) - Number(y.listing_number) : a == null ? 1 : -1;
+    const c = a < b ? -1 : a > b ? 1 : 0;
+    return (asc ? c : -c) || Number(x.listing_number) - Number(y.listing_number);
+  });
+  const ids = rows.slice(offset, offset + limit).map((x: any) => Number(x.listing_number));
+  const full = new Map<number, any>();
+  for (let i = 0; i < ids.length; i += 500) {
+    const { data, error } = await getSupabase().from('mv_seo_listings_v2').select(LISTING_COLS).in('listing_number', ids.slice(i, i + 500));
+    if (error) throw new ApiError(500, 'query_failed', error.message);
+    for (const r of data || []) full.set(Number((r as any).listing_number), r);
+  }
+  const results = ids.filter((id) => full.has(id)).map((id) => listingSummary(full.get(id)));
+  return pageOf(results, rows.length, limit, offset, capped);
 }
 
 // ── getListing (full history) ──────────────────────────────────────────────────
@@ -321,8 +406,10 @@ export type PriceChangeQuery = {
   limit?: unknown; offset?: unknown;
 };
 export async function searchPriceChanges(a: PriceChangeQuery, maxLimit = 100) {
-  const st = state(a.state), vt = vertical(a.type);
-  const { limit, offset } = page(a.limit, a.offset, maxLimit, 20);
+  const st = state(a.state), ty = businessType(a.type);
+  const vt = ty?.kind === 'vertical' ? ty.key : null;
+  const niche = ty?.kind === 'niche' ? ty.niche : null;
+  const { limit, offset, capped } = page(a.limit, a.offset, maxLimit, 20);
   const dir = a.direction || 'down';
   if (!['down', 'up', 'any'].includes(dir)) throw new ApiError(400, 'bad_direction', 'direction must be down, up or any.');
   const minPct = money(a.min_pct, 'min_pct');
@@ -338,7 +425,15 @@ export async function searchPriceChanges(a: PriceChangeQuery, maxLimit = 100) {
     if (dir === 'any' && minPct) q = q.or(`pct_change.lte.${-minPct},pct_change.gte.${minPct}`);
     return q.order('changed_on_or_before', { ascending: false }).order('listing_number', { ascending: true });
   };
-  const { rows: data, total: count } = await fetchPage(build, offset, limit);
+  // Niche: the reviewed-change set is small (hundreds), so read every match and filter by title.
+  let data: any[], count: number | null;
+  if (niche) {
+    const all = (await fetchPage(build, 0, 20000)).rows.filter((r: any) => inNiche(niche, { title: r.title, vertical: r.vertical }));
+    data = all.slice(offset, offset + limit);
+    count = all.length;
+  } else {
+    ({ rows: data, total: count } = await fetchPage(build, offset, limit));
+  }
   const results = (data || []).map((r: any) => ({
     listing_number: Number(r.listing_number),
     dealledger_url: listingUrl(Number(r.listing_number)),
@@ -350,11 +445,12 @@ export async function searchPriceChanges(a: PriceChangeQuery, maxLimit = 100) {
     broker_site: r.broker_domain ?? hostOf(r.source_url),
     ...priceChange(r),
   }));
-  return pageOf(results, count, limit, offset);
+  return pageOf(results, count, limit, offset, capped);
 }
 
 // ── Reference lists ────────────────────────────────────────────────────────────
 export const referenceData = () => ({
   states: Object.entries(STATES).map(([code, name]) => ({ code, name })),
   business_types: Object.entries(TYPES).map(([key, t]) => ({ key, label: t.label, slug: t.slug })),
+  niches: NICHES.map((n) => ({ slug: n.slug, label: n.label, group: n.group })),
 });
