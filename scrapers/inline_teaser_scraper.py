@@ -15,6 +15,13 @@ homepage, so the SITE-PAGE gate (is_site_page: bare homepage) dropped all of the
       detail pages are empty NDA shells, so the block text (read in DOM order, ending at its own button) is
       the data. SOLD blocks (no link) are not emitted. Count = blocks with a review button (8).
 
+  lexingtonbizbroker.com  (2026-12-15) /buy-a-business/: one table, Description / Annual Sales / Annual
+      Adjusted Cash Flow / Asking Price. Columns are read by header (V6 stored Annual Sales as the ask).
+      "**SOLD**" rows -> status sold. Names and locations are withheld, so no state is written.
+  impactbusinessbrokerage.com  (2026-12-15) /listings/: WPBakery accordion, one panel per active listing,
+      then plain "Sale Pending" and "Sold Listings" sections. No asking prices (NDA first). A pending
+      name that repeats an active panel labels that panel; one with no panel is its own row.
+
 Identity = <page>?listing=<slug>: a query string, because the SQL is_site_page gate rejects a bare homepage
 URL even with a #fragment (checked live via rpc is_site_page). Stable; no marketplace URL stored.
 """
@@ -214,6 +221,117 @@ def rows_isell(cards: List[Dict], account: str) -> List[Dict]:
     return rows
 
 
+# -------------------------------------------------------------- lexington
+LEX_URL = "https://www.lexingtonbizbroker.com/buy-a-business/"
+_LEX_SOLD = re.compile(r"^[\s*]*sold\b[\s*:!-]*", re.I)
+
+
+def parse_lexington(html: str) -> List[Dict]:
+    soup = BeautifulSoup(html or "", "html.parser")
+    want = {"title": r"description|business", "revenue": r"annual sales|sales|revenue",
+            "cash_flow": r"(?:annual )?(?:adjusted )?cash flow", "price": r"asking price"}
+    for table in soup.find_all("table"):
+        rows = [[_clean(c.get_text(" ", strip=True)) for c in tr.find_all(["td", "th"], recursive=False)]
+                for tr in table.find_all("tr")]
+        for h, head in enumerate(rows):
+            cols = {f: next((i for i, t in enumerate(head) if re.fullmatch(rx, t.strip(" *:"), re.I)), None)
+                    for f, rx in want.items()}
+            if None not in cols.values():
+                break
+        else:
+            continue
+        cards = []
+        for r in rows[h + 1:]:
+            if len(r) != len(head) or not r[cols["title"]]:
+                continue
+            name = r[cols["title"]]
+            sold = bool(_LEX_SOLD.match(name))
+            cards.append({"name": _clean(_LEX_SOLD.sub("", name)).strip("* "), "sold": sold,
+                          **{f: money(r[cols[f]]) for f in ("price", "revenue", "cash_flow")}})
+        return cards
+    return []
+
+
+def rows_lexington(cards: List[Dict], account: str) -> List[Dict]:
+    rows, seen = [], set()
+    for c in cards:
+        sl = _slug(c["name"])
+        if not sl or sl in seen:
+            continue
+        seen.add(sl)
+        # The page heading is "Businesses For Sale"; a bare "HVAC" / "Sports Camps"
+        # is rejected by the publish gates (too short / reads as a person's name).
+        title = (f"{c['name']} for Sale" if re.search(r"\bbusiness$", c["name"], re.I)
+                 else f"{c['name']} \u2013 Business for Sale")
+        rows.append(format_listing(f"{LEX_URL}?listing={sl}", account, title=title, price=c["price"],
+                                   revenue=c["revenue"], cash_flow=c["cash_flow"],
+                                   status="sold" if c["sold"] else "active"))
+    return rows
+
+
+# ----------------------------------------------------------------- impact
+IMPACT_URL = "https://impactbusinessbrokerage.com/listings/"
+_IMPACT_LOC = re.compile(r"^(.*?)\s*[(\u2013\u2014-]+\s*(Kentucky|Indiana|Ohio|Tennessee)\)?\s*$")
+_IMPACT_ST = {"Kentucky": "KY", "Indiana": "IN", "Ohio": "OH", "Tennessee": "TN"}
+
+
+def parse_impact(html: str) -> List[Dict]:
+    soup = BeautifulSoup(html or "", "html.parser")
+    for t in soup(["script", "style"]):
+        t.decompose()
+    cards = []
+    for p in soup.select(".vc_tta-panel"):
+        h = p.select_one(".vc_tta-title-text") or p.select_one(".vc_tta-panel-title")
+        body = p.select_one(".vc_tta-panel-body")
+        title = _clean(h.get_text(" ", strip=True)) if h else ""
+        text = _clean(body.get_text(" ", strip=True)) if body else ""
+        # A listing panel says an NDA is required; FAQ-style panels do not.
+        if not title or not re.search(r"non[\s-]?disclosure|\bNDA\b", text, re.I):
+            continue
+        ask = re.search(r"asking\s+price\s*:?\s*(\$[\d,]+)", text, re.I)
+        cards.append({"title": title, "desc": text, "price": money(ask.group(1)) if ask else None,
+                      "state": None, "label": None})
+    lines = [_clean(x) for x in soup.get_text("\n", strip=True).split("\n") if _clean(x)]
+    start = next((i for i, x in enumerate(lines) if re.fullmatch(r"sales?\s+pending:?", x, re.I)), None)
+    if start is not None:
+        block = []
+        for x in lines[start + 1:]:
+            if re.match(r"sold\b|20\d\d$|inquire", x, re.I):
+                break
+            block.append(x)
+        i = 0
+        while i < len(block):
+            m = _IMPACT_LOC.match(block[i])
+            name, st = (m.group(1), m.group(2)) if m else (block[i], None)
+            if not st and i + 1 < len(block) and block[i + 1].strip("()") in _IMPACT_ST:
+                st = block[i + 1].strip("()")
+                i += 1
+            i += 1
+            if len(name) < 8:
+                continue
+            hit = next((c for c in cards if _slug(c["title"]) == _slug(name)), None)
+            if hit:
+                hit["label"] = "Sale Pending"
+            else:
+                cards.append({"title": name, "desc": "", "price": None,
+                              "state": _IMPACT_ST.get(st), "label": "Sale Pending"})
+    return cards
+
+
+def rows_impact(cards: List[Dict], account: str) -> List[Dict]:
+    rows, seen = [], set()
+    for c in cards:
+        sl = _slug(c["title"])
+        if sl in seen:
+            continue
+        seen.add(sl)
+        rec = format_listing(f"{IMPACT_URL}?listing={sl}", account, title=c["title"], price=c["price"],
+                             state=c["state"], description=c["desc"] or None, status="active")
+        rec["broker_status_text"] = c["label"]
+        rows.append(rec)
+    return rows
+
+
 class InlineTeaserScraper:
     """run_specialized entries: InlineTeaserScraper().scrape("abilene"|"nextstep", account)."""
     last_displayed: Dict[str, Dict] = {}
@@ -221,13 +339,16 @@ class InlineTeaserScraper:
     def scrape(self, which: str, account: str, html: Optional[str] = None) -> List[Dict]:
         url, parse, mk = {"abilene": (ABILENE_URL, parse_abilene, rows_abilene),
                           "nextstep": (NEXTSTEP_URL, parse_nextstep, rows_nextstep),
-                          "isell": (ISELL_URL, parse_isell, rows_isell)}[which]
+                          "isell": (ISELL_URL, parse_isell, rows_isell),
+                          "lexington": (LEX_URL, parse_lexington, rows_lexington),
+                          "impact": (IMPACT_URL, parse_impact, rows_impact)}[which]
         html = html if html is not None else _fetch(url)
         cards = parse(html)
         if not cards:
             raise RuntimeError(f"{which}: no teaser cards found (layout changed?)")
         rows = mk(cards, account)
         InlineTeaserScraper.last_displayed[which] = {
-            "count": len(cards), "source": "counted", "note": "priced for-sale teasers on the page"}
+            "count": sum(1 for c in cards if not c.get("sold")), "source": "counted",
+            "note": "for-sale teasers on the page (sold excluded)"}
         print(f"[{which}] {len(rows)} rows")
         return rows

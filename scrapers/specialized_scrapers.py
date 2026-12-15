@@ -3197,6 +3197,54 @@ def wp_card_financials(text: str) -> Dict:
     return out
 
 
+# Index tables (2026-12-15, keatepartners.com). A TablePress-style index prints
+# its figures under column headers ("Asking | Revenue | Cash Flow"), so the row
+# text carries no labels and wp_card_financials() finds nothing: 6 live
+# listings sat unpriced. Columns are read by header only, never by position.
+_TBL_HEADERS = (("price", re.compile(r"^(?:asking(?:\s+price)?|list(?:ing)?\s+price|price)$", re.I)),
+                ("revenue", re.compile(r"^(?:(?:gross|total|annual)\s+)?(?:revenues?|sales)$", re.I)),
+                ("cash_flow", re.compile(r"^(?:(?:annual|adjusted|annual\s+adjusted)\s+)?cash\s*flow$|^sde$", re.I)),
+                ("status", re.compile(r"^status$", re.I)))
+
+
+def index_table_columns(table) -> Dict:
+    """{'price': i, 'revenue': i, 'cash_flow': i, 'status': i} from the header
+    row of a listing <table>; {} when it has no asking-price column."""
+    head = table.find("tr")
+    if head is None:
+        return {}
+    cols = {}
+    for i, c in enumerate(head.find_all(["th", "td"], recursive=False)):
+        t = re.sub(r"\s+", " ", c.get_text(" ", strip=True)).strip(" :*")
+        for field, rx in _TBL_HEADERS:
+            if field not in cols and rx.match(t):
+                cols[field] = i
+    return cols if "price" in cols else {}
+
+
+def index_table_row(tr) -> Optional[Dict]:
+    """The labelled figures of one index-table row, or None when the row is not
+    in a table with an asking-price header or its cells do not line up."""
+    table = tr.find_parent("table") if tr is not None else None
+    cols = index_table_columns(table) if table is not None else {}
+    if not cols:
+        return None
+    n_head = len(table.find("tr").find_all(["th", "td"], recursive=False))
+    cells = tr.find_all(["td", "th"], recursive=False)
+    if len(cells) != n_head or any(c.get("colspan") for c in cells):
+        return None
+    txt = {f: re.sub(r"\s+", " ", cells[i].get_text(" ", strip=True)).strip() for f, i in cols.items()}
+    # "$2,200,00" (a real typo on this page): malformed grouping is not guessed.
+    def amount(f):
+        m = re.search(r"\$?\s*(\d[\d,]*)", txt.get(f) or "")
+        if not m or not re.fullmatch(r"\d+|\d{1,3}(?:,\d{3})+", m.group(1)):
+            return None
+        return wp_money(txt[f])
+    return {"price": amount("price"), "price_cell": txt.get("price") or "",
+            "revenue": amount("revenue"), "cash_flow": amount("cash_flow"),
+            "status": txt.get("status") or ""}
+
+
 # Card-built titles. listings.routeconsultant.com titles are a bare region
 # ("Central Georgia", x17), which public.is_publishable() rejects by design
 # (region-grid rule). The card carries region / route type / count; the title
@@ -3317,6 +3365,10 @@ class WPRestScraper:
     # {domain: cards labelled "For Sale" on the live index} for brokers in
     # WP_VERBATIM_LABEL_DOMAINS - the broker's displayed count is For Sale only.
     last_for_sale_cards: Dict = {}
+    # {domain: rows of the for-sale index table whose own Status cell is live}:
+    # the broker's count for an index table, read independently of the REST
+    # posts (a live row with no post shows up as a gap).
+    last_table_rows: Dict = {}
 
     def __init__(self, domain: str, rest_base: str, fetch_financials: bool = False,
                  index_url: Optional[str] = None, off_index: str = "inactive"):
@@ -3344,6 +3396,7 @@ class WPRestScraper:
         self.index_stats: Dict = {}
         WPRestScraper.last_index_cards.pop(self.domain, None)
         WPRestScraper.last_for_sale_cards.pop(self.domain, None)
+        WPRestScraper.last_table_rows.pop(self.domain, None)
         self.session = self._make_session()
         self._proxies = self._build_proxies()   # used only if REST is blocked
         self._use_proxy = False
@@ -3808,6 +3861,10 @@ class WPRestScraper:
                     if badge[0] and (info["badge"] is None or
                                      _WP_STATUS_RANK[badge[0]] > _WP_STATUS_RANK[info["badge"]]):
                         info["badge"], info["badge_text"] = badge
+                    trow = index_table_row(a.find_parent("tr"))
+                    if trow and not info.get("table"):
+                        info["table"] = trow
+                        self._count_index_table(a.find_parent("table"))
                     if len(" ".join(strings)) > len(info["text"]):
                         info["text"] = " ".join(strings)
                         info["strings"] = strings
@@ -3820,6 +3877,21 @@ class WPRestScraper:
                     unlinked.append(({_wp_norm_title(s) for s in strings if len(s) >= 8},
                                      badge[0], badge[1]))
         return on_index, unlinked
+
+    def _count_index_table(self, table):
+        """Live rows of the for-sale table (Status Active / blank / pending).
+        Coming Soon and sold rows are not listings. Counted once per table."""
+        if self.domain in WPRestScraper.last_table_rows:
+            return
+        n = 0
+        for tr in table.find_all("tr")[1:]:
+            row = index_table_row(tr)
+            if row is None:
+                continue
+            st = wp_badge_status(row["status"]) if row["status"] else None
+            if st in (None, "active"):
+                n += 1
+        WPRestScraper.last_table_rows[self.domain] = n
 
     def _check_verbatim_labels(self, listings, on_index):
         """WP_VERBATIM_LABEL_DOMAINS: the section label on each index card
@@ -3938,6 +4010,12 @@ class WPRestScraper:
                     if t:
                         l["title"] = t
                 fin = wp_card_financials(card["text"])
+                if card.get("table"):           # header columns beat free text
+                    tbl = card["table"]
+                    fin = {**fin, **{k: tbl[k] for k in ("price", "revenue", "cash_flow")}}
+                    phrase = None if tbl["price"] else wp_price_text(tbl["price_cell"])
+                    fin["price_not_disclosed"] = True if phrase else None
+                    fin["price_text"] = phrase
                 if not l.get("price") and fin["price"]:
                     l["price"] = fin["price"]
                 if l.get("price"):

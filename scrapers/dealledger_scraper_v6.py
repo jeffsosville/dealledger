@@ -2484,6 +2484,9 @@ def canonical_url(url):
 # "Gross Revenue: $300,000" only). The largest-$ rule stored revenue as price.
 LABELLED_PRICE_DOMAINS = {"calhouncompanies.com", "jennessey.com",
                           "franchiseflippers.com",   # 2026-12-15: see CASHFLOW_ANCHOR_PRICE_DOMAINS
+                          # 2026-12-15: title "Over $5.5M in Sales" stored as the ask (card: Price:
+                          # $2,499,000.00); blurb's old "$399,000" beat "Price: $389,000"
+                          "bbrokers.com",
                           "crestrealtyutah.com",   # 2026-12-12 (j8d4): "Sale Price:" label
                           "ocalabb.com",   # 2026-12-12 J8: Gross Sales beside Asking Price read as the price (tattoo 168,000 vs 45,000)
                           "acceleratedmfgbrokers.com",   # 2026-12-12 J8: detail "Annual Sales" read as the price; asking price is after NDA
@@ -3949,6 +3952,8 @@ SPECIALIZED_DOMAINS = {
     # Q1-A round 2 2026-12-11: 81 server-rendered GoDaddy cards, ref-keyed; V6 generic kept 56
     "abileneacquisitions.com",       # InlineTeaserScraper (J3 2026-12-12; run_specialized key abileneacquisitions)
     "isellrestaurantsandbars.com",   # InlineTeaserScraper (J3; key isellrestaurantsandbars)
+    "lexingtonbizbroker.com",        # InlineTeaserScraper (2026-12-15; key lexingtonbizbroker): V6 read Annual Sales as the ask
+    "impactbusinessbrokerage.com",   # InlineTeaserScraper (2026-12-15; key impactbusinessbrokerage)
     "nextstep-capital.com",          # InlineTeaserScraper (J3; key nextstep-capital)
     "natbiz.com",                    # NatbizScraper (own_roster_scrapers, j8d2)
     "rlcbizbrokers.com",             # RlcBizBrokersScraper (own_roster_scrapers, j8d2)

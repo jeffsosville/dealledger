@@ -688,6 +688,28 @@ BROKERS["isellrestaurantsandbars"] = {
     "fn": lambda: InlineTeaserScraper().scrape("isell", "isellrestaurantsandbars"),
     "displayed": lambda: InlineTeaserScraper.last_displayed.get("isell"),
 }
+# Grady Collins (Main Street Exit Partners), reported 2026-12-10.
+BROKERS["lexingtonbizbroker"] = {
+    "domain": "lexingtonbizbroker.com",
+    "account": "lexingtonbizbroker",
+    "display_name": "Lexington Business Brokers",
+    "fn": lambda: InlineTeaserScraper().scrape("lexington", "lexingtonbizbroker"),
+    "displayed": lambda: InlineTeaserScraper.last_displayed.get("lexington"),
+    "sold_updates_only": True,
+    # Run by key only until its trial row exists: in the nightly run without one its
+    # rows would go live unheld. Remove after the trial SQL is applied.
+    "standalone": True,
+}
+BROKERS["impactbusinessbrokerage"] = {
+    "domain": "impactbusinessbrokerage.com",
+    "account": "impactbusinessbrokerage",
+    "display_name": "Impact Business Brokerage",
+    "fn": lambda: InlineTeaserScraper().scrape("impact", "impactbusinessbrokerage"),
+    "displayed": lambda: InlineTeaserScraper.last_displayed.get("impact"),
+    # No asking price on any listing (NDA first). Not in the nightly run until
+    # Jeff decides whether an unpriced NDA teaser is indexable: run by key only.
+    "standalone": True,
+}
 BROKERS["svnmarinas"] = {
     "domain": "svnmarinas.com",
     "account": "svnmarinas",
@@ -789,6 +811,9 @@ for _key, _dom, _name, _cls, _sold in [
         BROKERS[_key]["sold_updates_only"] = True
 
 
+WP_TABLE_COUNT_DOMAINS = {"keatepartners.com"}
+
+
 def _register_wp_rest_brokers():
     """Register the WordPress-REST brokers from data/wp_rest_brokers.csv —
     one generic WPRestScraper, ~54 brokers as (domain, rest_base, account)
@@ -836,6 +861,13 @@ def _register_wp_rest_brokers():
                      "note": "cards labelled For Sale on the index (Sold / Off Market / "
                              "Leased / For Lease cards excluded)"}
                     if WPRestScraper.last_for_sale_cards.get(d) else None))
+            # keatepartners.com (2026-12-15): the index is one table with no stated
+            # total; its count is the live rows of that table this run.
+            if domain.replace("www.", "").lower() in WP_TABLE_COUNT_DOMAINS:
+                BROKERS[key]["displayed"] = (lambda d=domain, u=index_url: (
+                    {"count": WPRestScraper.last_table_rows[d], "source": "counted",
+                     "note": f"live rows of the for-sale table on {u} (Coming Soon / sold excluded)"}
+                    if WPRestScraper.last_table_rows.get(d) else None))
             # A POST-grid index (routeconsultant) cannot be fetched by
             # _displayed_count_for's GET: its count is the cards the scraper
             # matched on that grid this run.
