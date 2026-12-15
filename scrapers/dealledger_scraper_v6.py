@@ -4934,20 +4934,17 @@ class ListingExtractor:
 
     @staticmethod
     def classify_vertical(text, title=None):
-        # Title rules first (scrapers/classify_verticals.py RULES: unambiguous
-        # on a title alone). Keyword counting over description text is what
-        # tagged ATM routes as restaurant/vending/plumbing: an ATM listing
-        # describes its locations ("bars, restaurants, convenience stores")
-        # more often than it says "ATM".
+        # Title only (scrapers/classify_verticals.py RULES). No title rule ->
+        # None: the row is left untagged and the nightly classify_verticals job
+        # (title rules + Claude, never the description) tags it.
+        # Description keyword counting is gone (2026-12-15): a restaurant whose
+        # Highlights listed "HVAC system providing heating and cooling" went
+        # out in an HVAC alert; earlier, ATM routes listing "bars, restaurants"
+        # were tagged restaurant. Feature lists describe the premises, not the
+        # business. `text` is kept for the call signature only.
         if title:
-            v = _title_rule_vertical(title)
-            if v:
-                return v
-        text_lower = text.lower()
-        scores = {v: sum(1 for kw in kws if kw in text_lower)
-                  for v, kws in VERTICALS.items()}
-        scores = {v: s for v, s in scores.items() if s > 0}
-        return max(scores, key=scores.get) if scores else "other"
+            return _title_rule_vertical(title)
+        return None
 
     @staticmethod
     def best_title_from_detail(soup) -> str | None:
@@ -6969,8 +6966,11 @@ class SupabaseWriter:
                 "asking_price":  positive_or_none(l.get("asking_price")),
                 "cash_flow":     positive_or_none(l.get("cash_flow")),
                 "revenue":       positive_or_none(l.get("revenue")),
+                # None is sent as null; trg_listings_direct_keep_vertical keeps an
+                # existing row's tag, and a new row stays null for the nightly
+                # classifier.
                 "vertical":      (broker_default_vertical(l.get("broker_domain"), l.get("title"))
-                                  or l.get("vertical", "other")),
+                                  or l.get("vertical")),
                 "description":   (l.get("description") or "")[:2000],
                 "status":        l.get("status") or "active",
                 "needs_review":  bool(l.get("needs_review", False)),

@@ -80,7 +80,9 @@ RULES = [
     ("pressure_washing", r"\bpressure wash|\bpower wash|\bsoft wash"),
     ("pool_service",     r"\bpool service\b|\bpool route\b|\bpool cleaning\b"),
     ("roofing",          r"\broofing\b|\broof replacement\b"),
-    ("hvac",             r"\bhvac\b|\bheating and (air|cooling)\b|\bair conditioning\b"),
+    ("hvac",             r"\bhvac\b|\bheating (and|&) (air|cooling|a/?c)\b|\ba/?c (and|&) heating\b|"
+                         r"\bair conditioning\b|\bheating (service|contractor|company)\b|"
+                         r"\bradiant heating\b|\bmechanical contractor\b"),
     ("plumbing",         r"\bplumbing\b|\bplumber\b"),
     ("electrical",       r"\belectrical contract|\belectrician\b"),
     ("landscaping",      r"\blandscap|\blawn care\b|\blawn maintenance\b|\btree service\b"),
@@ -90,6 +92,12 @@ RULES = [
     ("amusement",        r"\barcade\b|\bclaw machine\b|\bgame room\b|\bamusement\b"),
     ("delivery_route",   r"\bfedex\b|\bbread route\b|\bp&d route\b|\bdistribution route\b|"
                          r"\bsnack route\b|\bchip route\b|\bdairy route\b"),
+    # Last: a trade named in the title wins ("HVAC & Restaurant Equipment Repair").
+    # Added 2026-12-15 after a Williamsburg restaurant went out as HVAC.
+    ("restaurant",       r"\brestaurant\b|\bcaf[eé]\b|\bpizz|\bbakery\b|\bbagel|\bdeli\b|"
+                         r"\bsandwich|\btaqueria\b|\btaproom\b|\bwine bar\b|\bpub\b|\btavern\b|"
+                         r"\bbistro\b|\bdiner\b|\bqsr\b|\bfood court\b|\bcatering\b|\bboba\b|"
+                         r"\bpoke\b|\bbar\b"),
 ]
 COMPILED = [(v, re.compile(p, re.I)) for v, p in RULES]
 
