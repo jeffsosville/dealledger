@@ -1,0 +1,142 @@
+{
+  "started": "2026-12-15T10:25:35.631402+00:00",
+  "brokers_attempted": 763,
+  "brokers_success": 668,
+  "brokers_failed": 91,
+  "total_listings": 15323,
+  "listings_with_price": 13726,
+  "listings_with_cashflow": 6548,
+  "listings_with_state": 12389,
+  "detail_pages_fetched": 592,
+  "patterns_cached": 602,
+  "patterns_learned": 481,
+  "verticals": {
+    "automotive": 1115,
+    "landscaping": 203,
+    "restaurant": 3149,
+    "technology": 2080,
+    "other": 3387,
+    "retail": 1453,
+    "healthcare": 1347,
+    "hvac": 362,
+    "construction": 505,
+    "vending": 116,
+    "manufacturing": 440,
+    "dry_cleaner": 62,
+    "cleaning": 204,
+    "plumbing": 262,
+    "electrical": 192,
+    "laundromat": 148,
+    "pest_control": 23,
+    "roofing": 74,
+    "pool_service": 42,
+    "delivery_route": 92,
+    "atm": 46,
+    "amusement": 7,
+    "junk_removal": 6,
+    "pressure_washing": 8
+  },
+  "failure_types": {
+    "NO_PATTERN": 67,
+    "FETCH_ERROR": 8,
+    "TIMEOUT": 4,
+    "HTTP_403": 5,
+    "EMBED_BBS": 4
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "michael mcgrath",
+      "domain": "homecarebuysell.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    }
+  ],
+  "site_pages_dropped": 13,
+  "slowest_brokers": [
+    [
+      900,
+      "www.315gasguyz.com",
+      0
+    ],
+    [
+      900,
+      "springfieldstrategies.com",
+      0
+    ],
+    [
+      900,
+      "legacyadvisors.info",
+      0
+    ],
+    [
+      900,
+      "commercialindustrialconsultants.com",
+      0
+    ],
+    [
+      892,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      620,
+      "coinlaundrysales.com",
+      3
+    ],
+    [
+      475,
+      "blackbookadvisers.com",
+      18
+    ],
+    [
+      354,
+      "empiregbb.com",
+      3
+    ],
+    [
+      324,
+      "business-team.com",
+      72
+    ],
+    [
+      306,
+      "promed-financial.com",
+      4
+    ],
+    [
+      294,
+      "therockbridge.group",
+      8
+    ],
+    [
+      293,
+      "www.usbizsell.com",
+      3
+    ],
+    [
+      293,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      292,
+      "zenappy.com",
+      4
+    ],
+    [
+      289,
+      "houlihanbusinessbrokers.net",
+      1
+    ]
+  ],
+  "seconds_total": 33860,
+  "completed": "2026-12-15T13:08:53.397368+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
