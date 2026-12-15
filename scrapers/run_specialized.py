@@ -529,6 +529,10 @@ BROKERS["ads"] = {
     "fn": lambda: DentalADSScraper().scrape("ads"),
     "displayed": lambda: DentalADSScraper.last_displayed,
     "sold_updates_only": True,
+    # 62-69 min a run since 2026-12-12: inside the default run it used up the job's
+    # 120-minute limit, and the WP-REST brokers queued after it were never reached on
+    # Dec 14 and 15. Own workflow job ('ads'), like bizmls.
+    "standalone": True,
 }
 BROKERS["ddsmatch"] = {
     "domain": "ddsmatch.com",

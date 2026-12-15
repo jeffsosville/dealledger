@@ -2610,6 +2610,32 @@ def labelled_asking_price(text, skip_qualified=False, allow_purchase=False, doll
     return None
 
 
+# Revenue stored as the ask (2026-12-15): 176 live rows at 41 brokers had
+# asking_price == revenue while the listing's own text says "Asking Price: $X" with a
+# different X (briobrokers.com: $1,815,000 stored, "Asking Price: $1,179,900"). The
+# largest-$ rule took the revenue. This runs on every V6 broker but only on that exact
+# signature, and only when the text states ONE asking price, so a listing whose price
+# really equals its revenue, or whose text is ambiguous, is left alone.
+_STATED_ASK_RE = re.compile(
+    r"(?<![a-z])(?:asking|list|listing)\s+price\s*:?\s*\$\s*(\d{1,3}(?:,\d{3})+|\d{5,})(?:\.\d{1,2})?"
+    r"(?![\d,])(\s*(?:m|mm|million|k|down|(?:-|\u2013|\u2014|to)\s*\$))?", re.I)
+
+
+def stated_ask_over_revenue(listing):
+    """The single stated asking price when asking_price == revenue, else None."""
+    price, rev = _as_float(listing.get("asking_price")), _as_float(listing.get("revenue"))
+    if not price or price != rev:
+        return None
+    found = _STATED_ASK_RE.findall(listing.get("description") or "")
+    if not found or any(tail.strip() for _, tail in found):
+        return None                          # "$1.2M", "$50,000 down", a range: not one clear ask
+    vals = {float(n.replace(",", "")) for n, _ in found}
+    if len(vals) != 1:
+        return None
+    v = vals.pop()
+    return v if 10_000 <= v <= 100_000_000 and v != price else None
+
+
 # Same opt-in shape as LABELLED_PRICE_DOMAINS above, but by element, not
 # by regex over card text. Brokers whose auto-detected "card" is not one whole listing, and whose
 # cards label each figure in its own element. Opt-in per domain: "card" is used
@@ -8752,6 +8778,15 @@ class DealLedgerScraper:
 
             if cr_card_fields is not None:
                 cr_card_fields.finalize_cards(domain, unique_cards)
+
+            fixed_asks = 0
+            for l in unique_cards:
+                ask = stated_ask_over_revenue(l)
+                if ask:
+                    l["asking_price"] = ask
+                    fixed_asks += 1
+            if fixed_asks:
+                print(f"   💲 {fixed_asks} asks read from the listing text (revenue had been taken as the price)")
 
             # Strip remaining internal fields
             for l in unique_cards:

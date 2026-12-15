@@ -107,3 +107,29 @@ jobs:
           BIZMLS_WORKERS: '3'
           BIZMLS_PAUSE: '1.0'
         run: python3 scrapers/run_specialized.py --brokers bizmls
+
+  # ADS Transitions: 62-69 min a run since 2026-12-12. Inside the main job it used
+  # up the 120-minute limit and every broker after it was skipped (Dec 14, 15).
+  ads:
+    if: ${{ inputs.brokers == '' || contains(inputs.brokers, 'ads') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install pandas beautifulsoup4 requests supabase colorama curl_cffi selenium webdriver-manager openpyxl
+      - name: Check credentials
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          PROXY_URL: ${{ secrets.PROXY_URL }}
+        run: python3 scripts/check_credentials.py --need supabase,proxy
+      - name: Run ADS Transitions
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          PROXY_URL: ${{ secrets.PROXY_URL }}
+        run: python3 scrapers/run_specialized.py --brokers ads
