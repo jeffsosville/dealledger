@@ -2483,6 +2483,7 @@ def canonical_url(url):
 # larger Gross Sales/Revenue figure, or print no price at all (acctsales.com:
 # "Gross Revenue: $300,000" only). The largest-$ rule stored revenue as price.
 LABELLED_PRICE_DOMAINS = {"calhouncompanies.com", "jennessey.com",
+                          "franchiseflippers.com",   # 2026-12-15: see CASHFLOW_ANCHOR_PRICE_DOMAINS
                           "crestrealtyutah.com",   # 2026-12-12 (j8d4): "Sale Price:" label
                           "ocalabb.com",   # 2026-12-12 J8: Gross Sales beside Asking Price read as the price (tattoo 168,000 vs 45,000)
                           "acceleratedmfgbrokers.com",   # 2026-12-12 J8: detail "Annual Sales" read as the price; asking price is after NDA
@@ -2557,6 +2558,24 @@ _PRICE_QUALIFIERS = {"equipment", "inventory", "estate", "building", "property",
 # its under-contract card. Per-domain only: a shared "$"-less rule would read phone
 # numbers / ids after "Price:". Needs a comma-grouped figure of 1,000 or more.
 DOLLARLESS_PRICE_DOMAINS = {"greenlandadvisors.com"}
+# franchiseflippers.com (2026-12-15): the index card prints "<title> <tagline> $199,999
+# Cashflow: $200,000 - $300,000". The ask has no label of its own; it is the figure
+# directly before "Cashflow:". The largest-$ rule stored the top of the cash flow range
+# ($300,000) or a tagline figure ("$1.6M Revenue Run Rate") as the price on 51 of 462
+# cards. The detail page labels it "List Price:", so the domain is also in
+# LABELLED_PRICE_DOMAINS.
+CASHFLOW_ANCHOR_PRICE_DOMAINS = {"franchiseflippers.com"}
+_CASHFLOW_ANCHOR_RE = re.compile(
+    r"\$\s*(\d[\d,]*(?:\.\d+)?)(?:\s*(?:USD|CAD))?\s*Cash\s?flow\s*:", re.I)
+
+
+def cashflow_anchored_price(text):
+    """The figure printed directly before "Cashflow:", or None (never a guess)."""
+    found = _CASHFLOW_ANCHOR_RE.findall(text or "")
+    if not found or not _WELL_FORMED_NUM.match(found[-1]):
+        return None
+    v = float(found[-1].replace(",", ""))
+    return v if 1_000 <= v <= 100_000_000 else None
 _LABELLED_PRICE_NODOLLAR_RE = re.compile(
     r"(?<![a-z])asking\s+price\s*:\s*(\d{1,3}(?:,\d{3})+)(?![\d,])", re.I)
 
@@ -5206,6 +5225,13 @@ class ListingExtractor:
             revenue      = positive_or_none(cls.extract_revenue(text))
         if not fields and _bare(domain) in LABELLED_PRICE_DOMAINS:
             labelled = labelled_asking_price(text, dollarless=_bare(domain) in DOLLARLESS_PRICE_DOMAINS)
+            if _bare(domain) in CASHFLOW_ANCHOR_PRICE_DOMAINS:
+                labelled = cashflow_anchored_price(text) or labelled
+                # a tagline word ("... Revenue $45,000 Cashflow:") made the ask its own revenue
+                if labelled and revenue == labelled:
+                    revenue = None
+                if labelled and cash_flow == labelled:
+                    cash_flow = None
             if labelled:
                 asking_price = labelled
             else:
