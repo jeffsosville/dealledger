@@ -695,10 +695,7 @@ BROKERS["lexingtonbizbroker"] = {
     "display_name": "Lexington Business Brokers",
     "fn": lambda: InlineTeaserScraper().scrape("lexington", "lexingtonbizbroker"),
     "displayed": lambda: InlineTeaserScraper.last_displayed.get("lexington"),
-    "sold_updates_only": True,
-    # Run by key only until its trial row exists: in the nightly run without one its
-    # rows would go live unheld. Remove after the trial SQL is applied.
-    "standalone": True,
+    "sold_updates_only": True,   # in the nightly run since its trial row was added 2026-12-16
 }
 BROKERS["impactbusinessbrokerage"] = {
     "domain": "impactbusinessbrokerage.com",

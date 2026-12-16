@@ -117,4 +117,4 @@ def test_impact_panels_plus_pending_without_double_counting():
 
 def test_default_run_excludes_ads_and_impact():
     assert R.BROKERS["ads"]["standalone"] and R.BROKERS["impactbusinessbrokerage"]["standalone"]
-    assert R.BROKERS["lexingtonbizbroker"]["standalone"]       # until the trial row exists
+    assert not R.BROKERS["lexingtonbizbroker"].get("standalone")  # trial row added 2026-12-16
