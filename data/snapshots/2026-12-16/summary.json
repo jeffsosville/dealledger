@@ -1,0 +1,137 @@
+{
+  "started": "2026-12-16T10:26:14.786754+00:00",
+  "brokers_attempted": 657,
+  "brokers_success": 577,
+  "brokers_failed": 77,
+  "total_listings": 13474,
+  "listings_with_price": 12116,
+  "listings_with_cashflow": 5708,
+  "listings_with_state": 11619,
+  "detail_pages_fetched": 291,
+  "patterns_cached": 580,
+  "patterns_learned": 397,
+  "verticals": {
+    "null": 10034,
+    "landscaping": 145,
+    "hvac": 225,
+    "electrical": 35,
+    "plumbing": 64,
+    "restaurant": 2300,
+    "other": 27,
+    "amusement": 6,
+    "cleaning": 82,
+    "laundromat": 145,
+    "roofing": 51,
+    "pool_service": 42,
+    "pest_control": 14,
+    "dry_cleaner": 59,
+    "delivery_route": 135,
+    "pressure_washing": 7,
+    "vending": 54,
+    "junk_removal": 4,
+    "atm": 45
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "NO_PATTERN": 49,
+    "HTTP_403": 8,
+    "TIMEOUT": 8,
+    "FETCH_ERROR": 3
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "terry espy",
+      "domain": "momentumprojects.com",
+      "event": "stale_cache",
+      "selector": "div.row.fl-post-image-beside-wrap",
+      "healed_to": "div.fl-post-text"
+    }
+  ],
+  "site_pages_dropped": 11,
+  "slowest_brokers": [
+    [
+      921,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      909,
+      "konablueplantations.com",
+      0
+    ],
+    [
+      902,
+      "coinlaundrysales.com",
+      0
+    ],
+    [
+      900,
+      "wesellstations.com",
+      0
+    ],
+    [
+      900,
+      "totalbusinessbrokers.com",
+      0
+    ],
+    [
+      900,
+      "rockwaterme.com",
+      0
+    ],
+    [
+      900,
+      "invictusweb.net",
+      0
+    ],
+    [
+      900,
+      "buyabusinessnow.com",
+      0
+    ],
+    [
+      899,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      651,
+      "pacificrestaurantbrokers.com",
+      11
+    ],
+    [
+      466,
+      "elitesalonsales.com",
+      13
+    ],
+    [
+      465,
+      "bfsglobalgroup.com",
+      9
+    ],
+    [
+      351,
+      "empiregbb.com",
+      3
+    ],
+    [
+      297,
+      "therockbridge.group",
+      8
+    ],
+    [
+      293,
+      "griffinbusinessbrokers.com",
+      4
+    ]
+  ],
+  "seconds_total": 34402,
+  "completed": "2026-12-16T13:41:54.182200+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
