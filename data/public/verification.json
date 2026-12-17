@@ -1,10 +1,10 @@
 {
-  "verified_at": "2026-12-16T15:57:52+00:00",
+  "verified_at": "2026-12-17T15:59:19+00:00",
   "passed": true,
-  "rows": 22261,
-  "left_observation_rows": 3518,
-  "site_listings": 22892,
-  "rows_on_site": 20445,
+  "rows": 22391,
+  "left_observation_rows": 3605,
+  "site_listings": 23008,
+  "rows_on_site": 20569,
   "checks": [
     {
       "check": "P1",
@@ -33,7 +33,7 @@
     {
       "check": "P2",
       "name": "every row is active, published, broker-direct in listings_direct now",
-      "checked": 22261,
+      "checked": 22391,
       "failures": 0,
       "passed": true,
       "examples": []
@@ -41,7 +41,7 @@
     {
       "check": "P3",
       "name": "only permitted sources (no marketplace/aggregator/digital/real-estate/MLS host, no blocked broker)",
-      "checked": 22261,
+      "checked": 22391,
       "failures": 0,
       "passed": true,
       "examples": []
@@ -49,7 +49,7 @@
     {
       "check": "P4",
       "name": "listing numbers unique and match listing_key_map",
-      "checked": 22261,
+      "checked": 22391,
       "failures": 0,
       "passed": true,
       "examples": []
@@ -57,7 +57,7 @@
     {
       "check": "F1",
       "name": "asking price equal to revenue is suppressed (same rule as the site)",
-      "checked": 25779,
+      "checked": 25996,
       "failures": 0,
       "passed": true,
       "examples": []
@@ -65,7 +65,7 @@
     {
       "check": "A1",
       "name": "age evidence equals listing_age_v2",
-      "checked": 22261,
+      "checked": 22391,
       "failures": 0,
       "passed": true,
       "examples": []
@@ -73,7 +73,7 @@
     {
       "check": "A2",
       "name": "age evidence internally consistent",
-      "checked": 22261,
+      "checked": 22391,
       "failures": 0,
       "passed": true,
       "examples": []
@@ -81,7 +81,7 @@
     {
       "check": "A3",
       "name": "age evidence equals what the website shows (mv_listings_page_v2)",
-      "checked": 20445,
+      "checked": 20569,
       "failures": 0,
       "passed": true,
       "examples": []
@@ -89,7 +89,7 @@
     {
       "check": "L1",
       "name": "left-observation rows carry three-crawl evidence and permitted sources",
-      "checked": 3518,
+      "checked": 3605,
       "failures": 0,
       "passed": true,
       "examples": []
