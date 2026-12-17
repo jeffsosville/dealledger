@@ -1,0 +1,144 @@
+{
+  "started": "2026-12-17T10:25:47.077255+00:00",
+  "brokers_attempted": 641,
+  "brokers_success": 576,
+  "brokers_failed": 62,
+  "total_listings": 14094,
+  "listings_with_price": 12680,
+  "listings_with_cashflow": 5713,
+  "listings_with_state": 12161,
+  "detail_pages_fetched": 283,
+  "patterns_cached": 582,
+  "patterns_learned": 395,
+  "verticals": {
+    "null": 10595,
+    "landscaping": 146,
+    "hvac": 221,
+    "electrical": 32,
+    "plumbing": 59,
+    "restaurant": 2372,
+    "amusement": 7,
+    "laundromat": 154,
+    "cleaning": 80,
+    "other": 27,
+    "roofing": 51,
+    "pool_service": 42,
+    "pest_control": 14,
+    "dry_cleaner": 46,
+    "pressure_washing": 8,
+    "atm": 45,
+    "vending": 56,
+    "delivery_route": 135,
+    "junk_removal": 4
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "NO_PATTERN": 40,
+    "HTTP_403": 6,
+    "FETCH_ERROR": 6,
+    "TIMEOUT": 5
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "terry espy",
+      "domain": "momentumprojects.com",
+      "event": "stale_cache",
+      "selector": "div.row.fl-post-image-beside-wrap",
+      "healed_to": "div.fl-post-text"
+    },
+    {
+      "broker": "matthew gorman",
+      "domain": "districtbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div._15gGoQK1",
+      "healed_to": "div._root_1w52m_1._minHeightFix_1w52m_5.container.builder-root"
+    }
+  ],
+  "site_pages_dropped": 9,
+  "slowest_brokers": [
+    [
+      925,
+      "dental360advisors.com",
+      0
+    ],
+    [
+      910,
+      "legacyadvisors.info",
+      0
+    ],
+    [
+      900,
+      "pacificrb.com",
+      0
+    ],
+    [
+      900,
+      "olympicma.com",
+      0
+    ],
+    [
+      900,
+      "birminghambusinessbroker.com",
+      0
+    ],
+    [
+      886,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      844,
+      "thatbusinessbroker.com",
+      3
+    ],
+    [
+      704,
+      "marlingroup.com",
+      20
+    ],
+    [
+      700,
+      "horizonmaa.com",
+      8
+    ],
+    [
+      411,
+      "bwbrokerage.com",
+      16
+    ],
+    [
+      356,
+      "empiregbb.com",
+      3
+    ],
+    [
+      349,
+      "businessbrokersoforegon.com",
+      0
+    ],
+    [
+      298,
+      "millenia-partners.com",
+      3
+    ],
+    [
+      296,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      295,
+      "therockbridge.group",
+      8
+    ]
+  ],
+  "seconds_total": 32419,
+  "completed": "2026-12-17T13:25:17.947984+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
