@@ -1,0 +1,150 @@
+{
+  "started": "2026-12-18T10:26:02.128586+00:00",
+  "brokers_attempted": 641,
+  "brokers_success": 572,
+  "brokers_failed": 66,
+  "total_listings": 13659,
+  "listings_with_price": 12329,
+  "listings_with_cashflow": 5698,
+  "listings_with_state": 11738,
+  "detail_pages_fetched": 282,
+  "patterns_cached": 577,
+  "patterns_learned": 398,
+  "verticals": {
+    "null": 10305,
+    "landscaping": 149,
+    "hvac": 233,
+    "electrical": 35,
+    "plumbing": 64,
+    "restaurant": 2188,
+    "amusement": 7,
+    "dry_cleaner": 57,
+    "laundromat": 157,
+    "vending": 57,
+    "delivery_route": 135,
+    "roofing": 50,
+    "cleaning": 83,
+    "pool_service": 41,
+    "other": 27,
+    "pressure_washing": 8,
+    "pest_control": 14,
+    "atm": 44,
+    "junk_removal": 5
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "HTTP_403": 7,
+    "NO_PATTERN": 44,
+    "TIMEOUT": 8,
+    "FETCH_ERROR": 3
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "liliane tietjen",
+      "domain": "patriotbusinessadvisors.com",
+      "event": "twin_spelling",
+      "selector": "td[style*=\"1px inset #CC0000\"]"
+    },
+    {
+      "broker": "Titan Business Brokers",
+      "domain": "titanbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.eael-entry-wrapper",
+      "healed_to": "li[class*=\"elementskit-mobile-builder-content\"]"
+    },
+    {
+      "broker": "terry espy",
+      "domain": "momentumprojects.com",
+      "event": "stale_cache",
+      "selector": "div.row.fl-post-image-beside-wrap",
+      "healed_to": "div.fl-post-text"
+    }
+  ],
+  "site_pages_dropped": 20,
+  "slowest_brokers": [
+    [
+      913,
+      "independencegroup.com",
+      0
+    ],
+    [
+      911,
+      "rockwaterme.com",
+      0
+    ],
+    [
+      911,
+      "bwbrokerage.com",
+      0
+    ],
+    [
+      903,
+      "birminghambusinessbroker.com",
+      0
+    ],
+    [
+      901,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      900,
+      "nextwavecommercial.com",
+      0
+    ],
+    [
+      900,
+      "commercialindustrialconsultants.com",
+      0
+    ],
+    [
+      900,
+      "buyabusinessnow.com",
+      0
+    ],
+    [
+      886,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      710,
+      "skycre.com",
+      4
+    ],
+    [
+      674,
+      "springfieldstrategies.com",
+      4
+    ],
+    [
+      461,
+      "blackbookadvisers.com",
+      18
+    ],
+    [
+      458,
+      "vistapoolroutes.com",
+      2
+    ],
+    [
+      385,
+      "practiceadvisors.com",
+      0
+    ],
+    [
+      366,
+      "autocenter-sales.com",
+      13
+    ]
+  ],
+  "seconds_total": 35057,
+  "completed": "2026-12-18T13:40:54.382210+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
