@@ -1,0 +1,129 @@
+{
+  "started": "2026-12-19T10:25:50.892626+00:00",
+  "brokers_attempted": 638,
+  "brokers_success": 593,
+  "brokers_failed": 43,
+  "total_listings": 14322,
+  "listings_with_price": 12886,
+  "listings_with_cashflow": 5866,
+  "listings_with_state": 12376,
+  "detail_pages_fetched": 365,
+  "patterns_cached": 579,
+  "patterns_learned": 404,
+  "verticals": {
+    "null": 10754,
+    "landscaping": 145,
+    "hvac": 231,
+    "electrical": 32,
+    "plumbing": 62,
+    "restaurant": 2452,
+    "cleaning": 82,
+    "laundromat": 159,
+    "roofing": 47,
+    "vending": 57,
+    "pest_control": 14,
+    "dry_cleaner": 61,
+    "other": 27,
+    "amusement": 7,
+    "pressure_washing": 7,
+    "delivery_route": 135,
+    "pool_service": 43,
+    "atm": 2,
+    "junk_removal": 5
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "NO_PATTERN": 29,
+    "FETCH_ERROR": 3,
+    "HTTP_403": 4,
+    "TIMEOUT": 4
+  },
+  "pattern_cache_events": [],
+  "site_pages_dropped": 34,
+  "slowest_brokers": [
+    [
+      900,
+      "www.gatewayma.com",
+      0
+    ],
+    [
+      900,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      900,
+      "pacificrestaurantbrokers.com",
+      0
+    ],
+    [
+      900,
+      "bwbrokerage.com",
+      0
+    ],
+    [
+      458,
+      "vistapoolroutes.com",
+      2
+    ],
+    [
+      392,
+      "dental360advisors.com",
+      5
+    ],
+    [
+      390,
+      "practiceadvisors.com",
+      0
+    ],
+    [
+      304,
+      "empiregbb.com",
+      3
+    ],
+    [
+      300,
+      "promed-financial.com",
+      4
+    ],
+    [
+      297,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      295,
+      "therockbridge.group",
+      8
+    ],
+    [
+      292,
+      "www.usbizsell.com",
+      3
+    ],
+    [
+      284,
+      "globalbizbkrs.com",
+      2
+    ],
+    [
+      283,
+      "rockwaterme.com",
+      1
+    ],
+    [
+      283,
+      "canzell.com",
+      7
+    ]
+  ],
+  "seconds_total": 29076,
+  "completed": "2026-12-19T13:00:28.200848+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
