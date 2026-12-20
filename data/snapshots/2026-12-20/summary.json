@@ -1,0 +1,138 @@
+{
+  "started": "2026-12-20T10:25:57.088683+00:00",
+  "brokers_attempted": 639,
+  "brokers_success": 552,
+  "brokers_failed": 84,
+  "total_listings": 13028,
+  "listings_with_price": 11752,
+  "listings_with_cashflow": 5649,
+  "listings_with_state": 11181,
+  "detail_pages_fetched": 230,
+  "patterns_cached": 590,
+  "patterns_learned": 388,
+  "verticals": {
+    "null": 9668,
+    "landscaping": 146,
+    "hvac": 224,
+    "electrical": 35,
+    "plumbing": 61,
+    "amusement": 5,
+    "restaurant": 2249,
+    "pest_control": 13,
+    "laundromat": 140,
+    "cleaning": 80,
+    "dry_cleaner": 41,
+    "roofing": 51,
+    "pool_service": 43,
+    "other": 28,
+    "vending": 54,
+    "pressure_washing": 6,
+    "delivery_route": 135,
+    "junk_removal": 5,
+    "atm": 44
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "NO_PATTERN": 53,
+    "FETCH_ERROR": 4,
+    "TIMEOUT": 13,
+    "HTTP_403": 6,
+    "VALIDATION_REJECT": 1
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "jeannie randolph",
+      "domain": "www.briobrokers.com",
+      "event": "stale_cache",
+      "selector": "div.listings-element",
+      "healed_to": "div.body"
+    }
+  ],
+  "site_pages_dropped": 22,
+  "slowest_brokers": [
+    [
+      921,
+      "pacificrb.com",
+      0
+    ],
+    [
+      900,
+      "www.bbanv.com",
+      0
+    ],
+    [
+      900,
+      "wesellstations.com",
+      0
+    ],
+    [
+      900,
+      "springfieldstrategies.com",
+      0
+    ],
+    [
+      900,
+      "realpoul.com",
+      0
+    ],
+    [
+      900,
+      "peakbusinessbrokersllc.com",
+      0
+    ],
+    [
+      900,
+      "olympicma.com",
+      0
+    ],
+    [
+      900,
+      "invictusweb.net",
+      0
+    ],
+    [
+      900,
+      "dental360advisors.com",
+      0
+    ],
+    [
+      900,
+      "commercialindustrialconsultants.com",
+      0
+    ],
+    [
+      900,
+      "buyabusinessnow.com",
+      0
+    ],
+    [
+      900,
+      "businesses-toronto.com",
+      0
+    ],
+    [
+      900,
+      "businessbrokersofutah.com",
+      0
+    ],
+    [
+      884,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      699,
+      "horizonmaa.com",
+      8
+    ]
+  ],
+  "seconds_total": 37580,
+  "completed": "2026-12-20T13:19:40.117843+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
