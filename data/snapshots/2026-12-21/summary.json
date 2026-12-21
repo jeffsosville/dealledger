@@ -1,0 +1,158 @@
+{
+  "started": "2026-12-21T10:25:56.045116+00:00",
+  "brokers_attempted": 659,
+  "brokers_success": 600,
+  "brokers_failed": 50,
+  "total_listings": 14372,
+  "listings_with_price": 12939,
+  "listings_with_cashflow": 5927,
+  "listings_with_state": 12444,
+  "detail_pages_fetched": 289,
+  "patterns_cached": 580,
+  "patterns_learned": 410,
+  "verticals": {
+    "null": 10756,
+    "landscaping": 146,
+    "plumbing": 63,
+    "restaurant": 2453,
+    "laundromat": 159,
+    "hvac": 232,
+    "vending": 57,
+    "pest_control": 14,
+    "dry_cleaner": 61,
+    "cleaning": 83,
+    "delivery_route": 135,
+    "roofing": 47,
+    "pool_service": 43,
+    "pressure_washing": 8,
+    "electrical": 30,
+    "amusement": 8,
+    "junk_removal": 5,
+    "other": 28,
+    "atm": 44
+  },
+  "failure_types": {
+    "EMBED_BBS": 10,
+    "NO_PATTERN": 32,
+    "FETCH_ERROR": 5,
+    "TIMEOUT": 4,
+    "HTTP_403": 4,
+    "VALIDATION_REJECT": 1
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "central coast business brokers",
+      "domain": "ccbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.x-el.x-el-div.c1-1.c1-2.c1-9y.c1-a5.c1-a6.c1-cf.c1-14.c1-41.c1-a8.c1-1x.c1-a9.c1-15.c1-b.c1-c.c1-cg.c1-ch.c1-ad.c1-ae.c1-ci.c1-ag.c1-d.c1-cj.c1-ck.c1-e.c1-f.c1-g",
+      "rejected": "div.x-el.x-el-div.c1-1.c1-2.c1-9w.c1-a3.c1-a4.c1-dj.c1-14.c1-41.c1-a6.c1-1x.c1-a7.c1-15.c1-b.c1-c.c1-dk.c1-dl.c1-ab.c1-ac.c1-dm.c1-ae.c1-d.c1-dn.c1-do.c1-e.c1-f.c1-g: 1 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "liliane tietjen",
+      "domain": "patriotbusinessadvisors.com",
+      "event": "twin_spelling",
+      "selector": "td[style*=\"1px inset #CC0000\"]"
+    },
+    {
+      "broker": "Adam Noble Group, LLC",
+      "domain": "adamnoble.com",
+      "event": "stale_cache",
+      "selector": "div.mp-card",
+      "rejected": "div[class*=\"elementor-top-column\"]: 2 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "terry espy",
+      "domain": "momentumprojects.com",
+      "event": "stale_cache",
+      "selector": "div.row.fl-post-image-beside-wrap",
+      "healed_to": "div.post"
+    }
+  ],
+  "site_pages_dropped": 9,
+  "slowest_brokers": [
+    [
+      900,
+      "www.gatewayma.com",
+      0
+    ],
+    [
+      900,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      900,
+      "legacyadvisors.info",
+      0
+    ],
+    [
+      900,
+      "birminghambusinessbroker.com",
+      0
+    ],
+    [
+      768,
+      "coinlaundrysales.com",
+      3
+    ],
+    [
+      458,
+      "vistapoolroutes.com",
+      2
+    ],
+    [
+      403,
+      "practiceadvisors.com",
+      0
+    ],
+    [
+      369,
+      "empiregbb.com",
+      3
+    ],
+    [
+      302,
+      "promed-financial.com",
+      4
+    ],
+    [
+      295,
+      "therockbridge.group",
+      8
+    ],
+    [
+      291,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      288,
+      "hawaiibusinesssales.com",
+      6
+    ],
+    [
+      284,
+      "canzell.com",
+      7
+    ],
+    [
+      281,
+      "cannabis-brokers.com",
+      1
+    ],
+    [
+      279,
+      "houlihanbusinessbrokers.net",
+      1
+    ]
+  ],
+  "seconds_total": 28679,
+  "completed": "2026-12-21T12:49:29.468000+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
