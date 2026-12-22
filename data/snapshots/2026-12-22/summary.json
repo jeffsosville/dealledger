@@ -1,0 +1,152 @@
+{
+  "started": "2026-12-22T10:26:36.233524+00:00",
+  "brokers_attempted": 669,
+  "brokers_success": 578,
+  "brokers_failed": 87,
+  "total_listings": 14092,
+  "listings_with_price": 12724,
+  "listings_with_cashflow": 5800,
+  "listings_with_state": 12120,
+  "detail_pages_fetched": 273,
+  "patterns_cached": 583,
+  "patterns_learned": 404,
+  "verticals": {
+    "null": 10536,
+    "landscaping": 148,
+    "restaurant": 2417,
+    "pool_service": 42,
+    "laundromat": 155,
+    "hvac": 231,
+    "electrical": 34,
+    "plumbing": 63,
+    "amusement": 6,
+    "pressure_washing": 8,
+    "cleaning": 83,
+    "atm": 41,
+    "dry_cleaner": 47,
+    "pest_control": 14,
+    "other": 27,
+    "roofing": 49,
+    "junk_removal": 5,
+    "vending": 56,
+    "delivery_route": 130
+  },
+  "failure_types": {
+    "NO_PATTERN": 57,
+    "EMBED_BBS": 4,
+    "HTTP_403": 6,
+    "VALIDATION_REJECT": 1,
+    "TIMEOUT": 9,
+    "FETCH_ERROR": 10
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "jeannie randolph",
+      "domain": "www.briobrokers.com",
+      "event": "stale_cache",
+      "selector": "div.listings-element",
+      "healed_to": "div.body"
+    },
+    {
+      "broker": "steven d zimmerman, cbb,\u00a0m&ami, cbi, fibba",
+      "domain": "restaurantrealty.com",
+      "event": "stale_cache",
+      "selector": "div.mob",
+      "healed_to": "div.hb"
+    },
+    {
+      "broker": "Titan Business Brokers",
+      "domain": "titanbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.eael-entry-wrapper",
+      "healed_to": "li[class*=\"elementskit-mobile-builder-content\"]"
+    }
+  ],
+  "site_pages_dropped": 19,
+  "slowest_brokers": [
+    [
+      919,
+      "michiganbusinessbroker.com",
+      0
+    ],
+    [
+      907,
+      "cincybizbroker.com",
+      0
+    ],
+    [
+      901,
+      "tcbusinessbrokers.com",
+      0
+    ],
+    [
+      900,
+      "springfieldstrategies.com",
+      0
+    ],
+    [
+      900,
+      "realpoul.com",
+      0
+    ],
+    [
+      900,
+      "pacificrestaurantbrokers.com",
+      0
+    ],
+    [
+      900,
+      "members.franchiseclearly.com",
+      0
+    ],
+    [
+      900,
+      "jarbly.com",
+      0
+    ],
+    [
+      900,
+      "coastalmanda.com",
+      0
+    ],
+    [
+      898,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      707,
+      "marlingroup.com",
+      20
+    ],
+    [
+      699,
+      "carwashtraders.com",
+      26
+    ],
+    [
+      544,
+      "coinlaundrysales.com",
+      3
+    ],
+    [
+      488,
+      "goodmanonline.com",
+      13
+    ],
+    [
+      465,
+      "smartbizopps.com",
+      5
+    ]
+  ],
+  "seconds_total": 39144,
+  "completed": "2026-12-22T14:51:45.636832+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
