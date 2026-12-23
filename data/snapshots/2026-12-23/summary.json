@@ -1,0 +1,158 @@
+{
+  "started": "2026-12-23T10:26:39.654576+00:00",
+  "brokers_attempted": 646,
+  "brokers_success": 598,
+  "brokers_failed": 46,
+  "total_listings": 14380,
+  "listings_with_price": 12987,
+  "listings_with_cashflow": 5985,
+  "listings_with_state": 12461,
+  "detail_pages_fetched": 317,
+  "patterns_cached": 584,
+  "patterns_learned": 409,
+  "verticals": {
+    "null": 10780,
+    "landscaping": 146,
+    "hvac": 234,
+    "electrical": 31,
+    "plumbing": 62,
+    "restaurant": 2438,
+    "cleaning": 85,
+    "amusement": 8,
+    "dry_cleaner": 61,
+    "laundromat": 159,
+    "vending": 56,
+    "pest_control": 15,
+    "junk_removal": 5,
+    "other": 28,
+    "pressure_washing": 8,
+    "pool_service": 42,
+    "roofing": 47,
+    "delivery_route": 134,
+    "atm": 41
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "NO_PATTERN": 31,
+    "FETCH_ERROR": 3,
+    "HTTP_403": 4,
+    "TIMEOUT": 6,
+    "VALIDATION_REJECT": 1
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "luke sawyer",
+      "domain": "millenia-partners.com",
+      "event": "stale_cache",
+      "selector": "div.card",
+      "healed_to": "div.ctw\\:grid.ctw\\:flex-1.ctw\\:grid-cols-1"
+    },
+    {
+      "broker": "liliane tietjen",
+      "domain": "patriotbusinessadvisors.com",
+      "event": "twin_spelling",
+      "selector": "td[style*=\"1px inset #CC0000\"]"
+    },
+    {
+      "broker": "jeannie randolph",
+      "domain": "www.briobrokers.com",
+      "event": "stale_cache",
+      "selector": "div.listings-element",
+      "healed_to": "div.body"
+    },
+    {
+      "broker": "Titan Business Brokers",
+      "domain": "titanbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.eael-entry-wrapper",
+      "healed_to": "li[class*=\"elementskit-mobile-builder-content\"]"
+    }
+  ],
+  "site_pages_dropped": 16,
+  "slowest_brokers": [
+    [
+      925,
+      "dental360advisors.com",
+      0
+    ],
+    [
+      900,
+      "www.gatewayma.com",
+      0
+    ],
+    [
+      900,
+      "legacyadvisors.info",
+      0
+    ],
+    [
+      900,
+      "konablueplantations.com",
+      0
+    ],
+    [
+      900,
+      "globalbizbkrs.com",
+      0
+    ],
+    [
+      900,
+      "commercialindustrialconsultants.com",
+      0
+    ],
+    [
+      461,
+      "vistapoolroutes.com",
+      2
+    ],
+    [
+      381,
+      "soflabusinesssales.com",
+      18
+    ],
+    [
+      357,
+      "empiregbb.com",
+      3
+    ],
+    [
+      347,
+      "practiceadvisors.com",
+      0
+    ],
+    [
+      304,
+      "promed-financial.com",
+      4
+    ],
+    [
+      299,
+      "therockbridge.group",
+      8
+    ],
+    [
+      299,
+      "bwbrokerage.com",
+      16
+    ],
+    [
+      295,
+      "acceleratedmfgbrokers.com",
+      11
+    ],
+    [
+      292,
+      "www.usbizsell.com",
+      3
+    ]
+  ],
+  "seconds_total": 30697,
+  "completed": "2026-12-23T12:52:06.345990+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
