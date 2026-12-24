@@ -1,0 +1,152 @@
+{
+  "started": "2026-12-24T10:26:24.034071+00:00",
+  "brokers_attempted": 640,
+  "brokers_success": 597,
+  "brokers_failed": 41,
+  "total_listings": 14308,
+  "listings_with_price": 12914,
+  "listings_with_cashflow": 5944,
+  "listings_with_state": 12382,
+  "detail_pages_fetched": 293,
+  "patterns_cached": 580,
+  "patterns_learned": 408,
+  "verticals": {
+    "null": 10717,
+    "landscaping": 145,
+    "hvac": 232,
+    "electrical": 30,
+    "plumbing": 62,
+    "amusement": 7,
+    "restaurant": 2436,
+    "delivery_route": 134,
+    "laundromat": 158,
+    "pressure_washing": 8,
+    "cleaning": 85,
+    "junk_removal": 5,
+    "dry_cleaner": 61,
+    "atm": 41,
+    "roofing": 47,
+    "vending": 56,
+    "other": 26,
+    "pool_service": 43,
+    "pest_control": 15
+  },
+  "failure_types": {
+    "EMBED_BBS": 2,
+    "NO_PATTERN": 23,
+    "HTTP_403": 4,
+    "TIMEOUT": 4,
+    "FETCH_ERROR": 4,
+    "VALIDATION_REJECT": 1
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "jeannie randolph",
+      "domain": "www.briobrokers.com",
+      "event": "stale_cache",
+      "selector": "div.listings-element",
+      "healed_to": "div.body"
+    },
+    {
+      "broker": "matthew gorman",
+      "domain": "districtbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div._15gGoQK1",
+      "healed_to": "div._root_1w52m_1._minHeightFix_1w52m_5.container.builder-root"
+    },
+    {
+      "broker": "david berman",
+      "domain": "towerbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.row",
+      "rejected": "div.module-icon-item: 1 distinct listing(s) on page 1"
+    }
+  ],
+  "site_pages_dropped": 31,
+  "slowest_brokers": [
+    [
+      901,
+      "springfieldstrategies.com",
+      0
+    ],
+    [
+      900,
+      "www.gatewayma.com",
+      0
+    ],
+    [
+      900,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      900,
+      "bwbrokerage.com",
+      0
+    ],
+    [
+      875,
+      "pacificrb.com",
+      7
+    ],
+    [
+      359,
+      "practiceadvisors.com",
+      0
+    ],
+    [
+      302,
+      "promed-financial.com",
+      4
+    ],
+    [
+      296,
+      "therockbridge.group",
+      8
+    ],
+    [
+      293,
+      "www.usbizsell.com",
+      3
+    ],
+    [
+      292,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      286,
+      "houlihanbusinessbrokers.net",
+      1
+    ],
+    [
+      283,
+      "rockwaterme.com",
+      1
+    ],
+    [
+      283,
+      "globalbizbkrs.com",
+      2
+    ],
+    [
+      283,
+      "canzell.com",
+      7
+    ],
+    [
+      282,
+      "acceleratedmfgbrokers.com",
+      11
+    ]
+  ],
+  "seconds_total": 28927,
+  "completed": "2026-12-24T12:42:08.205301+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
