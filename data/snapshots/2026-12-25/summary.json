@@ -1,0 +1,144 @@
+{
+  "started": "2026-12-25T10:26:26.438996+00:00",
+  "brokers_attempted": 640,
+  "brokers_success": 576,
+  "brokers_failed": 61,
+  "total_listings": 13276,
+  "listings_with_price": 11984,
+  "listings_with_cashflow": 5645,
+  "listings_with_state": 11353,
+  "detail_pages_fetched": 206,
+  "patterns_cached": 577,
+  "patterns_learned": 389,
+  "verticals": {
+    "null": 9918,
+    "landscaping": 149,
+    "hvac": 232,
+    "electrical": 31,
+    "plumbing": 61,
+    "restaurant": 2258,
+    "laundromat": 146,
+    "amusement": 6,
+    "dry_cleaner": 58,
+    "cleaning": 83,
+    "roofing": 51,
+    "vending": 56,
+    "delivery_route": 129,
+    "pool_service": 43,
+    "other": 26,
+    "pest_control": 15,
+    "junk_removal": 4,
+    "pressure_washing": 8,
+    "atm": 2
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "HTTP_403": 4,
+    "NO_PATTERN": 48,
+    "FETCH_ERROR": 5,
+    "TIMEOUT": 1,
+    "VALIDATION_REJECT": 1
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "michael mitchell",
+      "domain": "brgbrokers.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    },
+    {
+      "broker": "liliane tietjen",
+      "domain": "patriotbusinessadvisors.com",
+      "event": "twin_spelling",
+      "selector": "td[style*=\"1px inset #CC0000\"]"
+    }
+  ],
+  "site_pages_dropped": 15,
+  "slowest_brokers": [
+    [
+      900,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      900,
+      "pacificrestaurantbrokers.com",
+      0
+    ],
+    [
+      699,
+      "skycre.com",
+      4
+    ],
+    [
+      459,
+      "vistapoolroutes.com",
+      2
+    ],
+    [
+      372,
+      "practiceadvisors.com",
+      0
+    ],
+    [
+      371,
+      "empiregbb.com",
+      3
+    ],
+    [
+      301,
+      "houlihanbusinessbrokers.net",
+      1
+    ],
+    [
+      298,
+      "xiteco.com",
+      6
+    ],
+    [
+      295,
+      "therockbridge.group",
+      8
+    ],
+    [
+      291,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      284,
+      "rockwaterme.com",
+      1
+    ],
+    [
+      283,
+      "canzell.com",
+      7
+    ],
+    [
+      282,
+      "thatbusinessbroker.com",
+      3
+    ],
+    [
+      281,
+      "legacyadvisors.info",
+      1
+    ],
+    [
+      281,
+      "cannabis-brokers.com",
+      1
+    ]
+  ],
+  "seconds_total": 27043,
+  "completed": "2026-12-25T12:30:50.211165+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
