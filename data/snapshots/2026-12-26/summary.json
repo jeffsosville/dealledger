@@ -1,0 +1,145 @@
+{
+  "started": "2026-12-26T10:26:08.239410+00:00",
+  "brokers_attempted": 635,
+  "brokers_success": 597,
+  "brokers_failed": 35,
+  "total_listings": 13890,
+  "listings_with_price": 12560,
+  "listings_with_cashflow": 5990,
+  "listings_with_state": 11920,
+  "detail_pages_fetched": 263,
+  "patterns_cached": 583,
+  "patterns_learned": 407,
+  "verticals": {
+    "null": 10346,
+    "landscaping": 153,
+    "hvac": 238,
+    "electrical": 33,
+    "plumbing": 64,
+    "restaurant": 2373,
+    "laundromat": 148,
+    "amusement": 8,
+    "delivery_route": 134,
+    "roofing": 51,
+    "cleaning": 87,
+    "vending": 56,
+    "dry_cleaner": 59,
+    "pool_service": 43,
+    "atm": 41,
+    "other": 28,
+    "pressure_washing": 8,
+    "pest_control": 15,
+    "junk_removal": 5
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "NO_PATTERN": 22,
+    "FETCH_ERROR": 4,
+    "VALIDATION_REJECT": 1,
+    "TIMEOUT": 3,
+    "HTTP_403": 4
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "david berman",
+      "domain": "towerbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.row",
+      "rejected": "div.module-icon-item: 1 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "michael mcgrath",
+      "domain": "homecarebuysell.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    }
+  ],
+  "site_pages_dropped": 7,
+  "slowest_brokers": [
+    [
+      912,
+      "legacyadvisors.info",
+      0
+    ],
+    [
+      900,
+      "konablueplantations.com",
+      0
+    ],
+    [
+      900,
+      "dental360advisors.com",
+      0
+    ],
+    [
+      706,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      459,
+      "elitesalonsales.com",
+      13
+    ],
+    [
+      381,
+      "practiceadvisors.com",
+      0
+    ],
+    [
+      356,
+      "empiregbb.com",
+      3
+    ],
+    [
+      305,
+      "promed-financial.com",
+      4
+    ],
+    [
+      295,
+      "therockbridge.group",
+      8
+    ],
+    [
+      293,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      292,
+      "www.usbizsell.com",
+      3
+    ],
+    [
+      284,
+      "cannabis-brokers.com",
+      1
+    ],
+    [
+      283,
+      "acceleratedmfgbrokers.com",
+      11
+    ],
+    [
+      282,
+      "globalbizbkrs.com",
+      2
+    ],
+    [
+      282,
+      "canzell.com",
+      7
+    ]
+  ],
+  "seconds_total": 28369,
+  "completed": "2026-12-26T12:59:57.569555+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
