@@ -1,0 +1,152 @@
+{
+  "started": "2026-12-27T10:26:03.231464+00:00",
+  "brokers_attempted": 639,
+  "brokers_success": 595,
+  "brokers_failed": 41,
+  "total_listings": 14582,
+  "listings_with_price": 13217,
+  "listings_with_cashflow": 6033,
+  "listings_with_state": 12591,
+  "detail_pages_fetched": 288,
+  "patterns_cached": 584,
+  "patterns_learned": 409,
+  "verticals": {
+    "null": 10969,
+    "landscaping": 149,
+    "hvac": 236,
+    "electrical": 33,
+    "plumbing": 64,
+    "restaurant": 2435,
+    "cleaning": 87,
+    "laundromat": 160,
+    "pressure_washing": 8,
+    "vending": 56,
+    "delivery_route": 134,
+    "dry_cleaner": 61,
+    "pool_service": 43,
+    "other": 28,
+    "amusement": 7,
+    "atm": 41,
+    "roofing": 51,
+    "pest_control": 15,
+    "junk_removal": 5
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "NO_PATTERN": 21,
+    "FETCH_ERROR": 4,
+    "HTTP_403": 7,
+    "TIMEOUT": 5,
+    "VALIDATION_REJECT": 1
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "david berman",
+      "domain": "towerbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.row",
+      "rejected": "div.module-icon-item: 1 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "michael mcgrath",
+      "domain": "homecarebuysell.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    },
+    {
+      "broker": "Titan Business Brokers",
+      "domain": "titanbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.eael-entry-wrapper",
+      "healed_to": "li[class*=\"elementskit-mobile-builder-content\"]"
+    }
+  ],
+  "site_pages_dropped": 23,
+  "slowest_brokers": [
+    [
+      911,
+      "springfieldstrategies.com",
+      0
+    ],
+    [
+      900,
+      "wincarwashadvisors.com",
+      0
+    ],
+    [
+      900,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      900,
+      "commercialindustrialconsultants.com",
+      0
+    ],
+    [
+      900,
+      "coinlaundrysales.com",
+      0
+    ],
+    [
+      857,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      847,
+      "bwbrokerage.com",
+      16
+    ],
+    [
+      459,
+      "vistapoolroutes.com",
+      2
+    ],
+    [
+      415,
+      "blackbookadvisers.com",
+      18
+    ],
+    [
+      376,
+      "practiceadvisors.com",
+      0
+    ],
+    [
+      371,
+      "absolutenetproperties.com",
+      3
+    ],
+    [
+      354,
+      "empiregbb.com",
+      3
+    ],
+    [
+      302,
+      "promed-financial.com",
+      4
+    ],
+    [
+      295,
+      "therockbridge.group",
+      8
+    ],
+    [
+      292,
+      "griffinbusinessbrokers.com",
+      4
+    ]
+  ],
+  "seconds_total": 30587,
+  "completed": "2026-12-27T13:00:42.716262+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
