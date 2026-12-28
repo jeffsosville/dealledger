@@ -1,0 +1,169 @@
+{
+  "started": "2026-12-28T10:26:15.011130+00:00",
+  "brokers_attempted": 701,
+  "brokers_success": 593,
+  "brokers_failed": 100,
+  "total_listings": 14029,
+  "listings_with_price": 12313,
+  "listings_with_cashflow": 5615,
+  "listings_with_state": 11810,
+  "detail_pages_fetched": 635,
+  "patterns_cached": 592,
+  "patterns_learned": 423,
+  "verticals": {
+    "null": 10675,
+    "landscaping": 140,
+    "plumbing": 55,
+    "restaurant": 2285,
+    "laundromat": 153,
+    "hvac": 220,
+    "other": 25,
+    "roofing": 48,
+    "cleaning": 86,
+    "dry_cleaner": 31,
+    "pool_service": 43,
+    "electrical": 29,
+    "amusement": 10,
+    "vending": 67,
+    "junk_removal": 5,
+    "pressure_washing": 6,
+    "pest_control": 15,
+    "delivery_route": 134,
+    "atm": 2
+  },
+  "failure_types": {
+    "NO_PATTERN": 72,
+    "HTTP_403": 6,
+    "EMBED_BBS": 8,
+    "FETCH_ERROR": 6,
+    "TITLE_REPETITION_REJECT": 1,
+    "TIMEOUT": 8,
+    "VALIDATION_REJECT": 1
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "central coast business brokers",
+      "domain": "ccbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.x-el.x-el-div.c1-1.c1-2.c1-9y.c1-a5.c1-a6.c1-cf.c1-14.c1-41.c1-a8.c1-1x.c1-a9.c1-15.c1-b.c1-c.c1-cg.c1-ch.c1-ad.c1-ae.c1-ci.c1-ag.c1-d.c1-cj.c1-ck.c1-e.c1-f.c1-g",
+      "rejected": "div.x-el.x-el-div.c1-1.c1-2.c1-9w.c1-a3.c1-a4.c1-dj.c1-14.c1-41.c1-a6.c1-1x.c1-a7.c1-15.c1-b.c1-c.c1-dk.c1-dl.c1-ab.c1-ac.c1-dm.c1-ae.c1-d.c1-dn.c1-do.c1-e.c1-f.c1-g: 1 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "jeff sosville",
+      "domain": "atmbrokerage.com",
+      "event": "stale_cache",
+      "selector": "div.grid-content"
+    },
+    {
+      "broker": "charles helms",
+      "domain": "members.franchiseclearly.com",
+      "event": "stale_cache",
+      "selector": "div.mt5.mb10"
+    },
+    {
+      "broker": "armen nazarian",
+      "domain": "armennazarian.com",
+      "event": "stale_cache",
+      "selector": "table.business-list-table-small tr:not(.heading)"
+    },
+    {
+      "broker": "performancebrokerageservices.com",
+      "domain": "performancebrokerageservices.com",
+      "event": "stale_cache",
+      "selector": "div.transactions-slider-item"
+    },
+    {
+      "broker": "ken stein",
+      "domain": "kensingtoncompany.com",
+      "event": "stale_cache",
+      "selector": "div.business-listing-item"
+    }
+  ],
+  "site_pages_dropped": 11,
+  "slowest_brokers": [
+    [
+      922,
+      "tommiecarter.net",
+      0
+    ],
+    [
+      902,
+      "www.gatewayma.com",
+      0
+    ],
+    [
+      900,
+      "wesellstations.com",
+      0
+    ],
+    [
+      900,
+      "uniteddentalbrokers.com",
+      0
+    ],
+    [
+      900,
+      "pacificrb.com",
+      0
+    ],
+    [
+      900,
+      "nextwavecommercial.com",
+      0
+    ],
+    [
+      900,
+      "commercialindustrialconsultants.com",
+      0
+    ],
+    [
+      900,
+      "businessbrokersofutah.com",
+      0
+    ],
+    [
+      698,
+      "skycre.com",
+      4
+    ],
+    [
+      698,
+      "horizonmaa.com",
+      8
+    ],
+    [
+      558,
+      "rockwaterme.com",
+      1
+    ],
+    [
+      488,
+      "wilshiremi.com",
+      0
+    ],
+    [
+      466,
+      "smartbizopps.com",
+      5
+    ],
+    [
+      369,
+      "empiregbb.com",
+      3
+    ],
+    [
+      365,
+      "practiceadvisors.com",
+      0
+    ]
+  ],
+  "seconds_total": 37627,
+  "completed": "2026-12-28T14:16:09.513460+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
