@@ -1,0 +1,152 @@
+{
+  "started": "2026-12-29T10:26:21.014442+00:00",
+  "brokers_attempted": 712,
+  "brokers_success": 620,
+  "brokers_failed": 88,
+  "total_listings": 14656,
+  "listings_with_price": 13049,
+  "listings_with_cashflow": 5968,
+  "listings_with_state": 12496,
+  "detail_pages_fetched": 389,
+  "patterns_cached": 590,
+  "patterns_learned": 439,
+  "verticals": {
+    "null": 11072,
+    "landscaping": 141,
+    "restaurant": 2428,
+    "pool_service": 43,
+    "laundromat": 160,
+    "hvac": 233,
+    "electrical": 28,
+    "plumbing": 61,
+    "cleaning": 87,
+    "pressure_washing": 8,
+    "delivery_route": 135,
+    "roofing": 47,
+    "other": 28,
+    "dry_cleaner": 61,
+    "vending": 56,
+    "pest_control": 15,
+    "amusement": 7,
+    "junk_removal": 5,
+    "atm": 41
+  },
+  "failure_types": {
+    "NO_PATTERN": 56,
+    "EMBED_BBS": 4,
+    "FETCH_ERROR": 11,
+    "HTTP_403": 8,
+    "TIMEOUT": 7,
+    "TITLE_REPETITION_REJECT": 1
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "david berman",
+      "domain": "towerbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.row",
+      "rejected": "div.module-icon-item: 1 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "michael mcgrath",
+      "domain": "homecarebuysell.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    },
+    {
+      "broker": "terry espy",
+      "domain": "momentumprojects.com",
+      "event": "stale_cache",
+      "selector": "div.row.fl-post-image-beside-wrap",
+      "healed_to": "div.post"
+    }
+  ],
+  "site_pages_dropped": 5,
+  "slowest_brokers": [
+    [
+      902,
+      "www.gatewayma.com",
+      0
+    ],
+    [
+      900,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      900,
+      "springfieldstrategies.com",
+      0
+    ],
+    [
+      900,
+      "rockwaterme.com",
+      0
+    ],
+    [
+      900,
+      "legacyadvisors.info",
+      0
+    ],
+    [
+      900,
+      "konablueplantations.com",
+      0
+    ],
+    [
+      900,
+      "dental360advisors.com",
+      0
+    ],
+    [
+      492,
+      "wilshiremi.com",
+      0
+    ],
+    [
+      437,
+      "blackbookadvisers.com",
+      18
+    ],
+    [
+      427,
+      "ccbre.com",
+      0
+    ],
+    [
+      417,
+      "skylightintermediaries.com",
+      11
+    ],
+    [
+      376,
+      "practiceadvisors.com",
+      0
+    ],
+    [
+      373,
+      "empiregbb.com",
+      3
+    ],
+    [
+      326,
+      "www.britecapitalgroup.com",
+      1
+    ],
+    [
+      304,
+      "promed-financial.com",
+      4
+    ]
+  ],
+  "seconds_total": 34444,
+  "completed": "2026-12-29T13:14:08.449975+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
