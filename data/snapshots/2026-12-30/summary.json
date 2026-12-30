@@ -1,0 +1,182 @@
+{
+  "started": "2026-12-30T10:26:16.305161+00:00",
+  "brokers_attempted": 689,
+  "brokers_success": 601,
+  "brokers_failed": 86,
+  "total_listings": 14080,
+  "listings_with_price": 12507,
+  "listings_with_cashflow": 5807,
+  "listings_with_state": 12012,
+  "detail_pages_fetched": 346,
+  "patterns_cached": 586,
+  "patterns_learned": 419,
+  "verticals": {
+    "null": 10688,
+    "landscaping": 147,
+    "hvac": 230,
+    "electrical": 34,
+    "plumbing": 63,
+    "cleaning": 83,
+    "restaurant": 2242,
+    "dry_cleaner": 57,
+    "pressure_washing": 7,
+    "atm": 41,
+    "junk_removal": 5,
+    "pool_service": 43,
+    "other": 28,
+    "roofing": 49,
+    "vending": 54,
+    "laundromat": 158,
+    "delivery_route": 129,
+    "amusement": 7,
+    "pest_control": 15
+  },
+  "failure_types": {
+    "NO_PATTERN": 70,
+    "HTTP_403": 5,
+    "FETCH_ERROR": 5,
+    "EMBED_BBS": 2,
+    "TIMEOUT": 2,
+    "TITLE_REPETITION_REJECT": 1
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "david berman",
+      "domain": "towerbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.row",
+      "rejected": "div.module-icon-item: 1 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "michael mcgrath",
+      "domain": "homecarebuysell.com",
+      "event": "stale_cache",
+      "selector": "tr",
+      "healed_to": "tr[class*=\"element_row\"]"
+    },
+    {
+      "broker": "roger pinnix",
+      "domain": "childcaredirect.com",
+      "event": "stale_cache",
+      "selector": "table.tablepress tbody tr"
+    },
+    {
+      "broker": "armen nazarian",
+      "domain": "armennazarian.com",
+      "event": "stale_cache",
+      "selector": "table.business-list-table-small tr:not(.heading)"
+    },
+    {
+      "broker": "tom o'brien",
+      "domain": "pacificcommercialbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.ere-item-wrap.property-item.mg-bottom-30"
+    },
+    {
+      "broker": "nadir jiddou",
+      "domain": "michiganbusinessbroker.com",
+      "event": "stale_cache",
+      "selector": "div.col-sm-6.col-md-4.col-lg-3"
+    },
+    {
+      "broker": "goldstar business brokers",
+      "domain": "goldstarbbaz.com",
+      "event": "stale_cache",
+      "selector": "tr"
+    },
+    {
+      "broker": "matthew gorman",
+      "domain": "districtbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div._15gGoQK1",
+      "healed_to": "div._root_1w52m_1._minHeightFix_1w52m_5.container.builder-root"
+    }
+  ],
+  "site_pages_dropped": 8,
+  "slowest_brokers": [
+    [
+      916,
+      "rockwaterme.com",
+      0
+    ],
+    [
+      900,
+      "commercialindustrialconsultants.com",
+      0
+    ],
+    [
+      885,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      700,
+      "skycre.com",
+      4
+    ],
+    [
+      599,
+      "pacificrestaurantbrokers.com",
+      11
+    ],
+    [
+      490,
+      "wilshiremi.com",
+      0
+    ],
+    [
+      463,
+      "blackbookadvisers.com",
+      18
+    ],
+    [
+      354,
+      "practiceadvisors.com",
+      0
+    ],
+    [
+      351,
+      "empiregbb.com",
+      3
+    ],
+    [
+      307,
+      "elitesalonsales.com",
+      13
+    ],
+    [
+      295,
+      "therockbridge.group",
+      8
+    ],
+    [
+      293,
+      "www.usbizsell.com",
+      3
+    ],
+    [
+      293,
+      "www.britecapitalgroup.com",
+      1
+    ],
+    [
+      293,
+      "hawaiibusinesssales.com",
+      6
+    ],
+    [
+      293,
+      "griffinbusinessbrokers.com",
+      4
+    ]
+  ],
+  "seconds_total": 31012,
+  "completed": "2026-12-30T13:10:04.505056+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
