@@ -1,27 +1,27 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-29T15:57:12+00:00",
-  "listing_age_built_at": "2026-12-29T15:32:00.156021+00:00",
-  "rows": 22404,
-  "broker_domains": 645,
+  "generated_at": "2026-12-30T15:57:16+00:00",
+  "listing_age_built_at": "2026-12-30T15:32:00.041627+00:00",
+  "rows": 22484,
+  "broker_domains": 646,
   "coverage_pct": {
     "asking_price": 96,
-    "cash_flow": 61,
+    "cash_flow": 60,
     "revenue": 65,
     "city": 64,
     "state": 90,
     "vertical": 100
   },
   "age_basis": {
-    "window": 5648,
-    "observed": 12775,
-    "in_db": 3981
+    "window": 5711,
+    "observed": 12793,
+    "in_db": 3980
   },
-  "excluded_out_of_scope": 1623,
+  "excluded_out_of_scope": 1625,
   "held_until_next_age_build": 0,
-  "asking_price_suppressed_equals_revenue": 714,
+  "asking_price_suppressed_equals_revenue": 715,
   "held_listing_number_collision": 0,
-  "left_observation_rows": 4217,
+  "left_observation_rows": 4222,
   "left_observation_held_no_age": 0,
   "license": "CC0-1.0",
   "dictionary": "DATA_DICTIONARY.md",
