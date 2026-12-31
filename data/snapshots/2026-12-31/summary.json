@@ -1,0 +1,144 @@
+{
+  "started": "2026-12-31T10:26:18.808895+00:00",
+  "brokers_attempted": 683,
+  "brokers_success": 614,
+  "brokers_failed": 66,
+  "total_listings": 14827,
+  "listings_with_price": 13021,
+  "listings_with_cashflow": 5956,
+  "listings_with_state": 12475,
+  "detail_pages_fetched": 533,
+  "patterns_cached": 592,
+  "patterns_learned": 434,
+  "verticals": {
+    "null": 11196,
+    "landscaping": 143,
+    "hvac": 235,
+    "electrical": 34,
+    "plumbing": 63,
+    "laundromat": 163,
+    "roofing": 55,
+    "restaurant": 2459,
+    "vending": 56,
+    "cleaning": 88,
+    "pressure_washing": 8,
+    "delivery_route": 129,
+    "pool_service": 43,
+    "dry_cleaner": 61,
+    "pest_control": 15,
+    "other": 28,
+    "amusement": 5,
+    "junk_removal": 5,
+    "atm": 41
+  },
+  "failure_types": {
+    "EMBED_BBS": 3,
+    "NO_PATTERN": 40,
+    "HTTP_403": 10,
+    "TIMEOUT": 5,
+    "FETCH_ERROR": 4
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "david berman",
+      "domain": "towerbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.row",
+      "rejected": "div.module-icon-item: 1 distinct listing(s) on page 1"
+    },
+    {
+      "broker": "Titan Business Brokers",
+      "domain": "titanbusinessbrokers.com",
+      "event": "stale_cache",
+      "selector": "div.eael-entry-wrapper",
+      "healed_to": "li[class*=\"elementskit-mobile-builder-content\"]"
+    }
+  ],
+  "site_pages_dropped": 29,
+  "slowest_brokers": [
+    [
+      922,
+      "pacificrb.com",
+      0
+    ],
+    [
+      915,
+      "thatbusinessbroker.com",
+      0
+    ],
+    [
+      900,
+      "pacificrestaurantbrokers.com",
+      0
+    ],
+    [
+      900,
+      "dental360advisors.com",
+      0
+    ],
+    [
+      900,
+      "coinlaundrysales.com",
+      0
+    ],
+    [
+      896,
+      "www.gatewayma.com",
+      115
+    ],
+    [
+      764,
+      "restaurantbrokersnyc.com",
+      33
+    ],
+    [
+      392,
+      "evergreenadvisorsllc.com",
+      183
+    ],
+    [
+      376,
+      "practiceadvisors.com",
+      0
+    ],
+    [
+      371,
+      "empiregbb.com",
+      3
+    ],
+    [
+      303,
+      "promed-financial.com",
+      4
+    ],
+    [
+      298,
+      "therockbridge.group",
+      8
+    ],
+    [
+      293,
+      "www.usbizsell.com",
+      3
+    ],
+    [
+      291,
+      "griffinbusinessbrokers.com",
+      4
+    ],
+    [
+      286,
+      "houlihanbusinessbrokers.net",
+      1
+    ]
+  ],
+  "seconds_total": 33026,
+  "completed": "2026-12-31T13:21:02.045257+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
