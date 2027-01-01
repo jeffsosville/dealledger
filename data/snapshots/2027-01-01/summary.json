@@ -1,0 +1,143 @@
+{
+  "started": "2027-01-01T10:26:29.104646+00:00",
+  "brokers_attempted": 684,
+  "brokers_success": 616,
+  "brokers_failed": 64,
+  "total_listings": 14833,
+  "listings_with_price": 12914,
+  "listings_with_cashflow": 5932,
+  "listings_with_state": 12587,
+  "detail_pages_fetched": 452,
+  "patterns_cached": 588,
+  "patterns_learned": 432,
+  "verticals": {
+    "null": 11239,
+    "landscaping": 138,
+    "hvac": 232,
+    "electrical": 31,
+    "plumbing": 62,
+    "restaurant": 2449,
+    "cleaning": 86,
+    "roofing": 45,
+    "dry_cleaner": 61,
+    "laundromat": 162,
+    "vending": 56,
+    "other": 27,
+    "amusement": 6,
+    "pest_control": 15,
+    "pressure_washing": 8,
+    "delivery_route": 127,
+    "pool_service": 43,
+    "atm": 41,
+    "junk_removal": 5
+  },
+  "failure_types": {
+    "EMBED_BBS": 4,
+    "HTTP_403": 10,
+    "NO_PATTERN": 42,
+    "FETCH_ERROR": 4,
+    "TIMEOUT": 6
+  },
+  "pattern_cache_events": [
+    {
+      "broker": "goldstar business brokers",
+      "domain": "goldstarbbaz.com",
+      "event": "stale_cache",
+      "selector": "tr"
+    },
+    {
+      "broker": "luke sawyer",
+      "domain": "millenia-partners.com",
+      "event": "stale_cache",
+      "selector": "div.card",
+      "rejected": "div.ctw\\:grid.ctw\\:flex-1.ctw\\:grid-cols-1: 2 distinct listing(s) on page 1"
+    }
+  ],
+  "site_pages_dropped": 20,
+  "slowest_brokers": [
+    [
+      918,
+      "pacificrestaurantbrokers.com",
+      0
+    ],
+    [
+      914,
+      "alpinebusinessbrokers.com",
+      0
+    ],
+    [
+      902,
+      "konablueplantations.com",
+      0
+    ],
+    [
+      900,
+      "www.gatewayma.com",
+      0
+    ],
+    [
+      900,
+      "legacyadvisors.info",
+      0
+    ],
+    [
+      900,
+      "commercialindustrialconsultants.com",
+      0
+    ],
+    [
+      583,
+      "oceanpk.com",
+      91
+    ],
+    [
+      482,
+      "www.thefulfillmentadvisor.com",
+      193
+    ],
+    [
+      460,
+      "thedealfirm.com",
+      25
+    ],
+    [
+      351,
+      "empiregbb.com",
+      3
+    ],
+    [
+      299,
+      "promed-financial.com",
+      4
+    ],
+    [
+      296,
+      "www.careycommercial.com",
+      9
+    ],
+    [
+      296,
+      "therockbridge.group",
+      8
+    ],
+    [
+      294,
+      "griffinbusinessbrokers.com",
+      2
+    ],
+    [
+      292,
+      "www.usbizsell.com",
+      3
+    ]
+  ],
+  "seconds_total": 32734,
+  "completed": "2027-01-01T13:41:59.969824+00:00",
+  "interrupted": false,
+  "shards": [
+    "snapshot-shard-0",
+    "snapshot-shard-1",
+    "snapshot-shard-2",
+    "snapshot-shard-3"
+  ]
+}
